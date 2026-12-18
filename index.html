@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Squish Lab</title>
-<meta name="claude:search" content="A 3D squishy toy ASMR game you play in the browser on a phone or computer. Pick a food or animal squishy such as butter, cheese, a donut, toast, a capybara, a rubber duck, a cat paw or a snowball, then squeeze, poke, stretch, coat it in wax and crack it, or hold until it pops. Every squishy has its own soft-body feel and its own synthesized sound. Similar to fidget toy, stress ball and slow-rise squishy simulators.">
+<meta name="claude:search" content="A 3D squishy toy ASMR game you play in the browser on a phone or computer. Pick a food or animal squishy such as butter, cheese, a donut, toast, a capybara, a rubber duck, a cat paw or a snowball, then squeeze, poke, stretch, coat it in wax and crack it, or hold until it pops. Every squishy has its own soft-body feel and its own close-up sound: wet slime squelches, sticky peels, foam crackle, snow crunch and a rubber squeak. Similar to fidget toy, stress ball and slow-rise squishy simulators.">
 <meta name="theme-color" content="#ffe7a3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,7 +75,7 @@ h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:700;lett
 </div>
 <div id="start"><div class="card">
  <h2>Squish Lab</h2>
- <p>Eight squishies, each with its own feel and its own sound. Headphones make it better.</p>
+ <p>Fourteen squishies, each with its own feel and its own sound. Headphones make it better.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>No sound on iPhone? Check the volume and the silent switch.</small>
@@ -144,6 +144,9 @@ function spots(g,list,sign){
  return w;
 }
 
+// a small flat five-point star, for sequins inside the clear jellies
+let STARG=null;const starGeo=()=>{if(STARG)return STARG;const sh=new T.Shape();for(let k=0;k<10;k++){const a=k/10*Math.PI*2,r=k%2?.42:1;sh[k?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
+ const g=new T.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:false});g.translate(0,0,-.125);g.rotateX(Math.PI/2);return STARG=g};
 /* ---------- the squishies ---------- */
 const SQ=[
 {name:'Butter',cat:'Food',sq:'#ffe7a3',sw:['#fbe08a','#4a78c2'],yaw:.45,pitch:.18,
@@ -205,98 +208,305 @@ const SQ=[
  k:1.2,c:18,depth:.4,rough:.95,cc:.02,pop:1.1,infl:.5,snd:'snow',
  shape:()=>star(d=>.72+.025*Math.sin(d.x*9+d.y*4)*Math.sin(d.z*8)+.015*Math.sin(d.y*15)),
  color:(p)=>hash(p.x*3,p.y*3,p.z*3)>.8?'#dce9ff':'#f6f9ff',grain:.05}
+,
+{name:'Crunchy durian',cat:'New',sq:'#fff0a6',sw:['#ffd21f','#e0a800'],yaw:.3,pitch:.25,
+ note:'A spiky durian full of crunchy beads. Every squeeze crackles and crunches.',
+ k:9,c:16,depth:.3,rough:.5,cc:.3,pop:1.4,infl:.6,snd:'durian',
+ shape:()=>{const D=[],n=46,ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y);D.push([Math.cos(ga*i)*r,y,Math.sin(ga*i)*r])}
+  return star(d=>{let s=0;for(const[x,y,z]of D){const t=d.x*x+d.y*y+d.z*z;if(t>.93)s=Math.max(s,(t-.93)/.07)}return(.66+.13*s*s)*(d.y<0?.9:1)},28)},
+ color:(p)=>{const r=Math.hypot(p.x,p.y/.9,p.z);return r>.75?'#f2b705':r>.7?'#ffcb12':'#ffd52e'}},
+{name:'Star jelly ball',cat:'New',sq:'#ffe2b8',sw:['#ffa31a','#fff3c9'],yaw:0,pitch:.2,opacity:.62,
+ note:'A clear jelly ball filled with gel and gold stars. Wet, gushy squelches with a sticky crackle.',
+ k:45,c:4,depth:.36,rough:.08,cc:1,pop:1.4,infl:1,snd:'taba',
+ shape:()=>star(sellip(.74,.68,.74,2)),
+ color:()=>'#ffa31a',
+ decor:sq=>{const geo=starGeo(),cols=['#ffd84a','#fff3c9','#ffb347'];
+  for(let k=0;k<26;k++)deco(sq,geo,cols[k%3],null,{vi:Math.floor(Math.random()*sq.N),orient:true,off:-rnd(.08,.3),spin:rnd(0,6.3),s:[.07,.07,.07],r:.3,cc:1})}},
+{name:'Puffy star',cat:'New',sq:'#fff4c2',sw:['#ffcf3a','#ffb000'],yaw:0,pitch:.75,
+ note:'A puffy slow-rise star. Soft foam that crackles under your fingers and sighs back up.',
+ k:5,c:18,depth:.36,rough:.38,cc:.45,pop:1.3,infl:.7,snd:'star',
+ shape:()=>star(d=>{const h=Math.hypot(d.x,d.z),a=Math.atan2(d.z,d.x)+Math.PI/2,R=.5+.36*Math.pow(.5+.5*Math.cos(5*a),1.6),T=.34;return 1/Math.sqrt((h/R)**2+(d.y/T)**2)},30),
+ color:(p,n)=>n.y>.6?'#ffd447':'#ffc21f'},
+{name:'Jelly tube',cat:'New',sq:'#fff3b0',sw:['#ffd400','#fff8d6'],yaw:-.35,pitch:.2,opacity:.66,
+ note:'A squeezy gel tube with stars floating inside. Thick, glossy squelches and tacky clicks.',
+ k:35,c:6,depth:.3,rough:.08,cc:1,pop:1.5,infl:.9,snd:'tube',
+ shape:()=>star(sellip(.34,.86,.25,5),24),
+ color:(p)=>Math.abs(p.y)>.72?'#fff6c2':'#ffd400',
+ decor:sq=>{const geo=starGeo(),cols=['#ffffff','#fff3a8','#ffe066'];
+  for(let k=0;k<16;k++){let vi;do{vi=Math.floor(Math.random()*sq.N)}while(Math.abs(sq.rest[vi*3+1])>.62);
+   deco(sq,geo,cols[k%3],null,{vi,orient:true,off:-rnd(.05,.16),spin:rnd(0,6.3),s:[.06,.06,.06],r:.3,cc:1})}}},
+{name:'Cream mochi',cat:'New',sq:'#fff6d9',sw:['#fff1c4','#f4d98a'],yaw:.4,pitch:.25,
+ note:'A huge, gooey dough block that melts between your fingers. The sticky crackle from your own recording.',
+ k:2.2,c:12,depth:.46,rough:.32,cc:.45,pop:1.6,infl:.6,snd:'mochi',
+ shape:()=>star(planes([[1,0,0,.72],[-1,0,0,.72],[0,1,0,.62],[0,-1,0,.62],[0,0,1,.68],[0,0,-1,.68]],4)),
+ color:(p,n)=>n.y>.5?'#fff3cc':'#fbe7ae'},
+{name:'Cookie ball',cat:'New',sq:'#fbf3c4',sw:['#f6eaa0','#5a3b22'],yaw:.2,pitch:.2,
+ note:'A glossy jelly ball speckled with cookie bits. Squishy and tacky, with little crackles.',
+ k:20,c:7,depth:.32,rough:.28,cc:.6,pop:1.3,infl:.9,snd:'cookie',
+ shape:()=>star(sellip(.72,.7,.72,2)),
+ post:g=>{const p=g.attributes.position.array,list=[];let s=11;const R=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let k=0;k<40;k++){const i=Math.floor(R()*p.length/3)*3;list.push({x:p[i],y:p[i+1],z:p[i+2],r:.05+R()*.04,h:.01})}
+  return{dot:spots(g,list,1)}},
+ color:(p,n,i,x)=>x.dot[i]>.05?'#5a3b22':'#f6eaa0'}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
 /* ---------- sound ---------- */
-const PR={
- butter:{body:['bandpass',900,1.1,.34],low:[300,.14],hiss:[3600,.5],grains:{crinkle:9,crunch:4},press:'crinkle',pop:'poof'},
- cheese:{body:['lowpass',520,5,.5],low:[220,.6],hiss:[5000,.05],grains:{bubble:30},bf:[140,420],press:'bubble',release:'bubble',pop:'splat'},
- donut:{body:['bandpass',1500,.7,.3],low:[400,.12],hiss:[4200,.55],grains:{tack:5},press:'tack',release:'tack',pop:'poof'},
- toast:{body:['bandpass',2600,.6,.28],low:[300,0],hiss:[5200,.6],grains:{crunch:5},press:'crunch',pop:'poof'},
- capy:{body:['lowpass',750,7,.48],low:[260,.4],hiss:[4000,0],grains:{bubble:22},bf:[380,1100],press:'bubble',release:'bubble',pop:'squeakSplat'},
- duck:{body:['bandpass',1300,1.6,.2],low:[300,0],hiss:[4000,.12],tone:[650,1500,.22],grains:{},pop:'squeak'},
- paw:{body:['lowpass',950,3,.44],low:[300,.3],hiss:[4000,.05],grains:{tack:16,bubble:5},bf:[500,1300],press:'tack',release:'tack',pop:'splat'},
- snow:{body:['bandpass',2200,.5,.15],low:[300,0],hiss:[4000,0],grains:{snow:55},press:'snow',pop:'snow'}
+// Every sound is a short one-shot, rendered once into a buffer when sound starts and then
+// played at a volume and pitch that follow how fast and how deep you press.
+// Nothing loops, so a finger that rests still is silent.
+const DSP=(()=>{
+ const TAU=Math.PI*2;
+ const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+ // RBJ biquad; the cutoff may sweep from f0 to f1 over the buffer
+ function filt(x,sr,type,f0,q,f1=f0,from=0,to=x.length){
+  let b0=0,b1=0,b2=0,a1=0,a2=0,x1=0,x2=0,y1=0,y2=0,f=f0;const n=to-from,r=Math.pow(f1/f0,1/Math.max(1,n));
+  for(let i=from;i<to;i++){
+   if(((i-from)&15)===0){const w=TAU*Math.min(f,sr*.45)/sr,cs=Math.cos(w),al=Math.sin(w)/(2*q),a0=1+al;
+    if(type==='lp'){b0=(1-cs)/2;b1=1-cs;b2=b0}else if(type==='hp'){b0=(1+cs)/2;b1=-(1+cs);b2=b0}else{b0=al;b1=0;b2=-al}
+    b0/=a0;b1/=a0;b2/=a0;a1=-2*cs/a0;a2=(1-al)/a0}
+   const y=b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x[i];y2=y1;y1=y;x[i]=y;f*=r}
+  return x}
+ // a closing air bubble in a liquid (van den Doel's model): a sine that rises in pitch and dies away.
+ // visc > 1 damps it harder, which is what makes it sound thick and slimy rather than watery.
+ function bubble(o,sr,t0,f0,amp,xi=.1,visc=1){
+  const d=(.0433*f0+.0072*Math.pow(f0/3,1.5))*visc,s=xi*d,i0=Math.floor(t0*sr),n=Math.min(o.length-i0,Math.ceil(6.9/d*sr)),k=Math.exp(-d/sr);
+  let ph=0,e=amp;for(let i=0;i<n;i++){ph+=TAU*f0*(1+s*i/sr)/sr;o[i0+i]+=e*Math.sin(ph);e*=k}}
+ // a damped sine: the ring of a thin shell, a thump, a creak
+ function mode(o,sr,t0,f,tau,amp,f1=f){
+  const i0=Math.floor(t0*sr),n=Math.min(o.length-i0,Math.ceil(tau*6.9*sr)),k=Math.exp(-1/(tau*sr)),r=Math.pow(f1/f,1/n);
+  let ph=0,e=amp,ff=f;for(let i=0;i<n;i++){ph+=TAU*ff/sr;ff*=r;o[i0+i]+=e*Math.sin(ph);e*=k}}
+ // a tiny band-limited tick: one cell of foam, one fibre of paper, one grain of snow
+ function tick(o,sr,t0,dur,amp,type,fc,q,R){
+  const i0=Math.floor(t0*sr),n=Math.min(o.length-i0,Math.max(4,Math.ceil(dur*sr))),g=new Float32Array(n+Math.ceil(.004*sr));
+  for(let i=0;i<n;i++)g[i]=(R()*2-1)*Math.exp(-5*i/n);
+  filt(g,sr,type,fc,q);for(let i=0;i<g.length&&i0+i<o.length;i++)o[i0+i]+=g[i]*amp}
+ // a short wet low "schlp": brown noise through a resonant band that slides down, like a mouth shape
+ function slosh(o,sr,t0,dur,amp,fA,fB,q,R){
+  const i0=Math.floor(t0*sr),n=Math.min(o.length-i0,Math.ceil(dur*sr)),g=new Float32Array(n);let l=0;
+  for(let i=0;i<n;i++){l=(l+.06*(R()*2-1))*.985;const t=i/n;g[i]=l*Math.min(1,i/(.004*sr))*(1-t)*(1-t)}
+  filt(g,sr,'bp',fA,q,fB);filt(g,sr,'lp',1600,.7);for(let i=0;i<n;i++)o[i0+i]+=g[i]*amp*6}
+ function finish(o,sr,peak=.9){
+  let m=0;for(let i=0;i<o.length;i++){const a=Math.abs(o[i]);if(a>m)m=a}
+  const g=m>0?peak/m:0,f=Math.min(o.length,Math.ceil(.006*sr));
+  for(let i=0;i<o.length;i++)o[i]*=g;for(let i=0;i<f;i++)o[o.length-1-i]*=i/f;
+  // trim trailing near-silence
+  let e=o.length;while(e>64&&Math.abs(o[e-1])<1e-4)e--;return o.subarray(0,e)}
+ const lu=(R,a,b)=>a*Math.pow(b/a,R()),U=(R,a,b)=>a+R()*(b-a);
+ // ---- the sound recipes; each returns one variation ----
+ const make={
+  // wet slime / taba jelly squelch
+  squelch(sr,R,p){const dur=U(R,p.dur*.75,p.dur*1.25),o=new Float32Array(Math.ceil((dur+.12)*sr));
+   if(p.body)slosh(o,sr,0,dur*1.1,p.body,p.bf*U(R,1.3,1.8),p.bf*U(R,.45,.6),U(R,2,3.5),R);
+   const n=Math.round(p.n*U(R,.7,1.3));
+   for(let i=0;i<n;i++)bubble(o,sr,dur*Math.pow(R(),1.5),lu(R,p.lo,p.hi),.25+.75*R()*R(),U(R,p.xi*.6,p.xi*1.4),p.visc);
+   if(p.tail)bubble(o,sr,dur*U(R,.7,1),lu(R,p.lo,p.lo*2),.9,.6,p.visc*.8);
+   filt(o,sr,'lp',p.lp||4200,.7);filt(o,sr,'hp',70,.7);return finish(o,sr)},
+  // sticky surface letting go of a finger: a small suction pop
+  suck(sr,R,p){const o=new Float32Array(Math.ceil(.09*sr));
+   tick(o,sr,0,.0012,.35,'hp',2200,.7,R);bubble(o,sr,.0008,lu(R,p.lo||450,p.hi||900),1,U(R,.5,.9),p.visc||1.6);
+   if(R()<.6)bubble(o,sr,U(R,.012,.03),lu(R,900,1600),.35,.3,2.2);
+   filt(o,sr,'lp',5000,.7);return finish(o,sr)},
+  // tacky silicone peeling off: a little run of sticky clicks ending in a pop
+  peel(sr,R,p){const dur=U(R,.04,.12),o=new Float32Array(Math.ceil((dur+.08)*sr)),n=3+Math.floor(R()*7);
+   for(let i=0;i<n;i++){const t=dur*Math.pow(R(),.7);tick(o,sr,t,U(R,.0004,.0012),.2+.8*R()*R(),'bp',lu(R,1500,4200),1.4,R);
+    if(R()<.5)bubble(o,sr,t,lu(R,900,2200),.3*R(),.3,2.5)}
+   bubble(o,sr,dur,lu(R,p.lo||500,p.hi||1000),.8,.7,1.8);filt(o,sr,'lp',6500,.7);return finish(o,sr)},
+  // crinkly paper wrapper
+  crinkle(sr,R){const dur=U(R,.06,.18),o=new Float32Array(Math.ceil((dur+.03)*sr)),n=5+Math.floor(R()*12);
+   for(let i=0;i<n;i++){const a=Math.pow(R(),3);tick(o,sr,dur*R(),U(R,.0003,.0025),.15+a,'bp',lu(R,2200,7000),U(R,.8,2),R);
+    if(a>.4)mode(o,sr,dur*R(),lu(R,2800,5200),.002,a*.25)}
+   return finish(o,sr,.8)},
+  // dry foam cells collapsing under a finger (slow-rise squishy close to the mic)
+  foam(sr,R,p){const dur=U(R,p.dur*.8,p.dur*1.2),o=new Float32Array(Math.ceil((dur+.05)*sr)),n=Math.round(p.n*U(R,.7,1.3));
+   
+   for(let i=0;i<n;i++){const a=Math.pow(R(),2.5);tick(o,sr,dur*Math.pow(R(),1.3),U(R,.0004,.0018),(.15+a)*3,'bp',lu(R,p.lo||1200,p.hi||4000),1.1,R)}
+   if(p.wet)for(let i=0;i<p.wet;i++)bubble(o,sr,dur*R(),lu(R,600,1600),.5*R(),.2,2.5);
+   filt(o,sr,'lp',p.lp||5500,.7);filt(o,sr,'hp',60,.7);return finish(o,sr,.85)},
+  // one sticky crackle: the skin of a squishy unsticking from itself and from your finger,
+  // the main sound of close-up squishy videos. 2 to 5 ms, mostly between 1.5 and 6 kHz.
+  crackle(sr,R,p){const o=new Float32Array(Math.ceil(.03*sr)),lo=p.lo||1500,hi=p.hi||6000;
+   tick(o,sr,0,U(R,.0003,.0012),1,'bp',lu(R,lo,hi),U(R,1.2,3),R);
+   if(R()<.55)mode(o,sr,U(R,0,.0005),lu(R,lo*1.4,hi),U(R,.0012,.004),U(R,.15,.45));
+   if(R()<(p.suck||.2)){const f=lu(R,650,1300);mode(o,sr,.0005,f,U(R,.003,.006),U(R,.2,.4),f*.55)}
+   filt(o,sr,'hp',450,.7);return finish(o,sr,.9)},
+  // a single foam cell, for the slow rise
+  fizz(sr,R,p){const o=new Float32Array(Math.ceil(.02*sr));
+   tick(o,sr,0,U(R,.0003,.001),1,'bp',lu(R,p.lo||1500,p.hi||3800),1,R);if(R()<.4)bubble(o,sr,0,lu(R,1400,2800),.4,.2,3);return finish(o,sr,.8)},
+  // packed snow or flour: a crunch with a little creak in it
+  crunch(sr,R){const dur=U(R,.08,.2),o=new Float32Array(Math.ceil((dur+.04)*sr)),n=14+Math.floor(R()*24);
+   mode(o,sr,0,U(R,80,120),.02,.15,60);
+   for(let i=0;i<n;i++){const t=dur*Math.pow(R(),1.4),a=(.2+Math.pow(R(),2))*1.6;tick(o,sr,t,U(R,.002,.009),a,'lp',lu(R,1400,3200),.8,R);
+    if(R()<.35)mode(o,sr,t,lu(R,500,1100),.006,a*.3)}
+   return finish(o,sr)},
+  // rubber duck reed squeak; 'in' is the softer, lower squeak of air going back in
+  squeak(sr,R,p){const dur=U(R,p.dur*.8,p.dur*1.2),o=new Float32Array(Math.ceil((dur+.05)*sr)),f0=U(R,p.f*.95,p.f*1.05),gl=p.glide*U(R,.7,1.3);
+   const vib=U(R,22,34),vd=U(R,.01,.025);let ph=0,l=0;
+   for(let i=0;i<o.length;i++){const t=i/sr,u=Math.min(1,t/dur);
+    const f=f0*(1+gl*Math.sin(u*Math.PI*.5))*(1+vd*Math.sin(TAU*vib*t));ph+=TAU*f/sr;
+    const env=Math.min(1,t/.012)*(t<dur?1:Math.exp(-(t-dur)/.012))*(1-.3*u);
+    let s=0;for(let h=1;h<=9;h++)s+=Math.sin(ph*h)/Math.pow(h,1.15);
+    l=(l+.05*(R()*2-1))*.99;o[i]=env*(s+l*p.air*3)}
+   filt(o,sr,'bp',p.formant||2600,.9);filt(o,sr,'lp',7000,.7);return finish(o,sr)},
+  // jelly wobble: a soft low bloop
+  bloop(sr,R){const o=new Float32Array(Math.ceil(.12*sr));bubble(o,sr,0,lu(R,170,330),1,U(R,.2,.45),1.8);
+   mode(o,sr,0,U(R,70,95),.03,.35);filt(o,sr,'lp',2500,.7);return finish(o,sr,.8)},
+  // finger landing: a muted soft thud
+  thud(sr,R){const o=new Float32Array(Math.ceil(.07*sr));mode(o,sr,0,U(R,85,120),.018,1,U(R,55,70));
+   for(let i=0;i<5;i++)tick(o,sr,R()*.006,.003,.3,'lp',600,.7,R);filt(o,sr,'lp',900,.7);return finish(o,sr,.7)},
+  // a thin wax shell cracking
+  crack(sr,R){const o=new Float32Array(Math.ceil(.05*sr));tick(o,sr,0,.0005,.8,'hp',3000,.7,R);
+   const n=3+Math.floor(R()*4);for(let i=0;i<n;i++)mode(o,sr,R()*.002,lu(R,1800,7500),U(R,.002,.012),.2+.8*R());
+   return finish(o,sr,.85)},
+  snap(sr,R){const o=new Float32Array(Math.ceil(.09*sr));tick(o,sr,0,.001,1,'hp',1500,.7,R);
+   for(let i=0;i<5;i++)mode(o,sr,R()*.003,lu(R,700,2600),U(R,.008,.03),.3+.7*R());
+   for(let i=0;i<6;i++)mode(o,sr,.004+R()*.02,lu(R,2500,7000),U(R,.002,.008),.3*R());return finish(o,sr)},
+  // dabbing soft wax on with a brush
+  dab(sr,R){const o=new Float32Array(Math.ceil(.06*sr));bubble(o,sr,0,lu(R,500,1100),1,.3,2.6);filt(o,sr,'lp',3500,.7);return finish(o,sr,.6)},
+  // the squishy growing back
+  appear(sr,R){const o=new Float32Array(Math.ceil(.3*sr));bubble(o,sr,0,U(R,200,240),1,1.4,1.2);bubble(o,sr,.07,U(R,330,380),.6,1.2,1.4);
+   filt(o,sr,'lp',3000,.7);return finish(o,sr,.7)},
+  // hot wax: a slow thick glug
+  dip(sr,R){const o=new Float32Array(Math.ceil(1.5*sr));slosh(o,sr,0,.35,.8,700,220,2.5,R);
+   for(let i=0;i<34;i++)bubble(o,sr,.05+1.2*Math.pow(R(),1.3),lu(R,110,420),.3+.7*R(),.25,1.3);filt(o,sr,'lp',2600,.7);return finish(o,sr,.8)},
+  // air leaking out after a half-held pop
+  deflate(sr,R){const o=new Float32Array(Math.ceil(.4*sr));for(let i=0;i<10;i++)bubble(o,sr,.3*i/10+R()*.02,lu(R,140,320)*(1-.4*i/10),.5+.5*R(),.4,2);
+   filt(o,sr,'lp',2200,.7);return finish(o,sr,.7)},
+  // big bursts
+  burst(sr,R,p){const o=new Float32Array(Math.ceil(.7*sr));
+   mode(o,sr,0,U(R,75,95),.05,.55,45);tick(o,sr,0,.002,.8,'lp',2500,.7,R);
+   if(p.kind==='foam'){for(let i=0;i<120;i++){const a=Math.pow(R(),2.5);tick(o,sr,.004+.3*Math.pow(R(),1.6),U(R,.0004,.0018),(.15+a)*3,'bp',lu(R,1200,4500),1.1,R)}slosh(o,sr,0,.2,.35,900,300,1.5,R)}
+   if(p.kind==='wet'){slosh(o,sr,0,.3,1,800,220,2.5,R);for(let i=0;i<60;i++)bubble(o,sr,.36*Math.pow(R(),1.6),lu(R,p.lo||160,p.hi||900),.3+.7*R()*R(),.35,1.8)}
+   if(p.kind==='snow'){for(let i=0;i<90;i++){const t=.4*Math.pow(R(),1.5);tick(o,sr,t,U(R,.002,.01),(.2+Math.pow(R(),2))*1.6,'lp',lu(R,1300,3000),.8,R)}}
+   if(p.squeak){const sq=make.squeak(sr,R,{dur:.16,f:p.squeak,glide:.6,air:.08});for(let i=0;i<sq.length&&i<o.length;i++)o[i]+=sq[i]*.6}
+   filt(o,sr,'lp',5000,.7);filt(o,sr,'hp',40,.7);return finish(o,sr,.95)}
+ };
+ // render a bank of variations of one recipe
+ const bank=(sr,name,p={},n=8,seed=1)=>{const out=[];for(let v=0;v<n;v++)out.push(make[name](sr,rng(seed*7919+v*104729),p));return out};
+ return{bank,make,rng};
+})();
+
+// Per squishy: which recipe each gesture uses. 'step' is how much pressing (in dent depth) earns
+// one more squish while you push in, 'gap' the shortest time between two, 'rise' the foam
+// crackle rate as it springs back.
+const G={
+ thud:['thud'],crack:['crack'],snap:['snap'],dab:['dab'],appear:['appear',{},3],dip:['dip',{},1],deflate:['deflate',{},2],crinkle:['crinkle']
 };
-const A={ctx:null,on:true,P:PR.butter,
+const PR={
+ butter:{real:1,ckRate:1.05,phrase:.85,ck:1,crk:['crackle',{lo:2000,hi:7500,suck:.15},16],ckRise:30,squish:['foam',{dur:.16,n:28,lo:1500,hi:5000,thump:.35}],alt:'crinkle',rise:['fizz',{lo:1800,hi:4500}],riseK:70,press:'squish',stretch:'crinkle',strain:'crinkle',pop:['burst',{kind:'foam'},3],body:0.35,step:.05,gap:.07,lvl:.8},
+ cheese:{real:1,ckRate:.85,phrase:.5,ck:0.9,crk:['crackle',{lo:1400,hi:5000,suck:.45},16],ckRise:10,squish:['squelch',{dur:.13,n:16,lo:200,hi:900,xi:.12,visc:2.6,body:0.4,bf:550,tail:1}],release:['suck',{lo:300,hi:600,visc:2}],stretch:['peel',{lo:350,hi:700}],strain:'squish',pop:['burst',{kind:'wet',lo:120,hi:700},3],body:0.5,step:.045,gap:.075,lvl:1},
+ donut:{real:1,ckRate:.95,phrase:.8,ck:1,crk:['crackle',{lo:1800,hi:6500,suck:.35},16],ckRise:25,squish:['foam',{dur:.14,n:16,lo:900,hi:3000,thump:.5,wet:4,lp:4000}],release:['suck',{lo:550,hi:1000}],rise:['fizz',{lo:1200,hi:3000}],riseK:50,stretch:['peel',{}],strain:'stretch',pop:['burst',{kind:'foam'},3],body:0.2,step:.05,gap:.08,lvl:.9},
+ toast:{real:1,ckRate:1.12,phrase:.75,ck:1.1,crk:['crackle',{lo:2500,hi:8000,suck:.08},16],ckRise:35,squish:['foam',{dur:.2,n:40,lo:1800,hi:6000,thump:.25}],rise:['fizz',{lo:2000,hi:5000}],riseK:110,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam'},3],body:0.3,step:.045,gap:.07,lvl:.75},
+ capy:{real:1,ckRate:.8,ck:0.7,crk:['crackle',{lo:1500,hi:5000,suck:.5},16],ckRise:3,squish:['squelch',{dur:.1,n:12,lo:280,hi:1300,xi:.18,visc:1.7,body:0.5,bf:650}],release:['suck',{lo:450,hi:900}],wobble:['bloop'],stretch:'squish',strain:'squish',pop:['burst',{kind:'wet',lo:250,hi:1200,squeak:1300},3],body:0.6,step:.04,gap:.07,lvl:1},
+ duck:{squeak:['squeak',{dur:.22,f:1150,glide:.35,air:.04},5],squeakIn:['squeak',{dur:.16,f:780,glide:-.15,air:.12,formant:2000},5],creak:['squeak',{dur:.06,f:450,glide:.1,air:.03,formant:1200},4],wobble:'thud',stretch:'creak',strain:'creak',sstep:.14,pop:['burst',{kind:'wet',lo:300,hi:900,squeak:1500},3],lvl:.85},
+ paw:{real:1,ckRate:.95,phrase:.9,ck:1.3,crk:['crackle',{lo:1600,hi:6000,suck:.4},16],ckRise:12,squish:['squelch',{dur:.08,n:8,lo:400,hi:1500,xi:.15,visc:2.8,body:0.25,bf:800}],alt:'release',release:['peel',{lo:500,hi:1100}],stretch:'release',strain:'release',pop:['burst',{kind:'wet',lo:300,hi:1100},3],body:0.4,step:.045,gap:.07,lvl:1},
+ durian:{ck:1.15,real:1,ckRate:1.12,phrase:.75,crk:['crackle',{lo:2000,hi:7000,suck:.05},16],ckRise:15,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],step:.04,gap:.06,body:.55,lvl:.95},
+ taba:{ck:.8,real:1,ckRate:.8,phrase:.55,crk:['crackle',{lo:1000,hi:4000,suck:.5},16],ckRise:4,squish:['squelch',{dur:.12,n:16,lo:260,hi:1200,xi:.15,visc:1.9,body:.55,bf:600}],release:['suck',{lo:400,hi:800}],wobble:['bloop'],stretch:'squish',strain:'squish',pop:['burst',{kind:'wet',lo:220,hi:1100},3],step:.04,gap:.07,body:.6,lvl:1},
+ star:{ck:1,real:1,ckRate:1.05,phrase:.9,crk:['crackle',{lo:1800,hi:6500,suck:.15},16],ckRise:30,squish:['foam',{dur:.15,n:22,lo:1500,hi:5000}],rise:['fizz',{lo:1800,hi:4500}],riseK:50,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam'},3],step:.05,gap:.08,body:.3,lvl:.85},
+ tube:{ck:.9,real:1,ckRate:.9,phrase:.5,crk:['crackle',{lo:1200,hi:4500,suck:.45},16],ckRise:6,squish:['squelch',{dur:.1,n:12,lo:320,hi:1400,xi:.15,visc:2.4,body:.4,bf:700}],release:['suck',{lo:500,hi:950}],wobble:['bloop'],stretch:['peel',{lo:500,hi:1000}],strain:'squish',pop:['burst',{kind:'wet',lo:280,hi:1200},3],step:.045,gap:.07,body:.45,lvl:1},
+ mochi:{ck:1.2,real:1,ckRate:.95,phrase:1,crk:['crackle',{lo:1400,hi:5500,suck:.35},16],ckRise:20,squish:['squelch',{dur:.1,n:8,lo:350,hi:1300,xi:.12,visc:2.8,body:0.1,bf:700}],release:['peel',{lo:450,hi:900}],stretch:'release',strain:'release',pop:['burst',{kind:'wet',lo:250,hi:1000},3],step:.05,gap:.08,body:.25,lvl:1},
+ cookie:{ck:1,real:1,ckRate:1,phrase:.8,crk:['crackle',{lo:1500,hi:5500,suck:.3},16],ckRise:12,squish:['squelch',{dur:.09,n:8,lo:380,hi:1400,xi:.15,visc:2.5,body:0.2,bf:750}],release:['suck',{lo:500,hi:950}],stretch:['peel',{}],strain:'squish',pop:['burst',{kind:'wet',lo:300,hi:1100},3],step:.045,gap:.07,body:.35,lvl:1},
+ snow:{ck:.35,crk:['crackle',{lo:2000,hi:6500,suck:0},16],ckRise:0,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],body:1,step:.03,gap:.05,lvl:.9}
+};
+const rndc=(a,b)=>a+Math.random()*(b-a);
+const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:0,lastWob:0,pp:0,voices:0,psqv:0,
  init(){
-  if(this.ctx){this.ctx.resume();return}
+  if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume();return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   const ctx=this.ctx=new AC(),sr=ctx.sampleRate;
-  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.connect(ctx.destination);
-  this.out=ctx.createGain();this.out.gain.value=.9;this.out.connect(comp);
-  const len=sr*2,nb=ctx.createBuffer(1,len,sr),bb=ctx.createBuffer(1,len,sr),c1=nb.getChannelData(0),c2=bb.getChannelData(0);
-  let l=0;for(let i=0;i<len;i++){c1[i]=Math.random()*2-1;l=(l+.02*(Math.random()*2-1))/1.02;c2[i]=l*3.5}
-  this.noise=nb;this.brown=bb;
-  this.body=this.loop(nb,'bandpass');this.hiss=this.loop(nb,'highpass');this.low=this.loop(bb,'lowpass');
-  const o=ctx.createOscillator();o.type='triangle';const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=4;const g=ctx.createGain();g.gain.value=0;
-  o.connect(f);f.connect(g);g.connect(this.out);o.start();this.tone={o,f,g};
-  // a silent looping media element puts iOS into playback mode
+  // gentle safety limiter so stacked squishes never clip
+  const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.002;lim.release.value=.12;lim.connect(ctx.destination);
+  this.out=ctx.createGain();this.out.gain.value=this.on?.85:0;this.out.connect(lim);
+  // a silent looping media element puts iOS into playback mode, so the silent switch doesn't mute it
   try{const n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
    v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
    const el=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));el.loop=true;el.setAttribute('playsinline','');el.play().catch(()=>{});this.el=el}catch(e){}
   const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,sr);s.connect(ctx.destination);s.start(0);
-  ctx.resume();this.profile(this.P);
+  ctx.resume();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&this.ctx.state!=='running')this.ctx.resume()});
+  this.load('thud',G.thud);this.load('appear',G.appear);this.profile(this.P);this.loadReal();
+  const rest=Object.keys(G),step=()=>{const k=rest.shift();if(k){this.load(k,G[k]);setTimeout(step,0)}};setTimeout(step,0);
  },
- loop(buf,type){const c=this.ctx,s=c.createBufferSource();s.buffer=buf;s.loop=true;const f=c.createBiquadFilter();f.type=type;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(this.out);s.start(0,Math.random()*1.5);return{f,g}},
- profile(P){this.P=P;if(!this.ctx)return;const[t,f,q]=P.body;this.body.f.type=t;this.body.f.frequency.value=f;this.body.f.Q.value=q;this.low.f.frequency.value=P.low[0];this.hiss.f.frequency.value=P.hiss[0]},
- tgt(p,v,tc=.04){p.setTargetAtTime(v,this.ctx.currentTime,tc)},
+ // Ducky's own recording of a squishy, cut into whole squeezes and single crackles
+ REAL:{url:'sounds/squish-pack.wav',phrase:[[0.08, 0.89002], [1.05002, 0.95002], [2.08005, 0.87002], [3.03007, 1.07002], [4.18009, 0.91002], [5.17011, 0.85002]],crackle:[6.10014,0.04499,40,.03]},
+ loadReal(){
+  const c=this.ctx,R=this.REAL;if(this.realTried||!window.fetch)return;this.realTried=true;
+  fetch(R.url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{const p=c.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)})).then(buf=>{
+   const sr=buf.sampleRate,d=buf.getChannelData(0),cut=(t,l)=>{const a=Math.floor(t*sr),n=Math.min(d.length-a,Math.ceil(l*sr)),b=c.createBuffer(1,n,sr);b.getChannelData(0).set(d.subarray(a,a+n));return b};
+   this.B['real:phrase']=R.phrase.map(([t,l])=>cut(t,l));
+   const[t0,st,n,l]=R.crackle;const ck=[];for(let i=0;i<n;i++)ck.push(cut(t0+i*st,l));this.B['real:crackle']=ck;
+  }).catch(()=>{});
+ },
+ load(name,spec,seed){
+  if(this.B[name])return;const sr=this.ctx.sampleRate,[recipe,p,n]=spec;
+  this.B[name]=DSP.bank(sr,recipe,p||{},n||8,seed||name.length*31+name.charCodeAt(0)).map(d=>{const b=this.ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);return b});
+ },
+ // resolve a profile slot, which may point at another slot or a shared sound, to a bank name
+ slot(k){const P=this.P;let v=P[k],guard=0;while(typeof v==='string'&&guard++<4){if(G[v])return v;k=v;v=P[v]}
+  if(!Array.isArray(v))return null;const name=this.key+':'+k;if(this.ctx)this.load(name,v);return name},
+ profile(P){this.P=P;this.key=Object.keys(PR).find(k=>PR[k]===P)||'x';this.e=0;if(!this.ctx)return;this.endPhrase();
+  // what a first touch needs is made now; the rest follows a moment later so the tap stays quick
+  const now=['press','squish','squeak','crk'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
+  for(const k of now)this.slot(k);
+  const key=this.key,step=()=>{if(this.key!==key)return;const k=later.shift();if(k){this.slot(k);setTimeout(step,0)}};setTimeout(step,0)},
+ play(name,gain=1,rate=1,when=0){
+  const c=this.ctx;if(!c||!this.on||!name||c.state!=='running')return;const bank=this.B[name];if(!bank)return;
+  if(this.voices>22&&gain<.9)return;
+  let i=Math.floor(Math.random()*bank.length);if(bank.length>1&&i===this.last[name])i=(i+1)%bank.length;this.last[name]=i;
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=bank[i];s.playbackRate.value=rate;g.gain.value=Math.min(1,gain)*(this.P.lvl||1);
+  s.connect(g);g.connect(this.out);s.start(c.currentTime+when);this.voices++;s.onended=()=>{this.voices--;g.disconnect()};
+ },
+ hit(k,a,depth=0){const n=this.slot(k);if(n)this.play(n,a,rndc(.94,1.06)*(1.06-.14*Math.min(1,depth*3)))},
+ setOn(v){this.on=v;if(!v)this.endPhrase();if(this.out)this.out.gain.setTargetAtTime(v?.85:0,this.ctx.currentTime,.02)},
+ // called every frame with what the squishy is doing
  frame(s,dt){
-  if(!this.ctx||this.ctx.state!=='running')return;
-  const P=this.P,m=this.on?1:0,inten=s.inten,rise=s.rise,ten=s.ten;
-  this.tgt(this.body.g.gain,m*(P.body[3]*inten+ten*.22));
-  this.tgt(this.body.f.frequency,P.body[1]*(1+inten*.6+ten*2.2));
-  this.tgt(this.low.g.gain,m*P.low[1]*inten);
-  this.tgt(this.hiss.g.gain,m*(P.hiss[1]*rise*.6+s.brush*.3));
-  this.tgt(this.hiss.f.frequency,s.brush>.02?3000:P.hiss[0]);
-  if(P.tone){const dr=s.squeak;this.tgt(this.tone.g.gain,m*P.tone[2]*dr,.02);this.tgt(this.tone.o.frequency,s.comp>=0?P.tone[0]+(P.tone[1]-P.tone[0])*dr+ten*600:P.tone[0]*.7,.03)}
-  else this.tgt(this.tone.g.gain,0);
-  if(!m)return;
-  for(const k in P.grains){let e=P.grains[k]*inten*dt;while(Math.random()<e){this.grain(k,.4+inten*.6);e-=1}}
+  const c=this.ctx;if(!c||c.state!=='running'||!this.on)return;const P=this.P,now=c.currentTime;
+  // pushing in: every 'step' of dent depth earns one squish, louder the faster you push
+  if(P.squish){const r=s.press+s.slide*.25;this.e+=r*dt;
+   if(this.e>P.step&&now-this.lastSq>P.gap){this.e=Math.min(this.e-P.step,P.step);this.lastSq=now;
+    const a=(.22+.78*Math.pow(Math.min(1,r/1.1),.7))*(P.body||1)*(this.ph?.6:1),k=P.alt&&Math.random()<.35?'alt':'squish';this.hit(k,a,s.depth)}}
+  // sticky crackle: a stream of tiny clicks whose rate follows how fast you push and knead
+  if(P.ck){const ra=P.ck*(Math.min(1.4,s.press)*60+s.slide*45+(s.pressing?1.5:0)+(s.pressing?0:Math.min(.15,s.rise)*(P.ckRise||0)));
+   const dr=Math.min(1,s.press*.9+s.slide*.8+.2),real=P.real&&this.B['real:crackle'],n=real?'real:crackle':this.slot('crk'),cr=real?P.ckRate||1:1;let e=ra*dt*(this.ph?.3:1)*(real?.8:1);
+   while(Math.random()<e){const r=Math.random();this.play(n,(.18+.82*r*r)*(.3+.7*dr)*(real?.85:1),cr*rndc(.88,1.14),Math.random()*dt);e-=1}}
+  // duck: a fresh squeak when you push harder again while holding
+  if(P.squeak&&s.press>.5&&now-this.lastSq>.3&&s.depth>.06&&s.press>this.pp*1.6){this.lastSq=now;this.squeak(s.depth,.55)}
+  this.pp=s.press*.5+(this.pp||0)*.5;
+  // springing back: foam crackles faintly as it rises
+  if(P.rise&&!s.pressing&&s.rise>.004){let e=Math.min(40,s.rise*P.riseK)*dt;while(Math.random()<e){this.hit('rise',.1+Math.min(.5,s.rise*4)*Math.random());e-=1}}
+  // jelly wobble: a bloop at each swing of a big wobble
+  if(P.wobble&&!s.pressing){const v=s.sqv;if((v>0)!==(this.psqv>0)&&Math.abs(v-this.psqv)>.25&&now-this.lastWob>.09){this.lastWob=now;this.hit('wobble',Math.min(1,.2+Math.abs(v-this.psqv)*.35))}}
+  this.psqv=s.sqv;
+  // stretching
+  if(s.dten>0&&P.stretch){this.es+=s.dten;if(this.es>(P.sstep||.07)){this.es=0;this.hit('stretch',.25+Math.min(.6,s.dten/dt*.4))}}
+  // holding to pop: strain that speeds up as the pressure builds
+  if(s.hold>0&&P.strain&&Math.random()<(1.5+14*s.hold*s.hold)*dt)this.hit('strain',.12+.5*s.hold,0);
+  // painting wax
+  if(s.brush>.05&&Math.random()<s.brush*9*dt)this.play('dab',.25+.3*s.brush,rndc(.9,1.15));
  },
- burst(fc,Q,dur,amp,type='bandpass',when=0){
-  const c=this.ctx;if(!c||!this.on)return;const t=c.currentTime+when;
-  const s=c.createBufferSource();s.buffer=this.noise;const f=c.createBiquadFilter();f.type=type;f.frequency.value=fc;f.Q.value=Q;
-  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
-  s.connect(f);f.connect(g);g.connect(this.out);s.start(t,Math.random()*1.7,dur+.03);
- },
- osc(type,f0,f1,dur,amp,when=0){
-  const c=this.ctx;if(!c||!this.on)return;const t=c.currentTime+when;
-  const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
-  o.connect(g);g.connect(this.out);o.start(t);o.stop(t+dur+.02);
- },
- grain(k,a=1,w=0){
-  const P=this.P;
-  switch(k){
-   case'bubble':{const b=P.bf||[200,700],f=rnd(b[0],b[1]);this.osc('sine',f,f*rnd(1.5,2.1),rnd(.04,.09),a*.45,w);break}
-   case'crunch':this.burst(rnd(1500,5000),rnd(1.5,3),rnd(.006,.02),a*.6,'bandpass',w);break;
-   case'crinkle':{const n=3+Math.floor(Math.random()*4);let t=w;for(let i=0;i<n;i++){this.burst(rnd(3500,8000),2,rnd(.004,.01),a*.38,'bandpass',t);t+=rnd(.006,.02)}break}
-   case'snow':this.burst(rnd(1800,3200),.7,rnd(.025,.06),a*.5,'lowpass',w);break;
-   case'tack':this.burst(rnd(2500,4500),1,.005,a*.5,'highpass',w);this.osc('sine',rnd(220,300),110,.03,a*.22,w);break;
-   case'crack':this.burst(rnd(2200,7500),rnd(3,6),rnd(.005,.014),a*.7,'bandpass',w);break;
-   case'snap':this.burst(rnd(900,1600),2,.035,a*.6,'bandpass',w);this.burst(rnd(4000,7000),4,.012,a*.5,'bandpass',w);break;
-  }
- },
- press(){const k=this.P.press;this.osc('sine',130,70,.09,.22);if(k)this.grain(k,.8)},
- release(){const k=this.P.release;if(k)this.grain(k,.7)},
- pop(waxed){
-  const P=this.P;this.osc('sine',170,40,.28,.9);
-  switch(P.pop){
-   case'poof':this.burst(2200,.6,.38,.7,'lowpass');this.burst(5000,.5,.12,.25,'highpass');break;
-   case'splat':this.burst(700,1,.28,.85,'lowpass');for(let i=0;i<12;i++)this.grain('bubble',.8,i*.018);break;
-   case'squeakSplat':this.osc('triangle',1200,2400,.14,.25);this.burst(800,1,.25,.8,'lowpass');for(let i=0;i<9;i++)this.grain('bubble',.8,i*.02);break;
-   case'squeak':this.osc('triangle',1500,2700,.13,.35);this.osc('triangle',2700,900,.2,.18,.12);this.burst(2000,.5,.25,.55,'lowpass');break;
-   case'snow':for(let i=0;i<34;i++)this.grain('snow',.9,i*.012);this.burst(1300,.5,.45,.5,'lowpass');break;
-  }
-  if(waxed){for(let i=0;i<26;i++)this.grain('crack',1,i*.009);this.grain('snap',1)}
- },
- dip(){for(let i=0;i<28;i++){const f=rnd(110,320);this.osc('sine',f,f*1.8,rnd(.08,.16),.32,.3+i*.03)}this.burst(500,.7,1.3,.28,'lowpass',.3)},
- boing(){this.osc('sine',220,480,.16,.22);this.osc('sine',480,360,.12,.1,.12)},
- peel(){for(let i=0;i<18;i++)this.grain('crinkle',.8,i*.03)}
+ squeak(depth,a){const n=this.slot('squeak');if(n)this.play(n,a,rndc(.97,1.03)*(.9+depth*1.6))},
+ press(force=1){if(!this.ctx)return;const P=this.P;this.e=0;this.lastSq=this.ctx.currentTime;
+  if(P.squeak){this.squeak(.1*force,.85);return}
+  this.phrase(force);
+  this.hit(P.press||'squish',.75*(P.body||1))},
+ release(depth=0){const P=this.P;this.endPhrase();
+  if(P.squeakIn){if(depth>.04)this.play(this.slot('squeakIn'),Math.min(.8,.25+depth*2),rndc(.95,1.05));return}
+  if(P.release&&depth>.02)this.hit('release',Math.min(1,.35+depth*2))},
+ // a whole recorded squeeze starts with the press and is faded out when you let go
+ phrase(force=1){const P=this.P,b=this.B['real:phrase'],c=this.ctx;if(!P.phrase||!b||!this.on||c.state!=='running')return;this.endPhrase();
+  let i=Math.floor(Math.random()*b.length);if(i===this.lastPh)i=(i+1)%b.length;this.lastPh=i;
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=b[i];s.playbackRate.value=(P.ckRate||1)*rndc(.96,1.04);
+  g.gain.value=Math.min(1,P.phrase*(.75+.25*force))*(P.lvl||1);s.connect(g);g.connect(this.out);s.start();
+  const ph=this.ph={s,g};s.onended=()=>{g.disconnect();if(this.ph===ph)this.ph=null}},
+ endPhrase(){const ph=this.ph;if(!ph)return;this.ph=null;const t=this.ctx.currentTime;try{ph.g.gain.setTargetAtTime(0,t,.04);ph.s.stop(t+.25)}catch(e){}},
+ grain(k,a=1,w=0){if(G[k])this.play(k,a,rndc(.92,1.1),w)},
+ pop(waxed){this.play(this.slot('pop'),1,rndc(.95,1.05));if(waxed){for(let i=0;i<14;i++)this.play('crack',.6+.4*Math.random(),rndc(.85,1.2),i*.012);this.play('snap',1,1,.002)}},
+ dip(){this.play('dip',.9)},
+ boing(){this.play('appear',.6,rndc(.95,1.05))},
+ deflate(p){this.play('deflate',.3+.5*p,rndc(.9,1.1))},
+ peel(){for(let i=0;i<14;i++)this.play('crinkle',.5+.4*Math.random(),rndc(.9,1.1),i*.035)}
 };
 
 /* ---------- renderer & scene ---------- */
@@ -377,6 +587,7 @@ class Squishy{
    sh.vertexShader='attribute float aWax;\nvarying float vWax;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWax=aWax;');
    sh.fragmentShader='varying float vWax;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0));');
   };
+  if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
   this.mesh=new T.Mesh(g,mat);
   this.group=new T.Group();this.group.add(this.mesh);this.decor=[];
   if(def.decor)def.decor(this);
@@ -476,7 +687,7 @@ function buildUI(){
   if(b.dataset.w!==undefined){st.wax=+b.dataset.w;syncUI();save()}
   else if(b.id==='dip')startDip();
   else if(b.id==='peel'&&cur){cur.wax.fill(0);cur.waxDirty=true;A.peel();for(let k=0;k<30;k++)spawnFrom(cur,Math.floor(Math.random()*cur.N),C(WAX[st.wax].c),.06,true)}};
- $('#snd').onclick=()=>{A.on=!A.on;syncUI()};
+ $('#snd').onclick=()=>{A.setOn(!A.on);syncUI()};
 }
 function syncUI(){
  document.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.i));
@@ -522,7 +733,7 @@ cv.addEventListener('pointerdown',e=>{
    start:h.point.clone(),plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()).negate(),h.point)};
   p.ir2=1/(p.r*p.r);ptrs.set(e.pointerId,p);
   if(m==='pop'){popOn=true;placeRing(e,popP);ring.style.opacity=1}
-  if(m!=='wax')A.press();
+  if(m!=='wax')A.press(p.force);
  }else ptrs.set(e.pointerId,{rot:true,x:e.clientX,y:e.clientY});
 });
 cv.addEventListener('pointermove',e=>{
@@ -534,7 +745,7 @@ cv.addEventListener('pointermove',e=>{
  const h=pick(e);if(h){const a=anchor(h),k=p.mode==='wax'?1:.5;p.ax+=(a.ax-p.ax)*k;p.ay+=(a.ay-p.ay)*k;p.az+=(a.az-p.az)*k;p.dir.lerp(a.dir,k).normalize();p.hit=true}else p.hit=p.mode!=='wax';
 });
 function up(e){const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);
- if(p.sq){p.on=false;if(p.mode==='pop'){popOn=false;ring.style.opacity=0;if(popP>.15&&!popGone)A.burst(1500,.6,.4*popP,.25*popP,'lowpass')}else if(p.mode!=='wax')A.release()}}
+ if(p.sq){p.on=false;if(p.mode==='pop'){popOn=false;ring.style.opacity=0;if(popP>.15&&!popGone)A.deflate(popP)}else if(p.mode!=='wax')A.release(p.mode==='stretch'?.08:p.depth)}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -567,7 +778,7 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)retur
  cam.position.set(0,dist*.36,dist);cam.lookAt(0,-.12,0);cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);
 let last=performance.now();
-const snd={inten:0,rise:0,ten:0,brush:0,squeak:0,comp:0};
+const snd={press:0,slide:0,rise:0,depth:0,sqv:0,dten:0,hold:0,brush:0,pressing:false};let lastTen=0;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.05,(now-last)/1000);last=now;if(!cur)return;
@@ -624,13 +835,13 @@ function frame(now){
  cur.paintWax();
  updParts(dt);
  shadow.scale.setScalar(cur.group.visible?(1+cur.sq*.6)*cur.group.scale.x:.01);
- // sound drive
- const md=out.motion/dt,cp=out.comp/dt,pressing=P.some(p=>p.mode!=='stretch');
- snd.inten=1-Math.exp(-(Math.max(0,cp)*14+(pressing?md*2.5:0)));
- if(P.some(p=>p.mode==='stretch'))snd.inten=Math.max(snd.inten,1-Math.exp(-md*4));
- snd.rise=P.length?0:1-Math.exp(-Math.max(0,-cp)*18);
- snd.ten=ten;snd.brush=brush;snd.comp=cp;
- snd.squeak=clamp((Math.abs(cp)-.004)*22,0,1)*(cp<0?.45:1);
+ // sound drive: how fast the dents are deepening, how fast the finger slides, how fast it springs back
+ let pr=0,sl=0,dp=0,tS=0;
+ for(const p of P){if(p.mode==='stretch')tS=Math.max(tS,Math.hypot(p.tx,p.ty,p.tz)/.85);if(p.mode!=='squeeze'&&p.mode!=='poke')continue;pr+=Math.max(0,(p.depth-(p.ld||0))/dt);p.ld=p.depth;dp=Math.max(dp,p.depth);
+  sl+=Math.max(0,(p.speed-(p.ls||0))/dt);p.ls=p.speed}
+ snd.press=pr+(P.length?Math.max(0,cur.sqv)*.6:0);snd.slide=Math.min(1,sl/700);snd.depth=Math.max(dp,cur.sq);
+ snd.rise=Math.max(0,-cur.sqv);snd.sqv=cur.sqv;snd.pressing=P.length>0;
+ snd.dten=Math.max(0,tS-lastTen);lastTen=tS;snd.hold=popOn?popP:0;snd.brush=brush;
  A.frame(snd,dt);
  R.render(scene,cam);
 }

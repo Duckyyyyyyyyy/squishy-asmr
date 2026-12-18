@@ -1,6 +1,6 @@
 # Squish Lab
 
-A 3D squishy toy you play in the browser, on a phone or a computer. It is one self-contained page (`index.html`) that loads three.js r128 from cdnjs.
+A 3D squishy toy you play in the browser, on a phone or a computer. It is one page (`index.html`) plus one sound file (`sounds/squish-pack.wav`), and it loads three.js r128 from cdnjs. Serve the folder (for example `npx serve`) so the page can load the sound file.
 
 ## Squishies
 
@@ -14,6 +14,12 @@ A 3D squishy toy you play in the browser, on a phone or a computer. It is one se
 | Rubber duck | Springy rubber | A real squeak that climbs with how hard you press |
 | Cat paw | Tacky silicone with toe beans | Sticky peel clicks |
 | Snowball | Flour filled, keeps its dents | Fresh-snow crunch |
+| Crunchy durian | Spiky ball full of crunchy beads | Crunch and crackle |
+| Star jelly ball | Clear gel ball with gold stars inside | Wet, gushy squelch with a sticky crackle |
+| Puffy star | Slow-rise foam star | Foam crackle, soft rise |
+| Jelly tube | Squeezy gel tube with floating stars | Thick glossy squelch and tacky clicks |
+| Cream mochi | Huge gooey dough block | The recorded sticky crackle |
+| Cookie ball | Glossy jelly ball with cookie bits | Tacky squish and small crackles |
 
 ## Tools
 
@@ -28,7 +34,11 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 ## How it works
 
 - Each squishy is a soft body: every vertex has a spring back to its rest shape. Foam squishies are overdamped so they rise slowly, and jelly ones are underdamped so they wobble.
-- All sounds are made live with the Web Audio API, so nothing is downloaded. Filtered noise follows how fast the surface moves, and short grains (bubbles, crunches, clicks, crackles) fire at a rate tied to how hard you squeeze. Each squishy has its own sound profile.
+- Sound comes from short one-shots only, never a looping noise, so a finger that rests still is nearly silent.
+  - `sounds/squish-pack.wav` is a real squishy recording made by the owner of this repo, cut into 6 whole squeezes and 40 single sticky crackles, with the room hiss gated out. A squeeze plays one whole recorded squeeze and fades it out when you let go; kneading and pushing add single crackles at a rate tied to how fast you press and slide.
+  - The rest is rendered in the browser when sound starts: wet bubble squelches (van den Doel's bubble model, damped harder for thick slime), suction pops, tacky peels, foam crackle, snow crunch, a rubber reed squeak, wax cracks.
+  - Each squishy has its own mix and pitch of these, and volume and pitch follow how fast and deep you press. A limiter keeps stacked sounds from clipping.
+  - If the sound pack can't load (for example when `index.html` is opened on its own), the game falls back to the made-in-the-browser crackle.
 - On iPhone, sound starts on the first tap. If you hear nothing, check the volume and the silent switch.
 
-All designs are original.
+All designs are original. The new squishies take their kind of shape and feel from a squishy video, but are our own designs.
