@@ -2,6 +2,10 @@
 
 A 3D squishy toy you play in the browser, on a phone or a computer. It is one page (`index.html`) plus one sound file (`sounds/squish-pack.wav`), and it loads three.js r128 from cdnjs. Serve the folder (for example `npx serve`) so the page can load the sound file.
 
+## Play it online
+
+Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` branch, `/ (root)` folder), the game is at https://duckyyyyyyyyy.github.io/squishy-asmr/. Nothing needs building: Pages serves `index.html` and the `sounds` folder as they are.
+
 ## Squishies
 
 | Squishy | Feel | Sound |
