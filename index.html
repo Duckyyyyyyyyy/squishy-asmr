@@ -514,6 +514,8 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
  pop(waxed){this.play(this.slot('pop'),1,rndc(.95,1.05));if(waxed){
   if(this.B['wax:phrase']){this.play('wax:phrase',1,rndc(.97,1.06));for(let i=0;i<5;i++)this.play('wax:crackle',.7+.3*Math.random(),rndc(.95,1.1),i*.03)}
   else{for(let i=0;i<14;i++)this.play('crack',.6+.4*Math.random(),rndc(.85,1.2),i*.012);this.play('snap',1,1,.002)}}},
+ waxBreak(){const c=this.ctx;if(!c||!this.on)return;
+  if(this.B['wax:crackle']){this.play('wax:crackle',.9,rndc(.85,.98));this.play('wax:crackle',.6,rndc(.9,1.05),rndc(.02,.05))}else this.grain('snap',.8)},
  // the wax shell cracking as you squeeze: one recorded wax crunch at a time, plus single cracks
  waxCrack(amt){const c=this.ctx;if(!c||!this.on)return;const a=Math.min(.85,.4+amt*.02);
   if(this.B['wax:phrase']){const now=c.currentTime;if(!(this.waxUntil>now)&&amt>1.5){this.play('wax:phrase',a,rndc(.96,1.05));this.waxUntil=now+.55}
@@ -560,6 +562,22 @@ parts.instanceMatrix.setUsage(T.DynamicDrawUsage);parts.frustumCulled=false;scen
 const PS=[],dummy=new T.Object3D(),tmpC=new T.Color();
 for(let i=0;i<PMAX;i++){PS.push({life:0});parts.setColorAt(i,tmpC.setRGB(1,1,1));dummy.scale.setScalar(0);dummy.updateMatrix();parts.setMatrixAt(i,dummy.matrix)}
 let pNext=0;
+// big wax shell pieces that come off the squishy and fall
+const SHELLS=[];
+function shell(g,at,dir,boost){
+ if(SHELLS.length>=18){const o=SHELLS.shift();scene.remove(o.m);o.m.geometry.dispose();o.m.material.dispose()}
+ const m=new T.Mesh(g,new T.MeshPhysicalMaterial({vertexColors:true,roughness:.14,clearcoat:1,clearcoatRoughness:.1,transparent:true,opacity:.92,side:T.DoubleSide}));
+ m.position.copy(at);scene.add(m);
+ const vel=dir.clone().multiplyScalar(rnd(.7,1.3)*boost).add(new T.Vector3(rnd(-.25,.25),rnd(.5,1.1)*boost,rnd(-.25,.25)));
+ SHELLS.push({m,v:vel,av:new T.Vector3(rnd(-3,3),rnd(-3,3),rnd(-3,3)),life:rnd(2.4,3),rest:false});
+}
+function updShells(dt){
+ for(let k=SHELLS.length-1;k>=0;k--){const o=SHELLS[k];o.life-=dt;
+  if(o.life<=0){scene.remove(o.m);o.m.geometry.dispose();o.m.material.dispose();SHELLS.splice(k,1);continue}
+  if(!o.rest){o.v.y-=6*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=o.av.x*dt;o.m.rotation.y+=o.av.y*dt;o.m.rotation.z+=o.av.z*dt;
+   if(o.m.position.y<-.78){o.m.position.y=-.78;o.v.y*=-.2;o.v.x*=.5;o.v.z*=.5;o.av.multiplyScalar(.4);if(Math.abs(o.v.y)<.15){o.rest=true}}}
+  if(o.life<.5){o.m.material.opacity=.92*o.life/.5}}
+}
 function spawn(pos,vel,col,s,flat){const p=PS[pNext];pNext=(pNext+1)%PMAX;p.p=pos.clone();p.v=vel;p.life=rnd(1.6,2.6);p.s=s;p.flat=flat;p.r=new T.Euler(rnd(0,6),rnd(0,6),rnd(0,6));p.av=new T.Vector3(rnd(-8,8),rnd(-8,8),rnd(-8,8));parts.setColorAt(PS.indexOf(p),col);parts.instanceColor.needsUpdate=true}
 function updParts(dt){
  for(let i=0;i<PMAX;i++){const p=PS[i];
@@ -609,9 +627,10 @@ class Squishy{
   if(def.decor)def.decor(this);
   this.sq=0;this.sqv=0;this.axis=new T.Vector3(0,1,0);this.inflate=0;this.kBoost=0;
   this.awake=true;this.waxDirty=false;this.cracks=[];
+  this.makePlates(11);
   this.updateDecor();
  }
- reset(){this.d.fill(0);this.v.fill(0);this.wax.fill(0);this.sq=this.sqv=0;this.inflate=0;this.waxDirty=true;this.awake=true}
+ reset(){this.d.fill(0);this.v.fill(0);this.wax.fill(0);if(this.pcr){this.pcr.fill(-1);this.pst.fill(0)}this.sq=this.sqv=0;this.inflate=0;this.waxDirty=true;this.awake=true}
  step(dt,P,out){
   const{N,rest,rn,d,v,wax}=this,def=this.def;
   let bulge=0,sqT=0;const ax=new T.Vector3();
@@ -636,7 +655,7 @@ class Squishy{
    v[i3]=vx;v[i3+1]=vy;v[i3+2]=vz;
    const ex=d[i3]+=vx*dt,ey=d[i3+1]+=vy*dt,ez=d[i3+2]+=vz*dt;
    motion+=Math.abs(vx)+Math.abs(vy)+Math.abs(vz);comp-=vx*nx+vy*ny+vz*nz;
-   if(wax[i]>.04){const t=thr+.012*Math.min(wax[i],3);const m2=ex*ex+ey*ey+ez*ez;if((w>.02&&m2>t*t)||m2>t*t*12){out.crack+=Math.min(wax[i],3);if(this.cracks.length<14&&Math.random()<.06)this.cracks.push(i);wax[i]*=.1;this.waxDirty=true}}
+   if(wax[i]>.04){const t=thr+.012*Math.min(wax[i],3);const m2=ex*ex+ey*ey+ez*ez;if((w>.02&&m2>t*t)||m2>t*t*12)this.pst[this.plate[i]]+=1}
    let x=rx+ex,y=ry+ey,z=rz+ez;
    if(s>1e-5||s<-1e-5){const a=x*axx+y*axy+z*axz,px=x-axx*a,py=y-axy*a,pz=z-axz*a,f=s*.5;x+=-axx*a*s+px*f;y+=-axy*a*s+py*f;z+=-axz*a*s+pz*f}
    pos[i3]=x;pos[i3+1]=y;pos[i3+2]=z;
@@ -645,6 +664,41 @@ class Squishy{
   return motion/N;
  }
  refresh(){const g=this.g;g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.attributes.normal.needsUpdate=true;this.updateDecor()}
+ // The wax shell breaks the way real wax does: in a few big plates. The surface is split into
+ // plates around evenly spread seed points; a plate first cracks (dark lines along its edges and
+ // a crunch), then comes off whole as one curved shell piece.
+ makePlates(K){
+  const{N,rest}=this,pl=this.plate=new Uint8Array(N),seeds=[0],dist=new Float32Array(N).fill(1e9);
+  for(let k=0;k<K;k++){const s=seeds[k]*3;let far=0;
+   for(let i=0;i<N;i++){const d=(rest[i*3]-rest[s])**2+(rest[i*3+1]-rest[s+1])**2+(rest[i*3+2]-rest[s+2])**2;if(d<dist[i]){dist[i]=d;pl[i]=k}if(dist[i]>dist[far])far=i}
+   if(k<K-1)seeds.push(far)}
+  const idx=this.g.index.array,tri=Array.from({length:K},()=>[]),edge=this.edge=new Uint8Array(N);
+  for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];
+   if(pl[a]===pl[b]&&pl[b]===pl[c])tri[pl[a]].push(a,b,c);else edge[a]=edge[b]=edge[c]=1}
+  this.ptri=tri;this.K=K;this.pst=new Float32Array(K);this.pcr=new Float32Array(K).fill(-1);this.pw=new Uint16Array(K);
+ }
+ // called once a frame: crack stressed plates, then let cracked ones come off
+ plates(dt,pressing,ev){
+  for(let p=0;p<this.K;p++){
+   if(this.pw[p]<8){this.pcr[p]=-1;this.pst[p]=0;continue}
+   if(this.pcr[p]<0){if(this.pst[p]>2){this.pcr[p]=0;this.waxDirty=true;ev.push(['crack',p])}}
+   else{this.pcr[p]+=dt;const t=this.pcr[p];
+    if((t>.22&&this.pst[p]>2)||(!pressing&&t>.25+p%4*.07)||t>1.4){this.breakPlate(p);ev.push(['break',p])}}
+   this.pst[p]=0}
+ }
+ breakPlate(p,boost=1){
+  const{wax,wc}=this,pos=this.g.attributes.position.array,nor=this.g.attributes.normal.array,mw=this.mesh.matrixWorld,src=this.ptri[p];
+  const P=[],Cc=[],v=new T.Vector3(),nrm=new T.Vector3(),cen=new T.Vector3(),avgN=new T.Vector3();
+  for(let t=0;t<src.length;t+=3){const a=src[t],b=src[t+1],c=src[t+2];if(wax[a]<.04||wax[b]<.04||wax[c]<.04)continue;
+   for(const i of[a,b,c]){v.set(pos[i*3]+nor[i*3]*.014,pos[i*3+1]+nor[i*3+1]*.014,pos[i*3+2]+nor[i*3+2]*.014).applyMatrix4(mw);P.push(v.x,v.y,v.z);cen.add(v);
+    nrm.set(nor[i*3],nor[i*3+1],nor[i*3+2]).transformDirection(mw);avgN.add(nrm);Cc.push(wc[i*3],wc[i*3+1],wc[i*3+2])}}
+  for(let i=0;i<this.N;i++)if(this.plate[i]===p)wax[i]=0;
+  this.pcr[p]=-1;this.waxDirty=true;
+  if(P.length<9)return;
+  const n=P.length/3;cen.multiplyScalar(1/n);for(let i=0;i<P.length;i+=3){P[i]-=cen.x;P[i+1]-=cen.y;P[i+2]-=cen.z}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(Cc,3));g.computeVertexNormals();
+  shell(g,cen,avgN.normalize(),boost);
+ }
  updateDecor(){
   const p=this.g.attributes.position.array,n=this.g.attributes.normal.array,q=new T.Quaternion(),nv=new T.Vector3();
   for(const dc of this.decor){const i3=dc.vi*3;nv.set(n[i3],n[i3+1],n[i3+2]);
@@ -654,10 +708,12 @@ class Squishy{
  paintWax(){
   if(!this.waxDirty)return;this.waxDirty=false;
   const{N,base,wax,wc}=this,col=this.g.attributes.color.array,aw=this.g.attributes.aWax.array;let sum=0;
+  this.pw.fill(0);
   for(let i=0;i<N;i++){const i3=i*3,w=wax[i];
    if(w<.01){col[i3]=base[i3];col[i3+1]=base[i3+1];col[i3+2]=base[i3+2];aw[i]=0;continue}
-   const al=Math.min(.92,this.wa[i]*(.55+.3*Math.min(w,3)));
-   col[i3]=base[i3]+(wc[i3]-base[i3])*al;col[i3+1]=base[i3+1]+(wc[i3+1]-base[i3+1])*al;col[i3+2]=base[i3+2]+(wc[i3+2]-base[i3+2])*al;
+   if(w>.04&&this.pw[this.plate[i]]<65535)this.pw[this.plate[i]]++;
+   const al=Math.min(.92,this.wa[i]*(.55+.3*Math.min(w,3))),k=this.edge[i]&&this.pcr[this.plate[i]]>=0?.45:1;
+   col[i3]=(base[i3]+(wc[i3]-base[i3])*al)*k;col[i3+1]=(base[i3+1]+(wc[i3+1]-base[i3+1])*al)*k;col[i3+2]=(base[i3+2]+(wc[i3+2]-base[i3+2])*al)*k;
    aw[i]=Math.min(1,w);sum+=Math.min(1,w)}
   this.g.attributes.color.needsUpdate=true;this.g.attributes.aWax.needsUpdate=true;
   this.waxAvg=sum/N;this.mat.clearcoat=Math.max(.02,this.def.cc,this.waxAvg*.9);
@@ -704,7 +760,7 @@ function buildUI(){
  $('#waxbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.w!==undefined){st.wax=+b.dataset.w;syncUI();save()}
   else if(b.id==='dip')startDip();
-  else if(b.id==='peel'&&cur){cur.wax.fill(0);cur.waxDirty=true;A.peel();for(let k=0;k<30;k++)spawnFrom(cur,Math.floor(Math.random()*cur.N),C(WAX[st.wax].c),.06,true)}};
+  else if(b.id==='peel'&&cur){cur.paintWax();cur.group.updateMatrixWorld(true);for(let p=0;p<cur.K;p++)if(cur.pw[p]>=8)cur.breakPlate(p,.7);cur.wax.fill(0);cur.waxDirty=true;A.peel()}};
  $('#snd').onclick=()=>{A.setOn(!A.on);syncUI()};
 }
 function syncUI(){
@@ -779,7 +835,7 @@ function doPop(){
  const sq=cur,waxed=sq.waxAvg>.05,col=sq.g.attributes.color.array;
  A.pop(waxed);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
  for(let k=0;k<110;k++){const i=Math.floor(Math.random()*sq.N);spawnFrom(sq,i,tmpC.setRGB(col[i*3],col[i*3+1],col[i*3+2]).clone(),rnd(.05,.13)*(SQ[st.i].snd==='snow'?.6:1),false,2.2)}
- if(waxed)for(let k=0;k<40;k++){const i=Math.floor(Math.random()*sq.N);if(sq.wax[i]>.05)spawnFrom(sq,i,new T.Color(sq.wc[i*3],sq.wc[i*3+1],sq.wc[i*3+2]),rnd(.05,.1),true,2)}
+ if(waxed){sq.paintWax();sq.group.updateMatrixWorld(true);for(let p=0;p<sq.K;p++)if(sq.pw[p]>=8)sq.breakPlate(p,2)}
  sq.group.visible=false;popGone=1.5;popP=0;popOn=false;ring.style.opacity=0;
  for(const[id,p]of ptrs)if(p.sq){p.on=false;ptrs.delete(id)}
 }
@@ -848,10 +904,9 @@ function frame(now){
   cur.refresh();
   cur.awake=P.length>0||cur.inflate>0||m>.0004||Math.abs(cur.sq)>.0005;
  }
- if(cur.cracks.length){const sq=cur;for(const i of sq.cracks)spawnFrom(sq,i,new T.Color(sq.wc[i*3],sq.wc[i*3+1],sq.wc[i*3+2]),rnd(.04,.08),true);sq.cracks.length=0}
- if(out.crack>0)A.waxCrack(out.crack);
+ {const ev=[];cur.plates(dt,P.length>0,ev);for(const[k]of ev)k==='crack'?A.waxCrack(30):A.waxBreak()}
  cur.paintWax();
- updParts(dt);
+ updParts(dt);updShells(dt);
  shadow.scale.setScalar(cur.group.visible?(1+cur.sq*.6)*cur.group.scale.x:.01);
  // sound drive: how fast the dents are deepening, how fast the finger slides, how fast it springs back
  let pr=0,sl=0,dp=0,tS=0;
