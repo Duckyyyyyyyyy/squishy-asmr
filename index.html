@@ -590,6 +590,33 @@ function updParts(dt){
  parts.instanceMatrix.needsUpdate=true;
 }
 
+// Wax cracks are drawn per pixel: the boundaries between plates (and, once a plate has split, between
+// its small pieces) become thin sharp lines with a faint pale edge, only where there is wax.
+const CRACK_GLSL=`
+uniform vec3 uSB[8];uniform vec3 uSS[56];uniform float uPS[56];uniform float uStage[8];uniform float uAny;
+varying vec3 vRest;
+float diffuseColorHalo=0.;
+float edgeDist(vec3 p,vec3 a,vec3 b){return dot(p-(a+b)*.5,normalize(b-a));}
+float crackLine(){
+ if(uAny<.5)return 0.;
+ float d1=1e9,d2=1e9,st1=0.,st2=0.,pb=0.;vec3 a=vec3(0.),b=vec3(1.);
+ for(int k=0;k<8;k++){vec3 q=vRest-uSB[k];float d=dot(q,q);
+  if(d<d1){d2=d1;b=a;st2=st1;d1=d;a=uSB[k];st1=uStage[k];pb=float(k);}else if(d<d2){d2=d;b=uSB[k];st2=uStage[k];}}
+ float eB=abs(edgeDist(vRest,a,b)),aaB=fwidth(eB),wB=max(.0016,aaB*.6);
+ float on=step(.5,max(st1,st2));
+ float big=(1.-smoothstep(wB,wB+aaB*1.2,eB))*on;
+ float halo=(1.-smoothstep(wB,wB*5.+aaB,eB))*.35*on;
+ float sm=0.;
+ if(uAny>1.5){float e1=1e9,e2=1e9;vec3 c=vec3(0.),e=vec3(1.);
+  for(int k=0;k<56;k++){if(abs(uPS[k]-pb)>.5)continue;vec3 q=vRest-uSS[k];float d=dot(q,q);if(d<e1){e2=e1;e=c;e1=d;c=uSS[k];}else if(d<e2){e2=d;e=uSS[k];}}
+  float eS=abs(edgeDist(vRest,c,e)),aaS=fwidth(eS),wS=max(.0011,aaS*.45),on2=step(1.5,st1)*step(e2,1e8);
+  sm=(1.-smoothstep(wS,wS+aaS*1.2,eS))*.8*on2;halo=max(halo,(1.-smoothstep(wS,wS*4.+aaS,eS))*.22*on2);}
+ float w=smoothstep(.05,.3,vWax);
+ float line=max(big,sm)*w;
+ diffuseColorHalo=halo*(1.-line)*w;
+ return line;
+}
+`;
 /* ---------- squishy body ---------- */
 const UP=new T.Vector3(0,1,0);
 function deco(sq,geo,col,at,o={}){
@@ -617,9 +644,14 @@ class Squishy{
   g.setAttribute('color',new T.BufferAttribute(Float32Array.from(this.base),3));
   g.setAttribute('aWax',new T.BufferAttribute(new Float32Array(N),1));
   const mat=this.mat=new T.MeshPhysicalMaterial({vertexColors:true,roughness:def.rough,clearcoat:Math.max(.02,def.cc),clearcoatRoughness:.3});
-  mat.onBeforeCompile=sh=>{
+  this.cu={uSB:{value:[]},uSS:{value:[]},uPS:{value:new Array(56).fill(-9)},uStage:{value:new Array(8).fill(0)},uAny:{value:0}};
+  g.setAttribute('aRest',new T.BufferAttribute(Float32Array.from(this.rest),3));
+  mat.extensions={derivatives:true};
+  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,this.cu);
+   sh.vertexShader='attribute vec3 aRest;\nvarying vec3 vRest;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=aRest;');
+   sh.fragmentShader=CRACK_GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat crk=crackLine();diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),diffuseColorHalo*.45);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5,crk*.9);');
    sh.vertexShader='attribute float aWax;\nvarying float vWax;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWax=aWax;');
-   sh.fragmentShader='varying float vWax;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0));');
+   sh.fragmentShader='varying float vWax;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0)),.55,crk);');
   };
   if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
   this.mesh=new T.Mesh(g,mat);
@@ -671,33 +703,39 @@ class Squishy{
  // pieces start to come off, a few at a time, as curved shell bits that fall to the floor.
  makePlates(K1,K2){
   const{N,rest}=this;
+  const seedIds=[];
   const fps=(ids,K,out)=>{if(!ids.length)return 0;const dist=new Float32Array(ids.length).fill(1e9),lab=new Uint16Array(ids.length);let s=0,k=0;
-   for(;k<K&&k<ids.length;k++){const j=ids[s]*3;let far=0;
+   for(;k<K&&k<ids.length;k++){const j=ids[s]*3;seedIds.push(ids[s]);let far=0;
     for(let q=0;q<ids.length;q++){const i=ids[q]*3,d=(rest[i]-rest[j])**2+(rest[i+1]-rest[j+1])**2+(rest[i+2]-rest[j+2])**2;if(d<dist[q]){dist[q]=d;lab[q]=k}if(dist[q]>dist[far])far=q}
     s=far}
    for(let q=0;q<ids.length;q++)out[ids[q]]=lab[q];return k};
-  const all=Array.from({length:N},(_,i)=>i),pb=this.pb=new Uint8Array(N);fps(all,K1,pb);
+  const all=Array.from({length:N},(_,i)=>i),pb=this.pb=new Uint8Array(N);fps(all,K1,pb);const bigSeeds=seedIds.splice(0);
   const ps=this.ps=new Uint16Array(N),loc=new Uint16Array(N);let off=0;this.par=[];
   for(let p=0;p<K1;p++){const ids=all.filter(i=>pb[i]===p),n=fps(ids,K2,loc);for(const i of ids)ps[i]=off+loc[i];for(let q=0;q<n;q++)this.par.push(p);off+=n}
   const KS=this.KS=off,idx=this.g.index.array,tri=Array.from({length:KS},()=>[]),eb=this.eb=new Uint8Array(N),es=this.es=new Uint8Array(N);
   for(let t=0;t<idx.length;t+=3){const a=idx[t],b=idx[t+1],c=idx[t+2];
    if(ps[a]===ps[b]&&ps[b]===ps[c])tri[ps[a]].push(a,b,c);
    else if(pb[a]===pb[b]&&pb[b]===pb[c])es[a]=es[b]=es[c]=1;else eb[a]=eb[b]=eb[c]=1}
+  // seed points for the crack lines the shader draws (the same cells the plates use)
+  const U=this.cu,V=i=>new T.Vector3(rest[i*3],rest[i*3+1],rest[i*3+2]);
+  for(let k=0;k<8;k++)U.uSB.value[k]=k<bigSeeds.length?V(bigSeeds[k]):new T.Vector3(99,99,99);
+  for(let k=0;k<56;k++){U.uSS.value[k]=k<seedIds.length?V(seedIds[k]):new T.Vector3(99,99,99);U.uPS.value[k]=k<this.par.length?this.par[k]:-9}
   this.ptri=tri;this.K=K1;this.pst=new Float32Array(K1);this.stage=new Uint8Array(K1);this.st2=new Float32Array(K1);this.lastFall=new Float32Array(K1);
   this.qst=new Float32Array(KS);this.pw=new Uint16Array(K1);this.qw=new Uint16Array(KS);this.clock=0;
   this.press=0;this.wasP=false;this.stP=new Int32Array(K1).fill(-1);this.nFall=new Uint8Array(K1);
  }
- resetPlates(){this.pst.fill(0);this.stage.fill(0);this.qst.fill(0);this.lastFall.fill(0);this.stP.fill(-1)}
+ resetPlates(){this.pst.fill(0);this.stage.fill(0);this.cu.uStage.value.fill(0);this.cu.uAny.value=0;this.qst.fill(0);this.lastFall.fill(0);this.stP.fill(-1)}
  // called once a frame with this frame's stress. Each new squeeze moves a stressed plate on by one
  // stage: the first cracks it, the next splits it into small pieces, and from then on each squeeze
  // drops a few of the small pieces under your finger.
  plates(dt,pressing,ev){
   this.clock+=dt;if(pressing&&!this.wasP){this.press++;this.nFall.fill(0)}this.wasP=pressing;
   for(let p=0;p<this.K;p++){
-   if(this.pw[p]<8){this.stage[p]=0;this.pst[p]=0;continue}
+   if(this.pw[p]<8){this.stage[p]=0;this.cu.uStage.value[p]=0;this.pst[p]=0;continue}
    if(pressing&&this.pst[p]>this.pw[p]*.03&&this.stP[p]!==this.press&&this.stage[p]<2){
-    this.stage[p]++;this.stP[p]=this.press;this.st2[p]=this.clock;this.waxDirty=true;ev.push(['crack',p])}
+    this.stage[p]++;this.cu.uStage.value[p]=this.stage[p];this.stP[p]=this.press;this.st2[p]=this.clock;this.waxDirty=true;ev.push(['crack',p])}
    this.pst[p]=0}
+  this.cu.uAny.value=Math.max(...this.stage);
   for(let q=0;q<this.KS;q++){const p=this.par[q],hit=this.qst[q]>this.qw[q]*.06;this.qst[q]=0;
    if(!pressing||!hit||this.stage[p]<2||this.stP[p]===this.press||this.qw[q]<4)continue;
    if(this.clock-this.lastFall[p]<.2||this.nFall[p]>=2||Math.random()>.12)continue;
@@ -730,13 +768,13 @@ class Squishy{
   for(let i=0;i<N;i++){const i3=i*3,w=wax[i];
    if(w<.01){col[i3]=base[i3];col[i3+1]=base[i3+1];col[i3+2]=base[i3+2];aw[i]=0;continue}
    const p=this.pb[i],sg=this.stage[p];if(w>.04){if(this.pw[p]<65535)this.pw[p]++;if(this.qw[this.ps[i]]<65535)this.qw[this.ps[i]]++}
-   const al=Math.min(.92,this.wa[i]*(.55+.3*Math.min(w,3))),k=this.eb[i]&&sg>=1?.42:this.es[i]&&sg>=2?.62:1;
+   const al=Math.min(.92,this.wa[i]*(.55+.3*Math.min(w,3))),k=1;
    col[i3]=(base[i3]+(wc[i3]-base[i3])*al)*k;col[i3+1]=(base[i3+1]+(wc[i3+1]-base[i3+1])*al)*k;col[i3+2]=(base[i3+2]+(wc[i3+2]-base[i3+2])*al)*k;
    aw[i]=Math.min(1,w);sum+=Math.min(1,w)}
   this.g.attributes.color.needsUpdate=true;this.g.attributes.aWax.needsUpdate=true;
   this.waxAvg=sum/N;this.mat.clearcoat=Math.max(.02,this.def.cc,this.waxAvg*.9);
  }
- addWax(i,amt,col,alpha){if(this.wax[i]<.04&&this.stage){const p=this.pb[i];if(this.pw[p]<8){this.stage[p]=0;this.pst[p]=0}this.qst[this.ps[i]]=0}
+ addWax(i,amt,col,alpha){if(this.wax[i]<.04&&this.stage){const p=this.pb[i];if(this.pw[p]<8){this.stage[p]=0;this.cu.uStage.value[p]=0;this.pst[p]=0}this.qst[this.ps[i]]=0}
   const w=this.wax[i],nw=Math.min(3,w+amt),f=amt/(w+amt),i3=i*3;
   this.wc[i3]+= (col.r-this.wc[i3])*f;this.wc[i3+1]+=(col.g-this.wc[i3+1])*f;this.wc[i3+2]+=(col.b-this.wc[i3+2])*f;
   this.wa[i]+=(alpha-this.wa[i])*f;this.wax[i]=nw;this.waxDirty=true;
