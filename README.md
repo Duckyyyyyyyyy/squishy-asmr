@@ -7,7 +7,7 @@ A 3D squishy toy you play in the browser, on a phone or a computer. It is one pa
 | Squishy | Feel | Sound |
 | --- | --- | --- |
 | Butter | Slow-rise foam in a paper wrapper | Soft foam squish, wrapper crinkle, airy hiss as it rises |
-| Swiss cheese | A cube of heavy dough cheese with holes, very slow | Wet squelch and low bubbles |
+| Swiss cheese | A cube of heavy dough cheese with holes, very slow | Soft, muffled squish with a faint sticky crackle |
 | Glazed donut | Mochi foam with glossy glaze | Airy puffs and sticky clicks |
 | Milk toast | The slowest rise | Dry airy hiss and crumb crunch |
 | Capybara | Bouncy jelly that wobbles | Wet jelly squelch, squeak on pop |

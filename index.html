@@ -157,7 +157,7 @@ const SQ=[
   if(p.x<edge){if(p.x>-.62&&p.x<-.5)return'#4a78c2';if(p.x>-.68&&p.x<-.65)return'#d6ae52';return'#f2ece0'}
   return n.y>.5?'#fde89c':'#f8d676'}},
 {name:'Swiss cheese',cat:'Food',sq:'#ffd36b',sw:['#ffd35c','#e99d2f'],yaw:-.5,pitch:.22,
- note:'A heavy, dough-like cube of cheese with holes. Gushy and slow, with wet squelches.',
+ note:'A soft, dough-like cube of cheese with holes. Slow and dense, with a muffled cheesy squish.',
  k:4,c:22,depth:.4,rough:.5,cc:.18,pop:1.6,infl:.6,snd:'cheese',
  shape:()=>star(planes([[1,0,0,.6],[-1,0,0,.6],[0,1,0,.6],[0,-1,0,.6],[0,0,1,.6],[0,0,-1,.6]],9)),
  post:g=>{const p=g.attributes.position.array,list=[];let s=7;const R=()=>(s=(s*9301+49297)%233280)/233280;
@@ -332,7 +332,7 @@ const DSP=(()=>{
    filt(o,sr,'hp',450,.7);return finish(o,sr,.9)},
   // a single foam cell, for the slow rise
   fizz(sr,R,p){const o=new Float32Array(Math.ceil(.02*sr));
-   tick(o,sr,0,U(R,.0003,.001),1,'bp',lu(R,p.lo||1500,p.hi||3800),1,R);if(R()<.4)bubble(o,sr,0,lu(R,1400,2800),.4,.2,3);return finish(o,sr,.8)},
+   tick(o,sr,0,U(R,.0003,.001),1,'bp',lu(R,p.lo||1500,p.hi||3800),1,R);if(!p.dry&&R()<.4)bubble(o,sr,0,lu(R,1400,2800),.4,.2,3);return finish(o,sr,.8)},
   // packed snow or flour: a crunch with a little creak in it
   crunch(sr,R){const dur=U(R,.08,.2),o=new Float32Array(Math.ceil((dur+.04)*sr)),n=14+Math.floor(R()*24);
    mode(o,sr,0,U(R,80,120),.02,.15,60);
@@ -375,7 +375,7 @@ const DSP=(()=>{
   // big bursts
   burst(sr,R,p){const o=new Float32Array(Math.ceil(.7*sr));
    mode(o,sr,0,U(R,75,95),.05,.55,45);tick(o,sr,0,.002,.8,'lp',2500,.7,R);
-   if(p.kind==='foam'){for(let i=0;i<120;i++){const a=Math.pow(R(),2.5);tick(o,sr,.004+.3*Math.pow(R(),1.6),U(R,.0004,.0018),(.15+a)*3,'bp',lu(R,1200,4500),1.1,R)}slosh(o,sr,0,.2,.35,900,300,1.5,R)}
+   if(p.kind==='foam'){for(let i=0;i<120;i++){const a=Math.pow(R(),2.5);tick(o,sr,.004+.3*Math.pow(R(),1.6),U(R,.0004,.0018),(.15+a)*3,'bp',lu(R,p.lo||1200,p.hi||4500),1.1,R)}if(!p.dry)slosh(o,sr,0,.2,.35,900,300,1.5,R)}
    if(p.kind==='wet'){slosh(o,sr,0,.3,1,800,220,2.5,R);for(let i=0;i<60;i++)bubble(o,sr,.36*Math.pow(R(),1.6),lu(R,p.lo||160,p.hi||900),.3+.7*R()*R(),.35,1.8)}
    if(p.kind==='snow'){for(let i=0;i<90;i++){const t=.4*Math.pow(R(),1.5);tick(o,sr,t,U(R,.002,.01),(.2+Math.pow(R(),2))*1.6,'lp',lu(R,1300,3000),.8,R)}}
    if(p.squeak){const sq=make.squeak(sr,R,{dur:.16,f:p.squeak,glide:.6,air:.08});for(let i=0;i<sq.length&&i<o.length;i++)o[i]+=sq[i]*.6}
@@ -394,7 +394,7 @@ const G={
 };
 const PR={
  butter:{real:1,ckRate:1.05,phrase:.85,ck:1,crk:['crackle',{lo:2000,hi:7500,suck:.15},16],ckRise:30,squish:['foam',{dur:.16,n:28,lo:1500,hi:5000,thump:.35}],alt:'crinkle',rise:['fizz',{lo:1800,hi:4500}],riseK:70,press:'squish',stretch:'crinkle',strain:'crinkle',pop:['burst',{kind:'foam'},3],body:0.35,step:.05,gap:.07,lvl:.8},
- cheese:{real:1,ckRate:.85,phrase:.5,ck:0.9,crk:['crackle',{lo:1400,hi:5000,suck:.45},16],ckRise:10,squish:['squelch',{dur:.13,n:16,lo:200,hi:900,xi:.12,visc:2.6,body:0.4,bf:550,tail:1}],release:['suck',{lo:300,hi:600,visc:2}],stretch:['peel',{lo:350,hi:700}],strain:'squish',pop:['burst',{kind:'wet',lo:120,hi:700},3],body:0.5,step:.045,gap:.075,lvl:1},
+ cheese:{real:1,ckRate:.8,phrase:1,lp:3000,ck:.9,crk:['crackle',{lo:900,hi:3200,suck:0},16],ckRise:25,squish:['foam',{dur:.22,n:34,lo:500,hi:2200,lp:2400}],rise:['fizz',{lo:800,hi:2400,dry:1}],riseK:35,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam',dry:1,lo:700,hi:2600},3],body:.4,step:.05,gap:.09,lvl:1},
  donut:{real:1,ckRate:.95,phrase:.8,ck:1,crk:['crackle',{lo:1800,hi:6500,suck:.35},16],ckRise:25,squish:['foam',{dur:.14,n:16,lo:900,hi:3000,thump:.5,wet:4,lp:4000}],release:['suck',{lo:550,hi:1000}],rise:['fizz',{lo:1200,hi:3000}],riseK:50,stretch:['peel',{}],strain:'stretch',pop:['burst',{kind:'foam'},3],body:0.2,step:.05,gap:.08,lvl:.9},
  toast:{real:1,ckRate:1.12,phrase:.75,ck:1.1,crk:['crackle',{lo:2500,hi:8000,suck:.08},16],ckRise:35,squish:['foam',{dur:.2,n:40,lo:1800,hi:6000,thump:.25}],rise:['fizz',{lo:2000,hi:5000}],riseK:110,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam'},3],body:0.3,step:.045,gap:.07,lvl:.75},
  capy:{real:1,ckRate:.8,ck:0.7,crk:['crackle',{lo:1500,hi:5000,suck:.5},16],ckRise:3,squish:['squelch',{dur:.1,n:12,lo:280,hi:1300,xi:.18,visc:1.7,body:0.5,bf:650}],release:['suck',{lo:450,hi:900}],wobble:['bloop'],stretch:'squish',strain:'squish',pop:['burst',{kind:'wet',lo:250,hi:1200,squeak:1300},3],body:0.6,step:.04,gap:.07,lvl:1},
@@ -418,6 +418,8 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   // gentle safety limiter so stacked squishes never clip
   const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.002;lim.release.value=.12;lim.connect(ctx.destination);
   this.out=ctx.createGain();this.out.gain.value=this.on?.85:0;this.out.connect(lim);
+  // a squishy can ask for a softer, more muffled sound; this filter does that
+  this.soft=ctx.createBiquadFilter();this.soft.type='lowpass';this.soft.Q.value=.5;this.soft.frequency.value=20000;this.soft.connect(this.out);
   // a silent looping media element puts iOS into playback mode, so the silent switch doesn't mute it
   try{const n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -449,7 +451,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
  // resolve a profile slot, which may point at another slot or a shared sound, to a bank name
  slot(k){const P=this.P;let v=P[k],guard=0;while(typeof v==='string'&&guard++<4){if(G[v])return v;k=v;v=P[v]}
   if(!Array.isArray(v))return null;const name=this.key+':'+k;if(this.ctx)this.load(name,v);return name},
- profile(P){this.P=P;this.key=Object.keys(PR).find(k=>PR[k]===P)||'x';this.e=0;if(!this.ctx)return;this.endPhrase();
+ profile(P){this.P=P;this.key=Object.keys(PR).find(k=>PR[k]===P)||'x';this.e=0;if(!this.ctx)return;this.endPhrase();if(this.soft)this.soft.frequency.value=P.lp||20000;
   // what a first touch needs is made now; the rest follows a moment later so the tap stays quick
   const now=['press','squish','squeak','crk'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
   for(const k of now)this.slot(k);
@@ -459,7 +461,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(this.voices>22&&gain<.9)return;
   let i=Math.floor(Math.random()*bank.length);if(bank.length>1&&i===this.last[name])i=(i+1)%bank.length;this.last[name]=i;
   const s=c.createBufferSource(),g=c.createGain();s.buffer=bank[i];s.playbackRate.value=rate;g.gain.value=Math.min(1,gain)*(this.P.lvl||1);
-  s.connect(g);g.connect(this.out);s.start(c.currentTime+when);this.voices++;s.onended=()=>{this.voices--;g.disconnect()};
+  s.connect(g);g.connect(this.P.lp?this.soft:this.out);s.start(c.currentTime+when);this.voices++;s.onended=()=>{this.voices--;g.disconnect()};
  },
  hit(k,a,depth=0){const n=this.slot(k);if(n)this.play(n,a,rndc(.94,1.06)*(1.06-.14*Math.min(1,depth*3)))},
  setOn(v){this.on=v;if(!v)this.endPhrase();if(this.out)this.out.gain.setTargetAtTime(v?.85:0,this.ctx.currentTime,.02)},
@@ -503,7 +505,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
  phrase(force=1){const P=this.P,b=this.B['real:phrase'],c=this.ctx;if(!P.phrase||!b||!this.on||c.state!=='running')return;this.endPhrase();
   let i=Math.floor(Math.random()*b.length);if(i===this.lastPh)i=(i+1)%b.length;this.lastPh=i;
   const s=c.createBufferSource(),g=c.createGain();s.buffer=b[i];s.playbackRate.value=(P.ckRate||1)*rndc(.96,1.04);
-  g.gain.value=Math.min(1,P.phrase*(.75+.25*force))*(P.lvl||1)*(this.waxed?.4:1);s.connect(g);g.connect(this.out);s.start();
+  g.gain.value=Math.min(1,P.phrase*(.75+.25*force))*(P.lvl||1)*(this.waxed?.4:1);s.connect(g);g.connect(P.lp?this.soft:this.out);s.start();
   const ph=this.ph={s,g};s.onended=()=>{g.disconnect();if(this.ph===ph)this.ph=null}},
  endPhrase(){const ph=this.ph;if(!ph)return;this.ph=null;const t=this.ctx.currentTime;try{ph.g.gain.setTargetAtTime(0,t,.04);ph.s.stop(t+.25)}catch(e){}},
  grain(k,a=1,w=0){if(G[k])this.play(k,a,rndc(.92,1.1),w)},
