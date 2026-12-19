@@ -490,8 +490,8 @@ const PR={
  tube:{ck:.9,real:1,ckRate:.9,phrase:.5,crk:['crackle',{lo:1200,hi:4500,suck:.45},16],ckRise:6,squish:['squelch',{dur:.1,n:12,lo:320,hi:1400,xi:.15,visc:2.4,body:.4,bf:700}],release:['suck',{lo:500,hi:950}],wobble:['bloop'],stretch:['peel',{lo:500,hi:1000}],strain:'squish',pop:['burst',{kind:'wet',lo:280,hi:1200},3],step:.045,gap:.07,body:.45,lvl:1},
  mochi:{ck:1.2,real:1,ckRate:.95,phrase:1,crk:['crackle',{lo:1400,hi:5500,suck:.35},16],ckRise:20,squish:['squelch',{dur:.1,n:8,lo:350,hi:1300,xi:.12,visc:2.8,body:0.1,bf:700}],release:['peel',{lo:450,hi:900}],stretch:'release',strain:'release',pop:['burst',{kind:'wet',lo:250,hi:1000},3],step:.05,gap:.08,body:.25,lvl:1},
  cookie:{ck:1,real:1,ckRate:1,phrase:.8,crk:['crackle',{lo:1500,hi:5500,suck:.3},16],ckRise:12,squish:['squelch',{dur:.09,n:8,lo:380,hi:1400,xi:.15,visc:2.5,body:0.2,bf:750}],release:['suck',{lo:500,hi:950}],stretch:['peel',{}],strain:'squish',pop:['burst',{kind:'wet',lo:300,hi:1100},3],step:.045,gap:.07,body:.35,lvl:1},
- keys:{thock:['thock',{f0:430},8],up:['thock',{f0:620,up:1},6],keyboard:1,lvl:1},
- keycap:{thock:['thock',{f0:360},8],up:['thock',{f0:540,up:1},6],keyboard:1,lvl:1},
+ keys:{thock:['thock',{f0:430},8],up:['thock',{f0:620,up:1},6],keyboard:1,krate:1,lvl:1},
+ keycap:{thock:['thock',{f0:360},8],up:['thock',{f0:540,up:1},6],keyboard:1,krate:.86,lvl:1},
  snow:{ck:.35,crk:['crackle',{lo:2000,hi:6500,suck:0},16],ckRise:0,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],body:1,step:.03,gap:.05,lvl:.9}
 };
 const rndc=(a,b)=>a+Math.random()*(b-a);
@@ -518,14 +518,17 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   const rest=Object.keys(G),step=()=>{const k=rest.shift();if(k){this.load(k,G[k]);setTimeout(step,0)}};setTimeout(step,0);
  },
  // Ducky's own recording of a squishy, cut into whole squeezes and single crackles
+ // single key presses and releases cut from a typing clip, for the keyboard squishies
+ KEYP:{url:'sounds/key-pack.wav',sets:{press:[[0.04998, 0.078], [0.13995, 0.078], [0.22993, 0.078], [0.31991, 0.078], [0.40989, 0.078], [0.49986, 0.078], [0.58984, 0.078], [0.67982, 0.078], [0.7698, 0.078], [0.85977, 0.078], [0.94975, 0.078], [1.03973, 0.078], [1.12971, 0.078], [1.21968, 0.078], [1.30966, 0.078], [1.39964, 0.078], [1.48961, 0.078], [1.57959, 0.078], [1.66957, 0.078], [1.75955, 0.078], [1.84952, 0.078], [1.9395, 0.078], [2.02948, 0.078], [2.11946, 0.078]],release:[[2.20943, 0.05302], [2.27442, 0.05302], [2.33941, 0.05302], [2.4044, 0.05302], [2.46939, 0.05302], [2.53438, 0.05302], [2.59937, 0.05302], [2.66435, 0.05302], [2.72934, 0.05302], [2.79433, 0.05302], [2.85932, 0.05302], [2.92431, 0.05302], [2.9893, 0.05302], [3.05429, 0.05302], [3.11927, 0.05302], [3.18426, 0.05302]]}},
  WAXP:{url:'sounds/wax-pack.wav',phrase:[[0.08, 0.66671], [0.82671, 0.36875], [1.27546, 0.61333], [1.9688, 0.52059], [2.56939, 1.07587], [3.72526, 0.75288], [4.55814, 0.83442]],crackle:[5.47256, 0.06195, 40, 0.047]},
  REAL:{url:'sounds/squish-pack.wav',phrase:[[0.08, 0.89002], [1.05002, 0.95002], [2.08005, 0.87002], [3.03007, 1.07002], [4.18009, 0.91002], [5.17011, 0.85002]],crackle:[6.10014,0.04499,40,.03]},
  loadReal(){
-  if(this.realTried||!window.fetch)return;this.realTried=true;this.loadPack(this.REAL,'real');this.loadPack(this.WAXP,'wax');
+  if(this.realTried||!window.fetch)return;this.realTried=true;this.loadPack(this.REAL,'real');this.loadPack(this.WAXP,'wax');this.loadPack(this.KEYP,'key');
  },
  loadPack(R,key){const c=this.ctx;
   fetch(R.url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{const p=c.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)})).then(buf=>{
    const sr=buf.sampleRate,d=buf.getChannelData(0),cut=(t,l)=>{const a=Math.floor(t*sr),n=Math.min(d.length-a,Math.ceil(l*sr)),b=c.createBuffer(1,n,sr);b.getChannelData(0).set(d.subarray(a,a+n));return b};
+   if(R.sets){for(const k in R.sets)this.B[key+':'+k]=R.sets[k].map(([t,l])=>cut(t,l));return}
    this.B[key+':phrase']=R.phrase.map(([t,l])=>cut(t,l));
    const[t0,st,n,l]=R.crackle;const ck=[];for(let i=0;i<n;i++)ck.push(cut(t0+i*st,l));this.B[key+':crackle']=ck;
   }).catch(()=>{});
@@ -581,12 +584,12 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
  },
  squeak(depth,a){const n=this.slot('squeak');if(n)this.play(n,a,rndc(.97,1.03)*(.9+depth*1.6))},
  press(force=1){if(!this.ctx)return;const P=this.P;this.e=0;this.lastSq=this.ctx.currentTime;
-  if(P.thock){this.play(this.slot('thock'),Math.min(1,.7+.3*force),rndc(.97,1.03));return}
+  if(P.thock){this.play(this.B['key:press']?'key:press':this.slot('thock'),Math.min(1,.75+.25*force),(P.krate||1)*rndc(.97,1.03));return}
   if(P.squeak){this.squeak(.1*force,.85);return}
   this.phrase(force);
   this.hit(P.press||'squish',.75*(P.body||1)*(this.waxed?.35:1))},
  release(depth=0){const P=this.P;this.endPhrase();
-  if(P.up){this.play(this.slot('up'),.5,rndc(.96,1.05));return}
+  if(P.up){this.play(this.B['key:release']?'key:release':this.slot('up'),.6,(P.krate||1)*rndc(.96,1.05));return}
   if(P.squeakIn){if(depth>.04)this.play(this.slot('squeakIn'),Math.min(.8,.25+depth*2),rndc(.95,1.05));return}
   if(P.release&&depth>.02)this.hit('release',Math.min(1,.35+depth*2))},
  // a whole recorded squeeze starts with the press and is faded out when you let go
@@ -597,7 +600,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   const ph=this.ph={s,g};s.onended=()=>{g.disconnect();if(this.ph===ph)this.ph=null}},
  endPhrase(){const ph=this.ph;if(!ph)return;this.ph=null;const t=this.ctx.currentTime;try{ph.g.gain.setTargetAtTime(0,t,.04);ph.s.stop(t+.25)}catch(e){}},
  grain(k,a=1,w=0){if(G[k])this.play(k,a,rndc(.92,1.1),w)},
- pop(waxed){if(this.P.keyboard){const n=this.slot('thock');for(let i=0;i<4;i++)this.play(n,.9-.12*i,rndc(.96,1.05),i*.055)}else this.play(this.slot('pop'),1,rndc(.95,1.05));if(waxed){
+ pop(waxed){if(this.P.keyboard){const n=this.B['key:press']?'key:press':this.slot('thock');for(let i=0;i<4;i++)this.play(n,.9-.12*i,(this.P.krate||1)*rndc(.96,1.05),i*.07)}else this.play(this.slot('pop'),1,rndc(.95,1.05));if(waxed){
   if(this.B['wax:phrase']){this.play('wax:phrase',1,rndc(.97,1.06));for(let i=0;i<5;i++)this.play('wax:crackle',.7+.3*Math.random(),rndc(.95,1.1),i*.03)}
   else{for(let i=0;i<14;i++)this.play('crack',.6+.4*Math.random(),rndc(.85,1.2),i*.012);this.play('snap',1,1,.002)}}},
  waxBreak(){const c=this.ctx;if(!c||!this.on)return;
@@ -608,8 +611,8 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
    else{const n=Math.min(3,Math.ceil(amt*.1));for(let k=0;k<n;k++)this.play('wax:crackle',a*(.6+.4*Math.random()),rndc(.94,1.08),k*rndc(.005,.03))}return}
   const n=Math.min(7,Math.ceil(amt*.25));for(let k=0;k<n;k++)this.grain(k===0&&amt>40?'snap':'crack',a,k*rndc(.004,.02))},
  dip(){this.play('dip',.9)},
- boing(){if(this.P.keyboard){this.play(this.slot('up'),.5,rndc(.97,1.03));return}this.play('appear',.6,rndc(.95,1.05))},
- deflate(p){if(this.P.keyboard){this.play(this.slot('up'),.5,rndc(.96,1.04));return}this.play('deflate',.3+.5*p,rndc(.9,1.1))},
+ boing(){if(this.P.keyboard){this.play(this.B['key:release']?'key:release':this.slot('up'),.5,rndc(.97,1.03));return}this.play('appear',.6,rndc(.95,1.05))},
+ deflate(p){if(this.P.keyboard){this.play(this.B['key:release']?'key:release':this.slot('up'),.5,rndc(.96,1.04));return}this.play('deflate',.3+.5*p,rndc(.9,1.1))},
  peel(){if(this.B['wax:phrase']){this.play('wax:phrase',.8,rndc(.9,1));this.play('wax:phrase',.55,rndc(.85,.95),.35);return}for(let i=0;i<14;i++)this.play('crinkle',.5+.4*Math.random(),rndc(.9,1.1),i*.035)}
 };
 
