@@ -30,7 +30,7 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 - **Squeeze**: press and hold. The dent deepens the longer you hold, and two fingers squash it between them.
 - **Poke**: small, deep fingertip dents.
 - **Stretch**: grab and pull, then let go.
-- **Wax**: paint wax on, or dip the whole squishy in a wax pot. Squeezing cracks the shell along dark lines with a crunch, and then the cracked parts come off in big curved pieces.
+- **Wax**: paint wax on, or dip the whole squishy in a wax pot. The shell breaks in stages, one stage per squeeze: the first squeeze cracks it into big plates that stay on, the next splits those plates into small pieces, and after that each squeeze drops a few of the small pieces under your finger. Each crack has its own crunch.
 - **Pop**: hold until the pressure ring fills and it bursts, then a fresh one grows back.
 
 Drag the background to turn the squishy. Double-tap the background to reset the view.
