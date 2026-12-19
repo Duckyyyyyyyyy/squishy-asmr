@@ -7,7 +7,7 @@ A 3D squishy toy you play in the browser, on a phone or a computer. It is one pa
 | Squishy | Feel | Sound |
 | --- | --- | --- |
 | Butter | Slow-rise foam in a paper wrapper | Soft foam squish, wrapper crinkle, airy hiss as it rises |
-| Swiss cheese | Heavy dough, very slow | Wet squelch and low bubbles |
+| Swiss cheese | A cube of heavy dough cheese with holes, very slow | Wet squelch and low bubbles |
 | Glazed donut | Mochi foam with glossy glaze | Airy puffs and sticky clicks |
 | Milk toast | The slowest rise | Dry airy hiss and crumb crunch |
 | Capybara | Bouncy jelly that wobbles | Wet jelly squelch, squeak on pop |
@@ -36,6 +36,7 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 - Each squishy is a soft body: every vertex has a spring back to its rest shape. Foam squishies are overdamped so they rise slowly, and jelly ones are underdamped so they wobble.
 - Sound comes from short one-shots only, never a looping noise, so a finger that rests still is nearly silent.
   - `sounds/squish-pack.wav` is a real squishy recording made by the owner of this repo, cut into 6 whole squeezes and 40 single sticky crackles, with the room hiss gated out. A squeeze plays one whole recorded squeeze and fades it out when you let go; kneading and pushing add single crackles at a rate tied to how fast you press and slide.
+  - `sounds/wax-pack.wav` is cut from a wax-crack clip the owner supplied (7 whole wax crunches, 40 single cracks). It plays when a wax shell cracks, peels or pops. That clip came from someone else's TikTok, so keep this file out of any public release unless its creator agrees.
   - The rest is rendered in the browser when sound starts: wet bubble squelches (van den Doel's bubble model, damped harder for thick slime), suction pops, tacky peels, foam crackle, snow crunch, a rubber reed squeak, wax cracks.
   - Each squishy has its own mix and pitch of these, and volume and pitch follow how fast and deep you press. A limiter keeps stacked sounds from clipping.
   - If the sound pack can't load (for example when `index.html` is opened on its own), the game falls back to the made-in-the-browser crackle.
