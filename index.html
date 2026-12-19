@@ -37,6 +37,8 @@ h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:700;lett
 #panel{background:var(--panel);border-radius:26px 26px 0 0;padding:12px 0 calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 -1px 0 var(--line)}
 .row{display:flex;gap:8px;overflow-x:auto;padding:2px max(16px,env(safe-area-inset-left)) 10px;scrollbar-width:none;align-items:center}
 .row::-webkit-scrollbar{display:none}
+/* with a mouse, show every squishy: the picker wraps onto more lines instead of scrolling */
+@media (hover:hover) and (pointer:fine){#picks{flex-wrap:wrap;overflow-x:visible;row-gap:8px}}
 .cat{flex:none;font-size:13px;color:var(--soft);padding:0 2px 0 6px}
 .pick{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:22px;background:var(--chip);font-weight:500}
 .pick i{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 #0002}
@@ -696,6 +698,8 @@ function buildUI(){
  $('#waxbar').innerHTML=WAX.map((w,i)=>`<button class="wc" data-w="${i}" aria-label="${w.n} wax" aria-pressed="false" style="background:${w.c}"></button>`).join('')+
   '<button class="act main" id="dip">Dip in wax</button><button class="act" id="peel">Peel off</button>';
  $('#picks').onclick=e=>{const b=e.target.closest('.pick');if(b)select(+b.dataset.i)};
+ // where the row still scrolls sideways, a mouse wheel scrolls it too
+ for(const r of document.querySelectorAll('.row'))r.addEventListener('wheel',e=>{if(r.scrollWidth>r.clientWidth+2&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){r.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
  $('#modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
  $('#waxbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.w!==undefined){st.wax=+b.dataset.w;syncUI();save()}
