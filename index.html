@@ -404,13 +404,16 @@ const DSP=(()=>{
   // a mechanical keyboard 'thock': a dull bottom-out, then the deep ring of the keycap and case.
   // The faint plastic tick stays low so it sounds creamy rather than clacky. 'up' is the softer,
   // higher sound of the key coming back up.
-  thock(sr,R,p){const o=new Float32Array(Math.ceil(.14*sr)),f=U(R,p.f0*.93,p.f0*1.07),up=p.up?1:0;
-   tick(o,sr,0,U(R,.001,.002),up?.45:.8,'lp',U(R,2200,3400),.7,R);
-   mode(o,sr,.0004,f,U(R,.016,.026)*(up?.6:1),1,f*.9);
-   mode(o,sr,.0004,f*U(R,1.85,2.15),U(R,.01,.015)*(up?.6:1),.8);
-   mode(o,sr,.0004,f*U(R,3.2,3.7),U(R,.006,.009),.42);
-   mode(o,sr,0,lu(R,1700,2600),.003,up?.35:.28);
-   filt(o,sr,'lp',p.lp||3200,.7);filt(o,sr,'hp',70,.7);return finish(o,sr,.9)},
+  thock(sr,R,p){const o=new Float32Array(Math.ceil(.12*sr)),f=U(R,p.f0*.95,p.f0*1.05),up=p.up?1:0;
+   // the switch bottoming out: a short, sharp click
+   tick(o,sr,0,U(R,.0004,.0008),up?.45:.75,'bp',U(R,3000,5000),.9,R);
+   // the keycap's plastic ring, short so it reads as crisp rather than clacky
+   mode(o,sr,0,lu(R,1600,2500),U(R,.003,.005),up?.4:.5);
+   // the deep body of the key and case: the 'thock'
+   mode(o,sr,.0003,f,U(R,.010,.014)*(up?.6:1),1,f*.94);
+   mode(o,sr,.0003,f*U(R,2.2,2.5),U(R,.005,.007),.5);
+   if(!up)mode(o,sr,.0005,U(R,150,180),U(R,.014,.02),.35);
+   filt(o,sr,'lp',7000,.7);filt(o,sr,'hp',80,.7);return finish(o,sr,.9)},
   // a single foam cell, for the slow rise
   fizz(sr,R,p){const o=new Float32Array(Math.ceil(.02*sr));
    tick(o,sr,0,U(R,.0003,.001),1,'bp',lu(R,p.lo||1500,p.hi||3800),1,R);if(!p.dry&&R()<.4)bubble(o,sr,0,lu(R,1400,2800),.4,.2,3);return finish(o,sr,.8)},
@@ -487,8 +490,8 @@ const PR={
  tube:{ck:.9,real:1,ckRate:.9,phrase:.5,crk:['crackle',{lo:1200,hi:4500,suck:.45},16],ckRise:6,squish:['squelch',{dur:.1,n:12,lo:320,hi:1400,xi:.15,visc:2.4,body:.4,bf:700}],release:['suck',{lo:500,hi:950}],wobble:['bloop'],stretch:['peel',{lo:500,hi:1000}],strain:'squish',pop:['burst',{kind:'wet',lo:280,hi:1200},3],step:.045,gap:.07,body:.45,lvl:1},
  mochi:{ck:1.2,real:1,ckRate:.95,phrase:1,crk:['crackle',{lo:1400,hi:5500,suck:.35},16],ckRise:20,squish:['squelch',{dur:.1,n:8,lo:350,hi:1300,xi:.12,visc:2.8,body:0.1,bf:700}],release:['peel',{lo:450,hi:900}],stretch:'release',strain:'release',pop:['burst',{kind:'wet',lo:250,hi:1000},3],step:.05,gap:.08,body:.25,lvl:1},
  cookie:{ck:1,real:1,ckRate:1,phrase:.8,crk:['crackle',{lo:1500,hi:5500,suck:.3},16],ckRise:12,squish:['squelch',{dur:.09,n:8,lo:380,hi:1400,xi:.15,visc:2.5,body:0.2,bf:750}],release:['suck',{lo:500,hi:950}],stretch:['peel',{}],strain:'squish',pop:['burst',{kind:'wet',lo:300,hi:1100},3],step:.045,gap:.07,body:.35,lvl:1},
- keys:{thock:['thock',{f0:310},8],up:['thock',{f0:500,up:1},6],stretch:'up',strain:'up',pop:['burst',{kind:'foam',dry:1,lo:600,hi:2500},3],lvl:1},
- keycap:{thock:['thock',{f0:240,lp:3000},8],up:['thock',{f0:400,up:1},6],stretch:'up',strain:'up',pop:['burst',{kind:'foam',dry:1,lo:600,hi:2500},3],lvl:1},
+ keys:{thock:['thock',{f0:430},8],up:['thock',{f0:620,up:1},6],keyboard:1,lvl:1},
+ keycap:{thock:['thock',{f0:360},8],up:['thock',{f0:540,up:1},6],keyboard:1,lvl:1},
  snow:{ck:.35,crk:['crackle',{lo:2000,hi:6500,suck:0},16],ckRise:0,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],body:1,step:.03,gap:.05,lvl:.9}
 };
 const rndc=(a,b)=>a+Math.random()*(b-a);
@@ -594,7 +597,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   const ph=this.ph={s,g};s.onended=()=>{g.disconnect();if(this.ph===ph)this.ph=null}},
  endPhrase(){const ph=this.ph;if(!ph)return;this.ph=null;const t=this.ctx.currentTime;try{ph.g.gain.setTargetAtTime(0,t,.04);ph.s.stop(t+.25)}catch(e){}},
  grain(k,a=1,w=0){if(G[k])this.play(k,a,rndc(.92,1.1),w)},
- pop(waxed){this.play(this.slot('pop'),1,rndc(.95,1.05));if(waxed){
+ pop(waxed){if(this.P.keyboard){const n=this.slot('thock');for(let i=0;i<4;i++)this.play(n,.9-.12*i,rndc(.96,1.05),i*.055)}else this.play(this.slot('pop'),1,rndc(.95,1.05));if(waxed){
   if(this.B['wax:phrase']){this.play('wax:phrase',1,rndc(.97,1.06));for(let i=0;i<5;i++)this.play('wax:crackle',.7+.3*Math.random(),rndc(.95,1.1),i*.03)}
   else{for(let i=0;i<14;i++)this.play('crack',.6+.4*Math.random(),rndc(.85,1.2),i*.012);this.play('snap',1,1,.002)}}},
  waxBreak(){const c=this.ctx;if(!c||!this.on)return;
@@ -605,8 +608,8 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
    else{const n=Math.min(3,Math.ceil(amt*.1));for(let k=0;k<n;k++)this.play('wax:crackle',a*(.6+.4*Math.random()),rndc(.94,1.08),k*rndc(.005,.03))}return}
   const n=Math.min(7,Math.ceil(amt*.25));for(let k=0;k<n;k++)this.grain(k===0&&amt>40?'snap':'crack',a,k*rndc(.004,.02))},
  dip(){this.play('dip',.9)},
- boing(){this.play('appear',.6,rndc(.95,1.05))},
- deflate(p){this.play('deflate',.3+.5*p,rndc(.9,1.1))},
+ boing(){if(this.P.keyboard){this.play(this.slot('up'),.5,rndc(.97,1.03));return}this.play('appear',.6,rndc(.95,1.05))},
+ deflate(p){if(this.P.keyboard){this.play(this.slot('up'),.5,rndc(.96,1.04));return}this.play('deflate',.3+.5*p,rndc(.9,1.1))},
  peel(){if(this.B['wax:phrase']){this.play('wax:phrase',.8,rndc(.9,1));this.play('wax:phrase',.55,rndc(.85,.95),.35);return}for(let i=0;i<14;i++)this.play('crinkle',.5+.4*Math.random(),rndc(.9,1.1),i*.035)}
 };
 
