@@ -77,7 +77,7 @@ h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:700;lett
 </div>
 <div id="start"><div class="card">
  <h2>Squish Lab</h2>
- <p>Fourteen squishies, each with its own feel and its own sound. Headphones make it better.</p>
+ <p>Nineteen squishies, each with its own feel and its own sound. Headphones make it better.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>No sound on iPhone? Check the volume and the silent switch.</small>
@@ -149,6 +149,36 @@ function spots(g,list,sign){
 // a small flat five-point star, for sequins inside the clear jellies
 let STARG=null;const starGeo=()=>{if(STARG)return STARG;const sh=new T.Shape();for(let k=0;k<10;k++){const a=k/10*Math.PI*2,r=k%2?.42:1;sh[k?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
  const g=new T.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:false});g.translate(0,0,-.125);g.rotateX(Math.PI/2);return STARG=g};
+// merge a few simple shapes into one geometry, for toppings made of parts
+const mergeG=list=>{const P=[],Nn=[];for(const g of list){const n=g.index?g.toNonIndexed():g;P.push(...n.attributes.position.array);Nn.push(...n.attributes.normal.array)}
+ const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(P,3));r.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));return r};
+// evenly spread points on the top face, away from the edges, for toppings
+function topSpots(sq,n,ex,ez){const ids=[];for(let i=0;i<sq.N;i++){const y=sq.rn[i*3+1],x=sq.rest[i*3],z=sq.rest[i*3+2];if(y>.85&&Math.abs(x)<ex&&Math.abs(z)<ez)ids.push(i)}
+ const out=[];let best=ids[0],bd=1e9;for(const i of ids){const d=sq.rest[i*3]**2+sq.rest[i*3+2]**2;if(d<bd){bd=d;best=i}}
+ const dist=ids.map(()=>1e9);let cur=best;
+ for(let k=0;k<n;k++){out.push(cur);let far=0,fd=-1;ids.forEach((i,q)=>{const d=(sq.rest[i*3]-sq.rest[cur*3])**2+(sq.rest[i*3+2]-sq.rest[cur*3+2])**2;if(d<dist[q])dist[q]=d;if(dist[q]>fd){fd=dist[q];far=i}});cur=far}
+ return out}
+// toppings: each is built standing up along +y with its base at the surface
+const TOP={
+ berry:()=>{const g=new T.LatheGeometry([[.002,0],[.045,.03],[.072,.08],[.078,.12],[.058,.158],[.001,.168]].map(([x,y])=>new T.Vector2(x,y)),18);g.translate(0,-.03,0);return g},
+ leaf:()=>{const g=new T.ConeGeometry(.075,.035,7);g.translate(0,.15,0);return g},
+ kiwi:()=>{const g=new T.CylinderGeometry(.12,.12,.026,28);g.rotateX(Math.PI/2);g.translate(0,.05,0);return g},
+ kiwiIn:()=>{const g=new T.CylinderGeometry(.045,.045,.03,18);g.rotateX(Math.PI/2);g.translate(0,.05,0);return g},
+ orange:()=>{const g=new T.CylinderGeometry(.13,.13,.03,24,1,false,-Math.PI/2,Math.PI);g.rotateX(-Math.PI/2);g.translate(0,-.02,0);return g},
+ blue:()=>{const g=new T.SphereGeometry(.045,14,10);g.translate(0,.02,0);return g},
+ choco:()=>{const L=[];for(const x of[-.042,.042])for(const y of[.05,.13,.21]){const b=new T.BoxGeometry(.078,.074,.04);b.translate(x,y,.012);L.push(b)}
+  const back=new T.BoxGeometry(.17,.25,.024);back.translate(0,.13,-.008);L.push(back);const g=mergeG(L);g.rotateZ(.22);g.translate(0,-.05,0);return g},
+ chunk:()=>{const g=new T.BoxGeometry(.07,.05,.06);g.rotateY(.5);g.rotateZ(.3);g.translate(0,.01,0);return g},
+ candy:()=>{const b=new T.SphereGeometry(.045,14,10);b.scale(1.45,1,1);const l=new T.ConeGeometry(.036,.05,8);l.rotateZ(Math.PI/2);l.translate(-.085,0,0);const r=new T.ConeGeometry(.036,.05,8);r.rotateZ(-Math.PI/2);r.translate(.085,0,0);const g=mergeG([b,l,r]);g.translate(0,.03,0);return g},
+ lolly:()=>{const g=new T.CylinderGeometry(.09,.09,.03,28);g.rotateX(Math.PI/2);g.translate(0,.2,0);return g},
+ swirl:()=>{const g=new T.TorusGeometry(.05,.012,8,24);g.translate(0,.2,.018);return g},
+ stick:()=>{const g=new T.CylinderGeometry(.011,.011,.2,8);g.translate(0,.08,0);return g},
+ sprink:()=>{const g=new T.CylinderGeometry(.014,.014,.07,6);g.rotateZ(Math.PI/2);g.translate(0,.008,0);return g}
+};
+const topBlock=()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.38],[0,-1,0,.38],[0,0,1,.55],[0,0,-1,.55]],10));
+const butterColor=(p,n)=>n.y>.5?'#fde89c':'#f8d676';
+// a topping on a vertex: geometry, colour, sunk a little into the butter
+function stick(sq,vi,kind,col,o={}){const k=o.k??1.6;deco(sq,TOP[kind](),col,null,{vi,orient:true,off:o.off??0,spin:o.spin??Math.random()*6.3,r:o.r??.35,cc:o.cc??.6,s:[k,k,k]})}
 /* ---------- the squishies ---------- */
 const SQ=[
 {name:'Butter',cat:'Food',sq:'#ffe7a3',sw:['#fbe08a','#4a78c2'],yaw:.45,pitch:.18,
@@ -250,6 +280,45 @@ const SQ=[
   for(let k=0;k<40;k++){const i=Math.floor(R()*p.length/3)*3;list.push({x:p[i],y:p[i+1],z:p[i+2],r:.05+R()*.04,h:.01})}
   return{dot:spots(g,list,1)}},
  color:(p,n,i,x)=>x.dot[i]>.05?'#5a3b22':'#f6eaa0'}
+,
+{name:'Fruit butter',cat:'Toppings',sq:'#fff1c2',sw:['#fde89c','#ff4d5e'],yaw:.35,pitch:.45,
+ note:'A slow-rise butter block with strawberries, kiwi, an orange slice and blueberries pressed in.',
+ k:6,c:18,depth:.34,rough:.55,cc:.15,pop:1.3,infl:.7,snd:'butter',shape:topBlock,color:butterColor,
+ decor:sq=>{const at=topSpots(sq,9,.62,.4);
+  stick(sq,at[0],'berry','#ff3b4f',{off:-.01,r:.3,cc:.8});stick(sq,at[0],'leaf','#4caf50',{off:-.01});
+  stick(sq,at[1],'kiwi','#7cb342',{spin:.4});stick(sq,at[1],'kiwiIn','#eef6c8',{spin:.4});
+  stick(sq,at[2],'orange','#ffa31a',{spin:1.2,cc:.8});
+  stick(sq,at[3],'berry','#ff3b4f',{off:-.01,r:.3,cc:.8});stick(sq,at[3],'leaf','#4caf50',{off:-.01});
+  for(let k=4;k<9;k++)stick(sq,at[k],'blue','#3949ab',{r:.25,cc:.7,k:1.25})}},
+{name:'Choco butter',cat:'Toppings',sq:'#f6e2c0',sw:['#fde89c','#5b3214'],yaw:-.4,pitch:.45,
+ note:'Butter foam with chocolate bar pieces stuck in and chocolate chunks on top.',
+ k:6,c:18,depth:.34,rough:.55,cc:.15,pop:1.3,infl:.7,snd:'butter',shape:topBlock,color:butterColor,
+ decor:sq=>{const at=topSpots(sq,10,.62,.4);
+  for(let k=0;k<3;k++)stick(sq,at[k],'choco','#5b3214',{spin:k*1.1+.3,r:.45,cc:.35});
+  for(let k=3;k<10;k++)stick(sq,at[k],'chunk',k%2?'#3e2210':'#6d4123',{r:.5,cc:.2})}},
+{name:'Candy butter',cat:'Toppings',sq:'#ffe3ef',sw:['#fde89c','#ff7eb6'],yaw:.2,pitch:.45,
+ note:'Butter foam with a lollipop, wrapped candies and sprinkles stuck in.',
+ k:6,c:18,depth:.34,rough:.55,cc:.15,pop:1.3,infl:.7,snd:'butter',shape:topBlock,color:butterColor,
+ decor:sq=>{const at=topSpots(sq,8,.62,.4);
+  stick(sq,at[0],'stick','#ffffff',{spin:0});stick(sq,at[0],'lolly','#ff4f81',{spin:0,cc:1,r:.2});stick(sq,at[0],'swirl','#ffe0ec',{spin:0,cc:1,r:.2});
+  const cc=['#ff7eb6','#7cc4ff','#ffd34d','#8fe39a'];for(let k=1;k<5;k++)stick(sq,at[k],'candy',cc[k-1],{cc:1,r:.2});
+  const cols=['#ffffff','#7cc7ff','#ffd34d','#8fe39a','#c49bff','#ff7eb6'],ids=[];for(let i=0;i<sq.N;i++)if(sq.rn[i*3+1]>.85)ids.push(i);
+  for(let k=0;k<36;k++)stick(sq,ids[Math.floor(Math.random()*ids.length)],'sprink',cols[k%6],{r:.4,k:1.2})}},
+{name:'Thock keycap',cat:'Keyboard',sq:'#e6defc',sw:['#d8cbff','#9b87f5'],yaw:.5,pitch:.5,
+ note:'A giant squishy keycap. Press it for a deep, creamy thock like a high-end keyboard.',
+ k:30,c:9,depth:.28,rough:.42,cc:.25,pop:1.2,infl:.6,snd:'keycap',
+ shape:()=>star(planes([[0,1,0,.34],[0,-1,0,.34],[1,.3,0,.62],[-1,.3,0,.62],[0,.3,1,.62],[0,.3,-1,.62]],9)),
+ post:g=>({dish:spots(g,[{x:0,z:0,r:.4,h:.05,ny:.8}],-1)}),
+ color:(p,n,i,x)=>x.dish[i]>.05?'#d8cbff':n.y>.7?'#cdbdff':'#b7a3fb'},
+{name:'Squish keyboard',cat:'Keyboard',sq:'#ffe4ea',sw:['#fff6ef','#ff8fab'],yaw:0,pitch:.75,
+ note:'A soft little keyboard with puffy keys and a spacebar. Every press is a deep thock.',
+ k:40,c:10,depth:.22,rough:.45,cc:.3,pop:1.2,infl:.5,snd:'keys',
+ shape:()=>star(planes([[1,0,0,.95],[-1,0,0,.95],[0,1,0,.2],[0,-1,0,.2],[0,0,1,.62],[0,0,-1,.62]],8)),
+ post:g=>{const L=[];for(const z of[-.36,0])for(const x of[-.66,-.22,.22,.66])L.push({x,z,r:.17,h:.1,ny:.6});L.push({x:0,z:.36,r:.17,sx:.32,h:.1,ny:.6});
+  const w=spots(g,L,1),p=g.attributes.position.array,kid=new Uint8Array(w.length);
+  for(let i=0;i<w.length;i++){let b=0,bd=1e9;L.forEach((s,k)=>{const d=((p[i*3]-s.x)*(s.sx||1))**2+(p[i*3+2]-s.z)**2;if(d<bd){bd=d;b=k}});kid[i]=b}
+  return{key:w,kid}},
+ color:(p,n,i,x)=>{if(x.key[i]<.05)return n.y>.5?'#ffd1dc':'#ffbfcd';const k=x.kid[i];return k===8?'#ff8fab':k===0||k===7?'#9ad6ff':'#fff6ef'}}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -332,6 +401,16 @@ const DSP=(()=>{
    if(R()<.55)mode(o,sr,U(R,0,.0005),lu(R,lo*1.4,hi),U(R,.0012,.004),U(R,.15,.45));
    if(R()<(p.suck||.2)){const f=lu(R,650,1300);mode(o,sr,.0005,f,U(R,.003,.006),U(R,.2,.4),f*.55)}
    filt(o,sr,'hp',450,.7);return finish(o,sr,.9)},
+  // a mechanical keyboard 'thock': a dull bottom-out, then the deep ring of the keycap and case.
+  // The faint plastic tick stays low so it sounds creamy rather than clacky. 'up' is the softer,
+  // higher sound of the key coming back up.
+  thock(sr,R,p){const o=new Float32Array(Math.ceil(.14*sr)),f=U(R,p.f0*.93,p.f0*1.07),up=p.up?1:0;
+   tick(o,sr,0,U(R,.001,.002),up?.45:.8,'lp',U(R,2200,3400),.7,R);
+   mode(o,sr,.0004,f,U(R,.016,.026)*(up?.6:1),1,f*.9);
+   mode(o,sr,.0004,f*U(R,1.85,2.15),U(R,.01,.015)*(up?.6:1),.8);
+   mode(o,sr,.0004,f*U(R,3.2,3.7),U(R,.006,.009),.42);
+   mode(o,sr,0,lu(R,1700,2600),.003,up?.35:.28);
+   filt(o,sr,'lp',p.lp||3200,.7);filt(o,sr,'hp',70,.7);return finish(o,sr,.9)},
   // a single foam cell, for the slow rise
   fizz(sr,R,p){const o=new Float32Array(Math.ceil(.02*sr));
    tick(o,sr,0,U(R,.0003,.001),1,'bp',lu(R,p.lo||1500,p.hi||3800),1,R);if(!p.dry&&R()<.4)bubble(o,sr,0,lu(R,1400,2800),.4,.2,3);return finish(o,sr,.8)},
@@ -408,6 +487,8 @@ const PR={
  tube:{ck:.9,real:1,ckRate:.9,phrase:.5,crk:['crackle',{lo:1200,hi:4500,suck:.45},16],ckRise:6,squish:['squelch',{dur:.1,n:12,lo:320,hi:1400,xi:.15,visc:2.4,body:.4,bf:700}],release:['suck',{lo:500,hi:950}],wobble:['bloop'],stretch:['peel',{lo:500,hi:1000}],strain:'squish',pop:['burst',{kind:'wet',lo:280,hi:1200},3],step:.045,gap:.07,body:.45,lvl:1},
  mochi:{ck:1.2,real:1,ckRate:.95,phrase:1,crk:['crackle',{lo:1400,hi:5500,suck:.35},16],ckRise:20,squish:['squelch',{dur:.1,n:8,lo:350,hi:1300,xi:.12,visc:2.8,body:0.1,bf:700}],release:['peel',{lo:450,hi:900}],stretch:'release',strain:'release',pop:['burst',{kind:'wet',lo:250,hi:1000},3],step:.05,gap:.08,body:.25,lvl:1},
  cookie:{ck:1,real:1,ckRate:1,phrase:.8,crk:['crackle',{lo:1500,hi:5500,suck:.3},16],ckRise:12,squish:['squelch',{dur:.09,n:8,lo:380,hi:1400,xi:.15,visc:2.5,body:0.2,bf:750}],release:['suck',{lo:500,hi:950}],stretch:['peel',{}],strain:'squish',pop:['burst',{kind:'wet',lo:300,hi:1100},3],step:.045,gap:.07,body:.35,lvl:1},
+ keys:{thock:['thock',{f0:310},8],up:['thock',{f0:500,up:1},6],stretch:'up',strain:'up',pop:['burst',{kind:'foam',dry:1,lo:600,hi:2500},3],lvl:1},
+ keycap:{thock:['thock',{f0:240,lp:3000},8],up:['thock',{f0:400,up:1},6],stretch:'up',strain:'up',pop:['burst',{kind:'foam',dry:1,lo:600,hi:2500},3],lvl:1},
  snow:{ck:.35,crk:['crackle',{lo:2000,hi:6500,suck:0},16],ckRise:0,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],body:1,step:.03,gap:.05,lvl:.9}
 };
 const rndc=(a,b)=>a+Math.random()*(b-a);
@@ -455,7 +536,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(!Array.isArray(v))return null;const name=this.key+':'+k;if(this.ctx)this.load(name,v);return name},
  profile(P){this.P=P;this.key=Object.keys(PR).find(k=>PR[k]===P)||'x';this.e=0;if(!this.ctx)return;this.endPhrase();if(this.soft)this.soft.frequency.value=P.lp||20000;
   // what a first touch needs is made now; the rest follows a moment later so the tap stays quick
-  const now=['press','squish','squeak','crk'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
+  const now=['press','squish','squeak','crk','thock','up'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
   for(const k of now)this.slot(k);
   const key=this.key,step=()=>{if(this.key!==key)return;const k=later.shift();if(k){this.slot(k);setTimeout(step,0)}};setTimeout(step,0)},
  play(name,gain=1,rate=1,when=0){
@@ -497,10 +578,12 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
  },
  squeak(depth,a){const n=this.slot('squeak');if(n)this.play(n,a,rndc(.97,1.03)*(.9+depth*1.6))},
  press(force=1){if(!this.ctx)return;const P=this.P;this.e=0;this.lastSq=this.ctx.currentTime;
+  if(P.thock){this.play(this.slot('thock'),Math.min(1,.7+.3*force),rndc(.97,1.03));return}
   if(P.squeak){this.squeak(.1*force,.85);return}
   this.phrase(force);
   this.hit(P.press||'squish',.75*(P.body||1)*(this.waxed?.35:1))},
  release(depth=0){const P=this.P;this.endPhrase();
+  if(P.up){this.play(this.slot('up'),.5,rndc(.96,1.05));return}
   if(P.squeakIn){if(depth>.04)this.play(this.slot('squeakIn'),Math.min(.8,.25+depth*2),rndc(.95,1.05));return}
   if(P.release&&depth>.02)this.hit('release',Math.min(1,.35+depth*2))},
  // a whole recorded squeeze starts with the press and is faded out when you let go
