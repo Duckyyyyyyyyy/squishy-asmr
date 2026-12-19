@@ -310,15 +310,21 @@ const SQ=[
  shape:()=>star(planes([[0,1,0,.34],[0,-1,0,.34],[1,.3,0,.62],[-1,.3,0,.62],[0,.3,1,.62],[0,.3,-1,.62]],9)),
  post:g=>({dish:spots(g,[{x:0,z:0,r:.4,h:.05,ny:.8}],-1)}),
  color:(p,n,i,x)=>x.dish[i]>.05?'#d8cbff':n.y>.7?'#cdbdff':'#b7a3fb'},
-{name:'Squish keyboard',cat:'Keyboard',sq:'#ffe4ea',sw:['#fff6ef','#ff8fab'],yaw:0,pitch:.75,
- note:'A soft little keyboard with puffy keys and a spacebar. Every press is a deep thock.',
- k:40,c:10,depth:.22,rough:.45,cc:.3,pop:1.2,infl:.5,snd:'keys',
- shape:()=>star(planes([[1,0,0,.95],[-1,0,0,.95],[0,1,0,.2],[0,-1,0,.2],[0,0,1,.62],[0,0,-1,.62]],8)),
- post:g=>{const L=[];for(const z of[-.36,0])for(const x of[-.66,-.22,.22,.66])L.push({x,z,r:.17,h:.1,ny:.6});L.push({x:0,z:.36,r:.17,sx:.32,h:.1,ny:.6});
-  const w=spots(g,L,1),p=g.attributes.position.array,kid=new Uint8Array(w.length);
-  for(let i=0;i<w.length;i++){let b=0,bd=1e9;L.forEach((s,k)=>{const d=((p[i*3]-s.x)*(s.sx||1))**2+(p[i*3+2]-s.z)**2;if(d<bd){bd=d;b=k}});kid[i]=b}
-  return{key:w,kid}},
- color:(p,n,i,x)=>{if(x.key[i]<.05)return n.y>.5?'#ffd1dc':'#ffbfcd';const k=x.kid[i];return k===8?'#ff8fab':k===0||k===7?'#9ad6ff':'#fff6ef'}}
+{name:'Squish keyboard',cat:'Keyboard',sq:'#dfe3ea',sw:['#f2eee6','#3a3e45'],yaw:0,pitch:.8,
+ note:'A soft 60% mechanical keyboard with sculpted keycaps. Every press is a real keyboard press.',
+ k:40,c:10,depth:.2,rough:.5,cc:.35,pop:1.2,infl:.4,snd:'keys',
+ shape:()=>star(planes([[1,0,0,.96],[-1,0,0,.96],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.4],[0,0,-1,.4]],10),34),
+ color:(p,n)=>n.y>.6?'#3a3e45':'#2b2e33',
+ decor:sq=>{
+  // a 60% layout: widths in key units per row, 15 units wide
+  const rows=[[1,1,1,1,1,1,1,1,1,1,1,1,1,2],[1.5,1,1,1,1,1,1,1,1,1,1,1,1,1.5],[1.75,1,1,1,1,1,1,1,1,1,1,1,2.25],[2.25,1,1,1,1,1,1,1,1,1,1,2.75],[1.25,1.25,1.25,6.25,1.25,1.25,1.25,1.25]];
+  const u=.118,cache={},cap=wu=>cache[wu]||(cache[wu]=(()=>{const w=wu*u-.02,d=u-.02,r=.014,sh=new T.Shape(),x=-w/2,y=-d/2;
+   sh.moveTo(x+r,y);sh.lineTo(x+w-r,y);sh.quadraticCurveTo(x+w,y,x+w,y+r);sh.lineTo(x+w,y+d-r);sh.quadraticCurveTo(x+w,y+d,x+w-r,y+d);sh.lineTo(x+r,y+d);sh.quadraticCurveTo(x,y+d,x,y+d-r);sh.lineTo(x,y+r);sh.quadraticCurveTo(x,y,x+r,y);
+   const g=new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:true,bevelThickness:.012,bevelSize:.009,bevelSegments:3,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,.012,0);return g})());
+  rows.forEach((row,ri)=>{let x=-7.5*u;const z=(ri-2)*u;
+   row.forEach((wu,ki)=>{const cx=x+wu*u/2;x+=wu*u;
+    const mod=wu!==1||(ri===0&&ki===0),acc=(ri===0&&ki===0)||(ri===2&&ki===row.length-1);
+    deco(sq,cap(wu),acc?'#d9634f':mod?'#7d838c':'#f2eee6',[cx,.12,z],{orient:true,off:-.006,r:.42,cc:.15})})})}}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 

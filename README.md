@@ -28,7 +28,7 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Choco butter | Butter foam with chocolate bar pieces and chunks | Butter's recorded squish |
 | Candy butter | Butter foam with a lollipop, wrapped candies and sprinkles | Butter's recorded squish |
 | Thock keycap | A giant squishy keycap with a dished top | Deep mechanical-keyboard thock, softer upstroke on release |
-| Squish keyboard | A soft keyboard with puffy keys and a spacebar | Deep thock on every press |
+| Squish keyboard | A soft 60% mechanical keyboard with sculpted keycaps | Real key presses and releases |
 
 ## Tools
 
