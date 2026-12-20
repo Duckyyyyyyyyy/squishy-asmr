@@ -24,8 +24,8 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Jelly tube | Squeezy gel tube with floating stars | Thick glossy squelch and tacky clicks |
 | Cream mochi | Huge gooey dough block | The recorded sticky crackle |
 | Cookie ball | Glossy jelly ball with cookie bits | Tacky squish and small crackles |
-| Fruit butter | Butter foam with strawberries, kiwi, orange and blueberries pressed in | Butter's recorded squish |
-| Choco butter | Butter foam with chocolate bar pieces and chunks | Butter's recorded squish |
+| Fruit butter | Butter foam with a whole and a halved strawberry, a kiwi slice, an orange slice and blueberries pressed in. Real-looking fruit with seeds, dimples, juicy gloss and slice patterns, all drawn in code (no photos) | Butter's recorded squish |
+| Choco butter | Butter foam with snapped pieces of a plain chocolate bar (raised squares, glossy finish, broken edge), broken chunks and curled shavings, all drawn in code | Butter's recorded squish |
 | Candy butter | Butter foam with a lollipop, wrapped candies and sprinkles | Butter's recorded squish |
 | Thock keycap | A giant squishy keycap with a dished top | Deep mechanical-keyboard thock, softer upstroke on release |
 | Squish keyboard | A soft 75% keyboard in cream, black and white, after a reference picture: split F-row, nav column, printed legends | Real key presses and releases from the typing clip |
