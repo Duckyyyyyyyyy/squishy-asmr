@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Nineteen squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -424,7 +424,10 @@ const SQ=[
  k:40,c:10,depth:.2,rough:.5,cc:.3,pop:1.2,infl:.4,snd:'keys',
  shape:()=>star(planes([[1,0,0,1.01],[-1,0,0,1.01],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.44],[0,0,-1,.44]],9),34),
  color:(p,n)=>n.y>.6?'#e6e0c8':'#d6cfb6',
- decor:sq=>kb75(sq)}
+ decor:sq=>kb75(sq)},
+{name:'Tulip field',cat:'Toppings',sq:'#e2f1d4',sw:['#5ca63e','#f78fb5'],yaw:.35,pitch:.5,
+ note:'Butter foam with a patch of grass and a field of tulips on top. The grass rustles when you touch it, and petals blow away when you squeeze.',
+ k:6,c:18,depth:.34,rough:.55,cc:.15,pop:1.3,infl:.7,snd:'tulip',field:1,shape:topBlock,color:(p,n)=>fieldColor(p,n),decor:sq=>tulipField(sq)}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -489,6 +492,13 @@ const DSP=(()=>{
    for(let i=0;i<n;i++){const t=dur*Math.pow(R(),.7);tick(o,sr,t,U(R,.0004,.0012),.2+.8*R()*R(),'bp',lu(R,1500,4200),1.4,R);
     if(R()<.5)bubble(o,sr,t,lu(R,900,2200),.3*R(),.3,2.5)}
    bubble(o,sr,dur,lu(R,p.lo||500,p.hi||1000),.8,.7,1.8);filt(o,sr,'lp',6500,.7);return finish(o,sr)},
+  // fingers brushing through grass and tulip leaves: a soft swish of air with many tiny blade and leaf ticks
+  rustle(sr,R){const dur=U(R,.22,.45),o=new Float32Array(Math.ceil((dur+.05)*sr)),n0=Math.floor(dur*sr),sw=new Float32Array(o.length);
+   for(let i=0;i<n0;i++)sw[i]=R()*2-1;filt(sw,sr,'bp',lu(R,1600,2400),.6,lu(R,3500,5500),0,n0);
+   for(let i=0;i<n0;i++){const t=i/n0;o[i]+=sw[i]*.3*Math.pow(Math.sin(Math.PI*t),1.6)}
+   const n=Math.round(U(R,45,95));for(let k=0;k<n;k++){const t=dur*Math.pow(R(),.9),env=Math.pow(Math.sin(Math.PI*t/dur),.8);
+    tick(o,sr,t,U(R,.0004,.003),(.08+Math.pow(R(),3)*.9)*env,'bp',lu(R,1400,7500),U(R,.7,1.8),R)}
+   filt(o,sr,'lp',9000,.7);return finish(o,sr,.8)},
   // crinkly paper wrapper
   crinkle(sr,R){const dur=U(R,.06,.18),o=new Float32Array(Math.ceil((dur+.03)*sr)),n=5+Math.floor(R()*12);
    for(let i=0;i<n;i++){const a=Math.pow(R(),3);tick(o,sr,dur*R(),U(R,.0003,.0025),.15+a,'bp',lu(R,2200,7000),U(R,.8,2),R);
@@ -600,6 +610,7 @@ const PR={
  keycap:{thock:['thock',{f0:360},8],up:['thock',{f0:540,up:1},6],keyboard:1,krate:.86,lvl:1},
  snow:{ck:.35,crk:['crackle',{lo:2000,hi:6500,suck:0},16],ckRise:0,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],body:1,step:.03,gap:.05,lvl:.9}
 };
+PR.tulip={...PR.butter,rustle:['rustle',{},10]};
 const rndc=(a,b)=>a+Math.random()*(b-a);
 const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:0,lastWob:0,pp:0,voices:0,psqv:0,
  init(){
@@ -648,7 +659,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(!Array.isArray(v))return null;const name=this.key+':'+k;if(this.ctx)this.load(name,v);return name},
  profile(P){this.P=P;this.key=Object.keys(PR).find(k=>PR[k]===P)||'x';this.e=0;if(!this.ctx)return;this.endPhrase();if(this.soft)this.soft.frequency.value=P.lp||20000;
   // what a first touch needs is made now; the rest follows a moment later so the tap stays quick
-  const now=['press','squish','squeak','crk','thock','up'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
+  const now=['press','squish','squeak','crk','thock','up','rustle'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
   for(const k of now)this.slot(k);
   const key=this.key,step=()=>{if(this.key!==key)return;const k=later.shift();if(k){this.slot(k);setTimeout(step,0)}};setTimeout(step,0)},
  play(name,gain=1,rate=1,when=0){
@@ -685,11 +696,14 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(s.dten>0&&P.stretch){this.es+=s.dten;if(this.es>(P.sstep||.07)){this.es=0;this.hit('stretch',.25+Math.min(.6,s.dten/dt*.4))}}
   // holding to pop: strain that speeds up as the pressure builds
   if(s.hold>0&&P.strain&&Math.random()<(1.5+14*s.hold*s.hold)*dt)this.hit('strain',.12+.5*s.hold,0);
+  // brushing the grass and tulips on top
+  if(P.rustle&&s.grass){let e=s.grass*(2+Math.min(1.4,s.press)*22+s.slide*30)*dt;while(Math.random()<e){this.hit('rustle',.2+.45*Math.random());e-=1}}
   // painting wax
   if(s.brush>.05&&Math.random()<s.brush*9*dt)this.play('dab',.25+.3*s.brush,rndc(.9,1.15));
  },
  squeak(depth,a){const n=this.slot('squeak');if(n)this.play(n,a,rndc(.97,1.03)*(.9+depth*1.6))},
- press(force=1){if(!this.ctx)return;const P=this.P;this.e=0;this.lastSq=this.ctx.currentTime;
+ press(force=1,grass=false){if(!this.ctx)return;const P=this.P;this.e=0;this.lastSq=this.ctx.currentTime;
+  if(P.rustle&&grass)this.hit('rustle',.8);
   if(P.thock){this.play(this.B['key:press']?'key:press':this.slot('thock'),Math.min(1,.75+.25*force),(P.krate||1)*rndc(.97,1.03));return}
   if(P.squeak){this.squeak(.1*force,.85);return}
   this.phrase(force);
@@ -861,6 +875,80 @@ function kb75(sq){
    uv.needsUpdate=true}
   deco(sq,geo,KC[e.t][0],[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,r:.42,cc:.15,mat})});
 }
+/* the tulip field butter: a patch of grass on top of the butter with a field of tulips in mixed colours.
+   Each plant is one mesh (stem, two leaves and a cupped six-petal head) that follows the butter's skin
+   and sways when you squeeze. Squeezing also blows a few petals away. */
+const TULIP_COLS=[ // main, tip, base, streak
+ ['#ffcf1f','#fff07a','#c9d65a',null],['#ff6a1f','#ffa347','#f2b33a',null],['#d8172f','#f0434b','#f3a03a',null],
+ ['#ec5690','#f8a2c2','#f3e3a2',null],['#f78fb5','#fcd0df','#f4eac0',null],['#fff3f1','#fde2ea','#e9efc4','#f07aa6'],['#fbf7ee','#ffffff','#dde8b8',null]];
+function geoBuilder(){const P=[],Cc=[],I=[];return{
+ grid(nu,nv,pos,col){const o=P.length/3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const t=i/nu,s=j/nv*2-1,p=pos(t,s),c=col(t,s);P.push(p[0],p[1],p[2]);Cc.push(c.r,c.g,c.b)}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=o+i*(nv+1)+j,b=a+nv+1;I.push(a,b,a+1,b,b+1,a+1)}},
+ done(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(Cc,3));g.setIndex(I);g.computeVertexNormals();return g}}}
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+function tulipPlant(ci,R){
+ const b=geoBuilder(),[m,tp,bs,st]=TULIP_COLS[ci].map(h=>h&&C(h)),tmp=new T.Color();
+ const sh=.12+R()*.08,bend=(R()-.5)*.35,H=.09+R()*.022,Rm=.037+R()*.007,open=R()*R()*.5,rot=R()*6.3,lift=.9+R()*.2;
+ const hx=bend*sh;
+ // stem
+ const s0=C('#4f8a3c'),s1=C('#6da854');
+ b.grid(5,6,(t,s)=>{const y=t*sh,r=.0062*(1-.25*t);return[bend*y*y/sh+r*Math.cos(Math.PI*s),y,r*Math.sin(Math.PI*s)]},t=>tmp.copy(s0).lerp(s1,t).clone());
+ // two long leaves from the base, sometimes three
+ const nl=R()<.3?3:2,l0=C('#43784a'),l1=C('#6aa36a'),lv=C('#8cbf7d');
+ for(let k=0;k<nl;k++){const a=rot+k*2.4+R()*.6,dx=Math.cos(a),dz=Math.sin(a),L=Math.min(sh*.95,.1+R()*.08),W=.02+R()*.008;
+  b.grid(6,4,(t,s)=>{const al=t*L,out=al*.3+.35*L*t*t,up=al*.95-.3*L*t*t,w=W*2.4*Math.sqrt(t)*Math.pow(1-t,.85);
+   return[dx*out-dz*s*w,up+Math.abs(s)*w*.5,dz*out+dx*s*w]},(t,s)=>tmp.copy(l0).lerp(l1,t).lerp(lv,(1-Math.abs(s))*.25).clone())}
+ // the head: three outer and three inner cupped petals
+ const vary=.92+R()*.12;
+ for(let k=0;k<6;k++){const inner=k>=3,th=rot+(k%3)*2.094+(inner?1.047:0),f=inner?.9:1,hh=H*(inner?.96:1)*lift;
+  b.grid(8,6,(t,s)=>{const hw=1.12*Math.pow(1-Math.pow(t,2.6),.55);
+   const rr=Rm*(.42+.58*Math.sin(Math.PI*(.1+.72*t)))*(1+.07*(1-s*s))*f+open*Rm*Math.pow(t,2.5)*.7;
+   const a=th+s*hw,y=t*hh-hh*.08*s*s*t*t;return[hx+rr*Math.cos(a),sh-.004+y,rr*Math.sin(a)]},
+   (t,s)=>{tmp.copy(bs).lerp(m,smooth(0,.28,t)).lerp(tp,Math.pow(t,2)*.65);
+    if(st){const fl=Math.pow(Math.max(0,Math.sin(s*9+k*1.7)),6)*smooth(.25,1,t);tmp.lerp(st,fl*.75)}
+    tmp.lerp(tp,Math.pow(Math.abs(s),6)*.35);return tmp.clone().multiplyScalar(vary*(inner?.93:1))})}
+ // the cup's floor, so an open flower seen from above is closed underneath, with a pale green-gold heart
+ const hb=bs.clone().multiplyScalar(.8),hc=C('#d9cf6a');
+ b.grid(3,10,(t,s)=>{const rr=t*Rm*.47;return[hx+rr*Math.cos(Math.PI*s),sh-.004-.008*(1-t),rr*Math.sin(Math.PI*s)]},t=>tmp.copy(hc).lerp(hb,t).clone());
+ const g=b.done();g.userData.head=[hx,sh+H*.55,0];return g}
+function grassTuft(R){
+ const b=geoBuilder(),g0=C('#2c6a20'),g1=C('#5aa834'),tmp=new T.Color();
+ for(let k=0;k<9;k++){const a=R()*6.3,r=R()*.04,bx=Math.cos(a)*r,bz=Math.sin(a)*r,h=.04+R()*.045,la=R()*6.3,lx=Math.cos(la)*.4,lz=Math.sin(la)*.4,px=-lz,pz=lx,w0=.004+R()*.002,tip=g1.clone().lerp(C('#8cc94e'),R()*.4);
+  b.grid(3,1,(t,s)=>{const w=w0*(1-t);return[bx+lx*t*t*h+px*s*w,t*h,bz+lz*t*t*h+pz*s*w]},t=>tmp.copy(g0).lerp(tip,t).clone())}
+ return b.done()}
+let FIELD_MAT=null;
+function tulipField(sq){
+ if(!FIELD_MAT)FIELD_MAT=new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5,clearcoat:.18,clearcoatRoughness:.6});
+ const R=DSP.rng(2024),add=(geo,vi,o)=>{deco(sq,geo,null,null,{vi,orient:true,off:-.004,spin:R()*6.3,mat:FIELD_MAT,s:[o.k,o.k,o.k]});Object.assign(sq.decor[sq.decor.length-1],o)};
+ // grass first so the flowers stand among it
+ const tufts=[];for(let k=0;k<6;k++)tufts.push(grassTuft(R));
+ for(const vi of topSpots(sq,140,.78,.53))add(tufts[Math.floor(R()*6)],vi,{k:.9+R()*.4,sway:.6,ph:R()*6.3});
+ // colour bands across the field, like rows in a bulb farm, with a few strays
+ const BANDS=[0,1,2,4,5,3,6,4,0,2,5,1,3,6];
+ for(const vi of topSpots(sq,78,.74,.5)){const x=sq.rest[vi*3],z=sq.rest[vi*3+2];
+  let ci=BANDS[clamp(Math.floor((x*.8-z*.6+1.05)/.16),0,BANDS.length-1)];if(R()<.15)ci=Math.floor(R()*7);
+  const g=tulipPlant(ci,R);add(g,vi,{k:.95+R()*.15,sway:1,ph:R()*6.3,head:g.userData.head,pcol:C(TULIP_COLS[ci][0])})}
+}
+const fieldColor=(p,n)=>{if(n.y>.5+.12*hash(p.x*13,p.y*13,p.z*13)){const h=hash(p.x*31,p.y*31,p.z*31);return h<.33?'#3a8429':h<.66?'#4a9632':'#5ba73c'}return butterColor(p,n)};
+// petals that blow away in the wind
+const PET=[],PETMAX=72;let petMesh=null,petT=0;
+function petals(){if(petMesh)return petMesh;
+ const g=new T.CircleGeometry(1,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setXYZ(i,x*.03,y*.045,x*x*.014+(y>0?y*y*.006:0))}
+ g.computeVertexNormals();petMesh=new T.InstancedMesh(g,new T.MeshPhysicalMaterial({side:T.DoubleSide,roughness:.5,clearcoat:.2}),PETMAX);
+ petMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);petMesh.frustumCulled=false;const z=new T.Matrix4().makeScale(0,0,0),w=new T.Color(1,1,1);
+ for(let i=0;i<PETMAX;i++){PET.push({life:0,p:new T.Vector3(),v:new T.Vector3(),r:new T.Euler(),av:new T.Vector3()});petMesh.setMatrixAt(i,z);petMesh.setColorAt(i,w)}
+ scene.add(petMesh);return petMesh}
+function emitPetal(pos,col){petals();const i=PET.findIndex(q=>q.life<=0);if(i<0)return;const q=PET[i];
+ q.p.copy(pos);q.v.set(rnd(.15,.45),rnd(.3,.65),rnd(-.25,.25));q.life=rnd(2.8,4);q.age=0;q.r.set(rnd(0,6),rnd(0,6),rnd(0,6));q.av.set(rnd(-6,6),rnd(-6,6),rnd(-6,6));
+ petMesh.setColorAt(i,col.clone().multiplyScalar(rnd(.9,1.05)));petMesh.instanceColor.needsUpdate=true}
+function updPetals(dt){if(!petMesh)return;petT+=dt;let any=false;
+ for(let i=0;i<PETMAX;i++){const q=PET[i];if(q.life<=0)continue;any=true;q.life-=dt;q.age+=dt;
+  const wind=.5+.3*Math.sin(petT*.9+i*.3);q.v.x+=(wind-q.v.x)*1.1*dt;q.v.z+=(Math.sin(petT*1.3+i)*.18-q.v.z)*dt;
+  q.v.y=Math.max(q.v.y-1.3*dt,-.26)+Math.sin(petT*6+i)*.015;q.p.addScaledVector(q.v,dt);
+  if(q.p.y<-.84){q.p.y=-.84;q.v.set(0,0,0);q.av.set(0,0,0);q.life=Math.min(q.life,.6)}
+  q.r.x+=q.av.x*dt;q.r.y+=q.av.y*dt;q.r.z+=q.av.z*dt;
+  const k=q.life<=0?0:Math.min(1,q.life/.6,q.age/.12);dummy.position.copy(q.p);dummy.rotation.copy(q.r);dummy.scale.setScalar(k);dummy.updateMatrix();petMesh.setMatrixAt(i,dummy.matrix)}
+ if(any||petMesh.userData.live)petMesh.instanceMatrix.needsUpdate=true;petMesh.userData.live=any}
 class Squishy{
  constructor(def){
   this.def=def;const g=this.g=def.shape();
@@ -992,10 +1080,12 @@ class Squishy{
  }
  shedAll(boost){this.paintWax();this.group.updateMatrixWorld(true);for(let q=0;q<this.KS;q++)if(this.qw[q]>=4)this.breakPiece(q,boost);this.wax.fill(0);this.resetPlates();this.waxDirty=true}
  updateDecor(){
-  const p=this.g.attributes.position.array,n=this.g.attributes.normal.array,q=new T.Quaternion(),nv=new T.Vector3(),tv=new T.Vector3();
+  const p=this.g.attributes.position.array,n=this.g.attributes.normal.array,q=new T.Quaternion(),nv=new T.Vector3(),tv=new T.Vector3(),swq=new T.Quaternion(),swe=new T.Euler();
   for(const dc of this.decor){const i3=dc.vi*3;nv.set(n[i3],n[i3+1],n[i3+2]);
    dc.m.position.set(p[i3]+nv.x*dc.off,p[i3+1]+nv.y*dc.off,p[i3+2]+nv.z*dc.off);
-   if(dc.orient){q.setFromUnitVectors(UP,nv.normalize());dc.m.quaternion.copy(q).multiply(dc.spin)}
+   if(dc.orient){q.setFromUnitVectors(UP,nv.normalize());dc.m.quaternion.copy(q);
+    if(dc.sway){const w=this.wind||0,t=this.time||0,ax=(Math.sin(t*2.1+dc.ph)*(.035+w*.3)+w*.22)*dc.sway,az=Math.cos(t*1.7+dc.ph*1.3)*(.025+w*.18)*dc.sway;dc.m.quaternion.multiply(swq.setFromEuler(swe.set(az,0,-ax)))}
+    dc.m.quaternion.multiply(dc.spin)}
    if(dc.dx){q.setFromUnitVectors(UP,nv.normalize());dc.m.position.add(tv.copy(dc.dx).applyQuaternion(q))}}
  }
  paintWax(){
@@ -1127,9 +1217,10 @@ cv.addEventListener('pointerdown',e=>{
   const p={sq:cur,mode:m==='wax'||m==='pop'?m:m,on:true,t:0,depth:0,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,speed:0,
    r:m==='poke'?.2:m==='wax'?.3:m==='pop'?.3:.52,force:e.pointerType==='pen'&&e.pressure>0?.5+e.pressure:1,...a,tx:0,ty:0,tz:0,
    start:h.point.clone(),plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()).negate(),h.point)};
-  p.ir2=1/(p.r*p.r);ptrs.set(e.pointerId,p);
+  p.ir2=1/(p.r*p.r);p.grass=!!SQ[st.i].field&&p.ay>.27&&(m==='squeeze'||m==='poke');ptrs.set(e.pointerId,p);
   if(m==='pop'){popOn=true;placeRing(e,popP);ring.style.opacity=1}
-  if(m!=='wax')A.press(p.force);
+  if(m!=='wax')A.press(p.force,p.grass);
+  if(p.grass&&m==='squeeze')p.burst=5;
  }else ptrs.set(e.pointerId,{rot:true,x:e.clientX,y:e.clientY});
 });
 cv.addEventListener('pointermove',e=>{
@@ -1228,7 +1319,11 @@ function frame(now){
  }
  {const ev=[];cur.plates(dt,P.length>0,ev);for(const[k]of ev)k==='crack'?A.waxCrack(30):A.waxBreak()}
  cur.paintWax();
- updParts(dt);updShells(dt);
+ updParts(dt);updShells(dt);updPetals(dt);
+ if(SQ[st.i].field&&cur.group.visible){let tw=0;for(const p of P){if(!p.grass)continue;tw=Math.max(tw,p.mode==='squeeze'?.55+Math.min(.45,(p.depth||0)*2):.25);
+   if(p.mode==='squeeze'){let e=(p.burst||0)+dt*(12+Math.min(1.5,Math.max(0,(p.depth-(p.pd||0))/dt))*20);p.burst=0;p.pd=p.depth;const pl=cur.decor.filter(d=>d.head);
+    while(pl.length&&Math.random()<e){const d=pl[Math.floor(Math.random()*pl.length)];d.m.updateMatrixWorld();emitPetal(d.m.localToWorld(new T.Vector3(...d.head)),d.pcol);e-=1}}}
+  cur.wind=(cur.wind||0)+(tw-(cur.wind||0))*Math.min(1,dt*(tw>(cur.wind||0)?6:.9));cur.time=(cur.time||0)+dt;cur.updateDecor()}
  shadow.scale.setScalar(cur.group.visible?(1+cur.sq*.6)*cur.group.scale.x:.01);
  // sound drive: how fast the dents are deepening, how fast the finger slides, how fast it springs back
  let pr=0,sl=0,dp=0,tS=0;
@@ -1236,7 +1331,7 @@ function frame(now){
   sl+=Math.max(0,(p.speed-(p.ls||0))/dt);p.ls=p.speed}
  snd.press=pr+(P.length?Math.max(0,cur.sqv)*.6:0);snd.slide=Math.min(1,sl/700);snd.depth=Math.max(dp,cur.sq);
  snd.rise=Math.max(0,-cur.sqv);snd.sqv=cur.sqv;snd.pressing=P.length>0;
- snd.dten=Math.max(0,tS-lastTen);lastTen=tS;snd.hold=popOn?popP:0;snd.brush=brush;snd.wax=cur.waxAvg||0;
+ snd.grass=P.some(p=>p.grass)?1:0;snd.dten=Math.max(0,tS-lastTen);lastTen=tS;snd.hold=popOn?popP:0;snd.brush=brush;snd.wax=cur.waxAvg||0;
  A.frame(snd,dt);
  if(thumbQ.length&&(tF++&1))drawThumb();
  R.render(scene,cam);
