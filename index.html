@@ -653,10 +653,12 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
  // Ducky's own recording of a squishy, cut into whole squeezes and single crackles
  // single key presses and releases cut from a typing clip, for the keyboard squishies
  KEYP:{url:'sounds/key-pack.wav',sets:{press:[[0.04998, 0.078], [0.13995, 0.078], [0.22993, 0.078], [0.31991, 0.078], [0.40989, 0.078], [0.49986, 0.078], [0.58984, 0.078], [0.67982, 0.078], [0.7698, 0.078], [0.85977, 0.078], [0.94975, 0.078], [1.03973, 0.078], [1.12971, 0.078], [1.21968, 0.078], [1.30966, 0.078], [1.39964, 0.078], [1.48961, 0.078], [1.57959, 0.078], [1.66957, 0.078], [1.75955, 0.078], [1.84952, 0.078], [1.9395, 0.078], [2.02948, 0.078], [2.11946, 0.078]],release:[[2.20943, 0.05302], [2.27442, 0.05302], [2.33941, 0.05302], [2.4044, 0.05302], [2.46939, 0.05302], [2.53438, 0.05302], [2.59937, 0.05302], [2.66435, 0.05302], [2.72934, 0.05302], [2.79433, 0.05302], [2.85932, 0.05302], [2.92431, 0.05302], [2.9893, 0.05302], [3.05429, 0.05302], [3.11927, 0.05302], [3.18426, 0.05302]]}},
+ // a real cat's purr from Ducky's clip: seven whole breaths (out and in), cut at the quiet turn of each breath so they chain smoothly
+ PURRP:{url:'sounds/purr-pack.wav',sets:{breath:[[0.05, 1.96], [2.06, 2.13], [4.24, 2.13], [6.42, 2.27], [8.74, 2.31], [11.1, 2.42], [13.57, 2.22]]}},
  WAXP:{url:'sounds/wax-pack.wav',phrase:[[0.08, 0.66671], [0.82671, 0.36875], [1.27546, 0.61333], [1.9688, 0.52059], [2.56939, 1.07587], [3.72526, 0.75288], [4.55814, 0.83442]],crackle:[5.47256, 0.06195, 40, 0.047]},
  REAL:{url:'sounds/squish-pack.wav',phrase:[[0.08, 0.89002], [1.05002, 0.95002], [2.08005, 0.87002], [3.03007, 1.07002], [4.18009, 0.91002], [5.17011, 0.85002]],crackle:[6.10014,0.04499,40,.03]},
  loadReal(){
-  if(this.realTried||!window.fetch)return;this.realTried=true;this.loadPack(this.REAL,'real');this.loadPack(this.WAXP,'wax');this.loadPack(this.KEYP,'key');
+  if(this.realTried||!window.fetch)return;this.realTried=true;this.loadPack(this.REAL,'real');this.loadPack(this.WAXP,'wax');this.loadPack(this.KEYP,'key');this.loadPack(this.PURRP,'purr');
  },
  loadPack(R,key){const c=this.ctx;
   fetch(R.url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,no)=>{const p=c.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)})).then(buf=>{
@@ -715,8 +717,8 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   // purring: starts when you touch her, keeps going while you play and a little after, then fades
   if(P.purr){if(s.pet)this.purrUntil=now+1.4;
    if(now<(this.purrUntil||0)){if(!this.pv){const g=c.createGain();g.gain.value=0;g.gain.setTargetAtTime(1,now,.12);g.connect(this.out);this.pv={g,end:now,srcs:[]}}
-    const pv=this.pv,bank=this.B[this.slot('purr')];
-    if(bank&&now>pv.end-.25){const b=bank[Math.floor(Math.random()*bank.length)],src=c.createBufferSource(),t0=Math.max(now,pv.end);src.buffer=b;src.connect(pv.g);src.start(t0);
+    const pv=this.pv,bank=this.B['purr:breath']||this.B[this.slot('purr')];
+    if(bank&&now>pv.end-.25){let j=Math.floor(Math.random()*bank.length);if(bank.length>1&&j===pv.last)j=(j+1)%bank.length;pv.last=j;const b=bank[j],src=c.createBufferSource(),t0=Math.max(now,pv.end);src.buffer=b;src.connect(pv.g);src.start(t0);
      pv.end=t0+(b.duration||b.length/c.sampleRate);pv.srcs=pv.srcs.filter(x=>x.e>now);pv.srcs.push({s:src,e:pv.end})}}
    else this.stopPurr()}
   // brushing the grass and tulips on top
