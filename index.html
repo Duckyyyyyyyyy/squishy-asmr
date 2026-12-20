@@ -8,79 +8,188 @@
 <meta name="theme-color" content="#ffe7a3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Modak&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--sq:#ffe7a3;--stage:var(--sq);--ink:#2b2017;--soft:#5c4a3a;--panel:#fffdf8;--chip:#f4eee4;--line:#e6dccd;--accent:#ff5f8f;--on:#2b2017;--onink:#fffaf2}
-@supports (color:light-dark(#000,#fff)){:root{
---stage:light-dark(var(--sq),color-mix(in srgb,var(--sq) 26%,#16121b));
---ink:light-dark(#2b2017,#fff4e6);--soft:light-dark(#5c4a3a,#d9c9b6);
---panel:light-dark(#fffdf8,#201b25);--chip:light-dark(#f4eee4,#2e2734);--line:light-dark(#e6dccd,#3a3242);
---on:light-dark(#2b2017,#fff4e6);--onink:light-dark(#fffaf2,#201b25)}}
+/* Squish Lab UI
+   The toys carry the color. The chrome is milk and cocoa, tinted by whichever squishy is out.
+   Everything you press squashes a little, like the toy does. Modak (the puffy face) is used for two things only: the title and the squishy's name. */
+:root{color-scheme:light dark;--sq:#ffe7a3;
+ --ink:#3a2230;--ink2:#6b5260;--milk:#fffaf6;--berry:#e5457a;--onberry:#fff;
+ --stage:var(--sq);--panel:#fff6ee;--tile:#fdeedd;--sel:#fbe1b8;
+ --puff:inset 0 2px 0 rgb(255 255 255/.75),inset 0 -3px 0 rgb(58 34 48/.08);
+ --lift:0 10px 24px -14px rgb(58 34 48/.45);
+ --ui:'M PLUS Rounded 1c',ui-rounded,system-ui,sans-serif;--puffy:Modak,'M PLUS Rounded 1c',ui-rounded,sans-serif;
+ --shelfw:0px;--dockh:62px}
+@supports (color:color-mix(in oklab,red,blue)){:root{
+ --panel:color-mix(in oklab,var(--sq) 26%,var(--milk));
+ --tile:color-mix(in oklab,var(--sq) 50%,var(--milk));
+ --sel:color-mix(in oklab,var(--sq) 88%,var(--ink) 6%)}}
+@supports (color:light-dark(#000,#fff)) and (color:color-mix(in oklab,red,blue)){:root{
+ --stage:light-dark(var(--sq),color-mix(in oklab,var(--sq) 20%,#1b1320));
+ --ink:light-dark(#3a2230,#fff0f3);--ink2:light-dark(#6b5260,#dcc5cf);--milk:light-dark(#fffaf6,#241923);
+ --panel:light-dark(color-mix(in oklab,var(--sq) 26%,#fffaf6),color-mix(in oklab,var(--sq) 9%,#241923));
+ --tile:light-dark(color-mix(in oklab,var(--sq) 50%,#fffaf6),color-mix(in oklab,var(--sq) 16%,#2e2230));
+ --sel:light-dark(color-mix(in oklab,var(--sq) 88%,#3a2230 6%),color-mix(in oklab,var(--sq) 34%,#2e2230));
+ --puff:light-dark(inset 0 2px 0 rgb(255 255 255/.75),inset 0 1px 0 rgb(255 255 255/.07)),light-dark(inset 0 -3px 0 rgb(58 34 48/.08),inset 0 -3px 0 rgb(0 0 0/.28));
+ --lift:0 10px 24px -14px light-dark(rgb(58 34 48/.45),rgb(0 0 0/.8))}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--stage);color:var(--ink);font:16px/1.45 Fredoka,ui-rounded,system-ui,sans-serif;overflow:hidden;
- -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .5s}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 4px max(16px,env(safe-area-inset-left))}
-header div{flex:1}
-h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
-#note{margin:2px 0 0;font-size:15px;color:var(--soft);max-width:60ch}
-#snd{height:44px;padding:0 16px;border-radius:22px;background:var(--panel);font-weight:500;box-shadow:0 2px 0 var(--line);white-space:nowrap}
-#stage{position:relative;overflow:hidden}
-#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
-#hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:15px;color:var(--soft);padding:0 20px;pointer-events:none}
-#ring{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .15s;
- background:conic-gradient(var(--accent) calc(var(--p,0)*1turn),#0000 0);-webkit-mask:radial-gradient(circle,#0000 34px,#000 35px);mask:radial-gradient(circle,#0000 34px,#000 35px)}
-#panel{background:var(--panel);border-radius:26px 26px 0 0;padding:12px 0 calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 -1px 0 var(--line)}
-.row{display:flex;gap:8px;overflow-x:auto;padding:2px max(16px,env(safe-area-inset-left)) 10px;scrollbar-width:none;align-items:center}
-.row::-webkit-scrollbar{display:none}
-/* with a mouse, show every squishy: the picker wraps onto more lines instead of scrolling */
-@media (hover:hover) and (pointer:fine){#picks{flex-wrap:wrap;overflow-x:visible;row-gap:8px}}
-.cat{flex:none;font-size:13px;color:var(--soft);padding:0 2px 0 6px}
-.pick{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:22px;background:var(--chip);font-weight:500}
-.pick i{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 #0002}
-.pick[aria-pressed=true]{background:var(--on);color:var(--onink)}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 max(16px,env(safe-area-inset-left))}
-.seg button{height:52px;border-radius:16px;background:var(--chip);font-weight:600;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1}
-.seg svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
-#waxbar .wc{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 -4px 0 #0002}
-#waxbar .wc[aria-pressed=true]{border-color:var(--on)}
-#waxbar .act{flex:none;height:44px;padding:0 16px;border-radius:22px;background:var(--chip);font-weight:600}
-#waxbar .act.main{background:var(--on);color:var(--onink)}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--stage) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:5;padding:24px}
-#start .card{background:var(--panel);border-radius:28px;padding:28px 24px;max-width:380px;text-align:center;box-shadow:0 10px 40px #0003}
-#start h2{margin:0 0 6px;font-size:36px;line-height:1.05}
-#start p{margin:0 0 18px;color:var(--soft)}
-#go{height:56px;width:100%;border-radius:28px;background:var(--accent);color:#fff;font-weight:600;font-size:19px}
-#start small{display:block;margin-top:12px;color:var(--soft);font-size:13px}
-#load{font-size:14px;color:var(--soft)}
+body{margin:0;background:var(--stage);color:var(--ink);font:500 16px/1.45 var(--ui);overflow:hidden;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color .5s}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;
+ transform-origin:50% 100%;transition:transform .22s cubic-bezier(.2,.8,.3,1),background-color .2s,color .2s}
+/* the squish: a press flattens the button into the table, release lets it rise back */
+button:active{transform:scale(.95,.88);transition-duration:.06s}
+:focus-visible{outline:3px solid var(--berry);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){body{transition:none}}
+body:not(.on) .now,body:not(.on) #hint,body:not(.on) #dock{visibility:hidden}
+#app.browsing #dock,#app.browsing #hint,#app.browsing #note{visibility:hidden}
+
+#app{position:fixed;inset:0;display:grid;grid-template:"stage" minmax(0,1fr) "shelf" auto/minmax(0,1fr)}
+#stage{grid-area:stage;position:relative;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+
+/* top of the play area: title, the squishy's name, sound */
+.top{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;gap:12px;pointer-events:none;
+ padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
+.now{flex:1}
+h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
+#name{margin:2px 0 0;font:400 clamp(40px,11vw,64px)/.92 var(--puffy);color:var(--ink);letter-spacing:.01em;text-wrap:balance}
+#note{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--ink2);max-width:36ch;text-wrap:pretty}
+#snd{pointer-events:auto;flex:none;width:48px;height:48px;border-radius:50%;background:var(--panel);box-shadow:var(--puff);display:grid;place-items:center}
+#snd svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#snd[aria-pressed=false]{background:var(--ink);color:var(--milk)}
+
+#hint{position:absolute;left:0;right:0;bottom:calc(var(--dockh) + 22px);text-align:center;font-size:14px;line-height:1.4;color:var(--ink2);
+ padding:0 24px;pointer-events:none;transition:opacity .8s .9s;text-wrap:balance}
+#hint.used{opacity:0}
+#stage.waxing #hint{bottom:calc(var(--dockh)*2 + 30px)}
+#ring{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .15s;
+ background:conic-gradient(var(--berry) calc(var(--p,0)*1turn),#0000 0);-webkit-mask:radial-gradient(circle,#0000 34px,#000 35px);mask:radial-gradient(circle,#0000 34px,#000 35px)}
+
+/* tools float at the foot of the play area, in reach of a thumb */
+#dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(520px,calc(100% - 20px));display:flex;flex-direction:column;gap:8px}
+#modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--panel);border-radius:28px;box-shadow:var(--puff),var(--lift)}
+#modes button{height:52px;border-radius:23px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 13px/1 var(--ui)}
+#modes svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#modes button[aria-pressed=true]{background:var(--ink);color:var(--milk)}
+#waxbar{display:flex;align-items:center;gap:6px;padding:5px;background:var(--panel);border-radius:28px;box-shadow:var(--puff),var(--lift);overflow-x:auto;scrollbar-width:none}
+#waxbar::-webkit-scrollbar{display:none}
+#waxbar .wc{flex:none;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 2px 0 rgb(255 255 255/.5),inset 0 -4px 0 rgb(0 0 0/.12)}
+#waxbar .wc[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+#waxbar .gap{flex:1 0 4px}
+#waxbar .act{flex:none;height:40px;padding:0 16px;border-radius:20px;background:var(--tile);font-weight:700;font-size:14px;white-space:nowrap}
+#waxbar .act.main{background:var(--ink);color:var(--milk)}
+@media (max-width:430px){#waxbar{gap:4px}#waxbar .wc{width:32px;height:32px}#waxbar .act{padding:0 12px}}
+
+/* the shelf of squishies */
+#shelf{grid-area:shelf;background:var(--panel);border-radius:28px 28px 0 0;box-shadow:inset 0 1px 0 rgb(255 255 255/.5);
+ padding:10px 0 calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;transition:background-color .5s}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 max(14px,env(safe-area-inset-right)) 2px max(18px,env(safe-area-inset-left))}
+.shead h2{margin:0;font:800 15px/1.2 var(--ui)}
+.shead h2 span{font-weight:500;color:var(--ink2)}
+#more{height:36px;padding:0 14px;border-radius:18px;background:var(--tile);box-shadow:var(--puff);font:700 14px/1 var(--ui)}
+#picks{display:flex;gap:2px;overflow-x:auto;padding:4px max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:10px}
+#picks::-webkit-scrollbar{display:none}
+.pick{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 3px 8px;border-radius:22px;font:500 12px/1.15 var(--ui);text-align:center}
+.pick .th{position:relative;width:62px;height:62px;border-radius:50%;background:var(--tile);box-shadow:var(--puff);display:grid;place-items:center;overflow:hidden;transition:background-color .2s}
+.pick .th i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 -3px 0 #0002}
+.pick .th canvas{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px)}
+.pick .th.ready i{display:none}
+.pick .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.3em}
+.pick[aria-pressed=true] .th{background:var(--sel);outline:3px solid var(--ink);outline-offset:2px}
+.pick[aria-pressed=true] .nm{font-weight:800}
+@media (hover:hover){.pick:hover .th{background:var(--sel)}}
+/* "See all" opens the shelf into a grid, in place */
+#shelf.open #picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));overflow:hidden auto;max-height:min(58vh,520px);align-content:start}
+#shelf.open .pick{width:auto}
+
+/* start: the toy is already on the stage behind this */
+#start{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;
+ background:linear-gradient(to top,var(--stage) 38%,color-mix(in srgb,var(--stage) 55%,transparent) 70%,transparent)}
+.intro{width:min(560px,100%);padding:24px max(22px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(22px,env(safe-area-inset-left))}
+#start h2{margin:0;font:400 clamp(72px,21vw,132px)/.82 var(--puffy);letter-spacing:.01em}
+#start p{margin:16px 0 22px;font-size:17px;line-height:1.45;color:var(--ink2);max-width:34ch;text-wrap:pretty}
+#go{height:60px;width:100%;max-width:360px;border-radius:30px;background:var(--berry);color:var(--onberry);font:800 19px/1 var(--ui);
+ box-shadow:inset 0 3px 0 rgb(255 255 255/.35),inset 0 -5px 0 rgb(0 0 0/.14),var(--lift)}
+#start small{display:block;margin-top:12px;color:var(--ink2);font-size:13px;line-height:1.4;max-width:40ch}
+#load{font-weight:700}
+
+/* tablet held upright: there is room to show every squishy at once */
+@media (min-width:700px) and (orientation:portrait){
+ #more{display:none}
+ #picks,#shelf.open #picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));overflow:visible;max-height:none;padding-bottom:6px}
+ .pick{width:auto}
+ #note{font-size:16px}
+}
+/* wide screens and phones on their side: the shelf moves to the right and shows everything */
+@media (orientation:landscape) and (min-width:900px),(orientation:landscape) and (max-height:540px){
+ :root{--shelfw:clamp(300px,25vw,380px)}
+ #app{grid-template:"stage shelf" minmax(0,1fr)/minmax(0,1fr) var(--shelfw)}
+ #shelf{border-radius:28px 0 0 28px;padding:calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 10px);overflow:hidden}
+ #more{display:none}
+ #picks,#shelf.open #picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));overflow:hidden auto;max-height:none;flex:1;align-content:start;
+  padding:2px max(10px,env(safe-area-inset-right)) 12px 10px;scrollbar-width:thin}
+ .pick{width:auto}
+ #start .intro{padding-left:max(48px,env(safe-area-inset-left));padding-bottom:48px}
+}
+/* phones on their side are short: tighten everything */
+@media (orientation:landscape) and (max-height:540px){
+ :root{--shelfw:clamp(232px,30vw,300px);--dockh:50px}
+ .top{padding-top:calc(env(safe-area-inset-top) + 8px)}
+ #name{font-size:34px}
+ #note{display:none}
+ #snd{width:42px;height:42px}
+ #dock{bottom:8px;gap:6px}
+ #modes{padding:4px}
+ #modes button{height:42px;flex-direction:row;gap:6px;font-size:12px}
+ #modes svg{width:19px;height:19px}
+ #hint{bottom:calc(var(--dockh) + 14px);font-size:13px}
+ #shelf{padding-top:calc(env(safe-area-inset-top) + 10px)}
+ .pick{padding:4px 2px 6px}
+ .pick .th{width:54px;height:54px}
+ #picks,#shelf.open #picks{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+ #start h2{font-size:72px}
+ #start p{margin:10px 0 14px;font-size:15px}
+ #start .intro{padding-bottom:20px;padding-top:12px}
+ #start small:last-child{display:none}
+ #go{height:52px}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:760px){#modes button span{display:none}}
+/* very small phones */
+@media (max-width:350px){#modes button{font-size:11px}#name{font-size:36px}}
+@media (orientation:portrait) and (max-height:620px){#note{display:none}}
+@media (prefers-reduced-motion:reduce){body,#shelf{transition:none}button{transition:background-color .2s,color .2s}button:active{transform:none}#hint{transition:none}}
 </style>
 </head>
 <body>
 <div id="app">
- <header>
-  <div><h1>Squish Lab</h1><p id="note">Pick a squishy, then press, poke, stretch, wax or pop it.</p></div>
-  <button id="snd" aria-pressed="true">Sound on</button>
- </header>
- <div id="stage"><canvas id="c" tabindex="0" aria-label="Squishy play area. Press and hold to squeeze."></canvas><div id="ring"></div><div id="hint"></div></div>
- <section id="panel">
-  <div id="picks" class="row" role="toolbar" aria-label="Squishies"></div>
-  <div id="waxbar" class="row" hidden></div>
-  <div id="modes" class="seg" role="toolbar" aria-label="Tools"></div>
+ <div id="stage">
+  <canvas id="c" tabindex="0" aria-label="Squishy play area. Press and hold to squeeze."></canvas>
+  <div id="ring"></div>
+  <div class="top">
+   <div class="now"><h1>Squish Lab</h1><p id="name" aria-live="polite">Butter</p><p id="note">Pick a squishy, then press, poke, stretch, wax or pop it.</p></div>
+   <button id="snd" aria-pressed="true"><span class="vh">Sound</span><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+  </div>
+  <div id="hint"></div>
+  <div id="dock">
+   <div id="waxbar" role="toolbar" aria-label="Wax" hidden></div>
+   <div id="modes" role="toolbar" aria-label="Tools"></div>
+  </div>
+ </div>
+ <section id="shelf" aria-label="Squishies">
+  <div class="shead"><h2>Squishies <span id="count"></span></h2><button id="more" aria-expanded="false" aria-controls="picks">See all</button></div>
+  <div id="picks" role="group" aria-label="Pick a squishy"></div>
  </section>
 </div>
-<div id="start"><div class="card">
+<div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Nineteen squishies, each with its own feel and its own sound. Headphones make it better.</p>
+ <p>Nineteen squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
- <small>No sound on iPhone? Check the volume and the silent switch.</small>
+ <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -897,16 +1006,17 @@ const MODES=[['squeeze','Squeeze','<path d="M5 12c0-4 3-7 7-7s7 3 7 7-3 7-7 7-7-
  ['pop','Pop','<path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.5 6.5l2 2M15.5 15.5l2 2M17.5 6.5l-2 2M8.5 15.5l-2 2"/>']];
 
 function buildUI(){
- let html='',lastCat='';
- SQ.forEach((d,i)=>{if(d.cat!==lastCat){html+=`<span class="cat">${d.cat}</span>`;lastCat=d.cat}
-  html+=`<button class="pick" data-i="${i}" aria-pressed="false"><i style="background:linear-gradient(135deg,${d.sw[0]} 58%,${d.sw[1]} 58%)"></i>${d.name}</button>`});
- $('#picks').innerHTML=html;
- $('#modes').innerHTML=MODES.map(([k,l,s])=>`<button data-m="${k}" aria-pressed="false"><svg viewBox="0 0 24 24">${s}</svg>${l}</button>`).join('');
+ let html='';
+ SQ.forEach((d,i)=>{
+  html+=`<button class="pick" data-i="${i}" aria-pressed="false"><span class="th"><i style="background:linear-gradient(135deg,${d.sw[0]} 58%,${d.sw[1]} 58%)"></i><canvas width="144" height="144" aria-hidden="true"></canvas></span><span class="nm">${d.name}</span></button>`});
+ $('#picks').innerHTML=html;$('#count').textContent=SQ.length;
+ $('#modes').innerHTML=MODES.map(([k,l,s])=>`<button data-m="${k}" aria-pressed="false" aria-label="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg><span>${l}</span></button>`).join('');
  $('#waxbar').innerHTML=WAX.map((w,i)=>`<button class="wc" data-w="${i}" aria-label="${w.n} wax" aria-pressed="false" style="background:${w.c}"></button>`).join('')+
-  '<button class="act main" id="dip">Dip in wax</button><button class="act" id="peel">Peel off</button>';
- $('#picks').onclick=e=>{const b=e.target.closest('.pick');if(b)select(+b.dataset.i)};
- // where the row still scrolls sideways, a mouse wheel scrolls it too
- for(const r of document.querySelectorAll('.row'))r.addEventListener('wheel',e=>{if(r.scrollWidth>r.clientWidth+2&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){r.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+  '<span class="gap"></span><button class="act main" id="dip" aria-label="Dip in wax">Dip</button><button class="act" id="peel" aria-label="Peel the wax off">Peel</button>';
+ $('#picks').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;select(+b.dataset.i);if($('#shelf').classList.contains('open'))openShelf(false)};
+ // where the shelf still scrolls sideways, a mouse wheel scrolls it too
+ for(const r of[$('#picks'),$('#waxbar')])r.addEventListener('wheel',e=>{if(r.scrollWidth>r.clientWidth+2&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){r.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+ $('#more').onclick=()=>openShelf(!$('#shelf').classList.contains('open'));
  $('#modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
  $('#waxbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.w!==undefined){st.wax=+b.dataset.w;syncUI();save()}
@@ -914,16 +1024,43 @@ function buildUI(){
   else if(b.id==='peel'&&cur){cur.shedAll(.7);A.peel()}};
  $('#snd').onclick=()=>{A.setOn(!A.on);syncUI()};
 }
+function openShelf(on){$('#shelf').classList.toggle('open',on);$('#app').classList.toggle('browsing',on);$('#more').textContent=on?'Show less':'See all';$('#more').setAttribute('aria-expanded',on);
+ const b=document.querySelector('.pick[aria-pressed=true]');if(b)b.scrollIntoView({block:'nearest',inline:'nearest'})}
+const ICON={on:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/>',
+ off:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'};
 function syncUI(){
- document.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===st.i));
+ let sel=null;
+ document.querySelectorAll('.pick').forEach(b=>{const on=+b.dataset.i===st.i;b.setAttribute('aria-pressed',on);if(on)sel=b});
  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
  document.querySelectorAll('.wc').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===st.wax));
- $('#waxbar').hidden=st.mode!=='wax';
- $('#snd').textContent=A.on?'Sound on':'Sound off';$('#snd').setAttribute('aria-pressed',A.on);
+ $('#waxbar').hidden=st.mode!=='wax';stage.classList.toggle('waxing',st.mode==='wax');
+ $('#snd').setAttribute('aria-pressed',A.on);$('#snd svg').innerHTML=A.on?ICON.on:ICON.off;
+ $('#snd').title=A.on?'Sound is on':'Sound is off';$('#snd .vh').textContent=A.on?'Sound on':'Sound off';
  hint.textContent=HINTS[st.mode];
- const d=SQ[st.i];$('#note').textContent=d.note;
+ const d=SQ[st.i];$('#name').textContent=d.name;$('#note').textContent=d.note;
  document.documentElement.style.setProperty('--sq',d.sq);
  document.querySelector('meta[name=theme-color]').content=d.sq;
+ if(sel){const p=$('#picks'),r=sel.getBoundingClientRect(),q=p.getBoundingClientRect();
+  if(p.scrollWidth>p.clientWidth+2&&(r.left<q.left||r.right>q.right))p.scrollTo({left:sel.offsetLeft-p.clientWidth/2+sel.offsetWidth/2,behavior:'smooth'})}
+}
+/* little portraits of every squishy for the shelf, drawn by the same renderer, one every other frame */
+const thumbQ=SQ.map((_,i)=>i),tS=new T.Scene(),tPiv=new T.Group(),tCam=new T.PerspectiveCamera(28,1,.1,60);let tF=0;
+tS.environment=scene.environment;tS.add(tPiv);
+tS.add(new T.HemisphereLight(0xffffff,0x9c8670,.4));{const k=new T.DirectionalLight(0xffffff,1.1);k.position.set(2.5,4,3);tS.add(k);const r=new T.DirectionalLight(0xfff0e0,.5);r.position.set(-3,2,-3);tS.add(r)}
+function drawThumb(){
+ const i=thumbQ.shift(),c=document.querySelector(`.pick[data-i="${i}"] canvas`);if(!c)return;
+ try{
+  const s=getSq(i),g=s.group,par=g.parent,sc=g.scale.x,vis=g.visible;
+  g.scale.setScalar(1);g.visible=true;tPiv.add(g);tPiv.rotation.set(SQ[i].pitch*.8+.2,SQ[i].yaw,0);tPiv.updateMatrixWorld(true);
+  const sph=new T.Box3().setFromObject(g).getBoundingSphere(new T.Sphere()),dist=sph.radius/Math.sin(T.MathUtils.degToRad(14))*.98;
+  tCam.position.set(sph.center.x,sph.center.y+dist*.12,sph.center.z+dist);tCam.lookAt(sph.center);tCam.updateProjectionMatrix();
+  const px=72,pr=R.getPixelRatio(),n=Math.round(px*pr);
+  R.setViewport(0,0,px,px);R.setScissor(0,0,px,px);R.setScissorTest(true);R.clear();R.render(tS,tCam);R.setScissorTest(false);
+  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(cv,0,cv.height-n,n,n,0,0,c.width,c.height);
+  c.parentNode.classList.add('ready');
+  if(par)par.add(g);else tPiv.remove(g);g.scale.setScalar(sc);g.visible=vis;
+ }catch(e){console.warn('thumb',i,e)}
+ R.setViewport(0,0,stage.clientWidth,stage.clientHeight);
 }
 function save(){try{window.claude?.hot?.snapshot?.(()=>({i:st.i,mode:st.mode,wax:st.wax}))}catch(e){}}
 function releaseAll(){for(const[id,p]of ptrs){if(p.sq)p.on=false}ptrs.clear();popOn=false;ring.style.opacity=0}
@@ -935,7 +1072,7 @@ function select(i){
  A.profile(PR[SQ[i].snd]);if(started)A.boing();
  syncUI();save();
 }
-function setMode(m){releaseAll();st.mode=m;syncUI();save()}
+function setMode(m){releaseAll();if(m!==st.mode)hint.classList.remove('used');st.mode=m;syncUI();save()}
 
 /* ---------- input ---------- */
 function setRay(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam)}
@@ -952,6 +1089,7 @@ cv.addEventListener('pointerdown',e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  idle=0;const h=locked||dip?null:pick(e);
  if(h){
+  hint.classList.add('used');
   const a=anchor(h),m=st.mode;
   const p={sq:cur,mode:m==='wax'||m==='pop'?m:m,on:true,t:0,depth:0,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,speed:0,
    r:m==='poke'?.2:m==='wax'?.3:m==='pop'?.3:.52,force:e.pointerType==='pen'&&e.pressure>0?.5+e.pressure:1,...a,tx:0,ty:0,tz:0,
@@ -1067,13 +1205,14 @@ function frame(now){
  snd.rise=Math.max(0,-cur.sqv);snd.sqv=cur.sqv;snd.pressing=P.length>0;
  snd.dten=Math.max(0,tS-lastTen);lastTen=tS;snd.hold=popOn?popP:0;snd.brush=brush;snd.wax=cur.waxAvg||0;
  A.frame(snd,dt);
+ if(thumbQ.length&&(tF++&1))drawThumb();
  R.render(scene,cam);
 }
 
 buildUI();
 const boot=d=>{if(d&&d.i!=null){st.mode=d.mode||'squeeze';st.wax=d.wax??1}select(d&&d.i!=null?Math.min(d.i,SQ.length-1):0);resize();requestAnimationFrame(frame)};
 const H=window.claude?.hot;H&&H.ready?H.ready(boot):boot(H?.data??{});
-$('#go').onclick=()=>{A.init();started=true;$('#start').hidden=true;A.boing()};
+$('#go').onclick=()=>{A.init();started=true;$('#start').hidden=true;document.body.classList.add('on');A.boing()};
 }
 </script>
 </body>

@@ -40,6 +40,14 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 
 Drag the background to turn the squishy. Double-tap the background to reset the view.
 
+## Screens
+
+- **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
+- **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
+- **Tablet, upright:** all 19 squishies show under the play area.
+- The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
+- Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
+
 ## How it works
 
 - Each squishy is a soft body: every vertex has a spring back to its rest shape. Foam squishies are overdamped so they rise slowly, and jelly ones are underdamped so they wobble.
