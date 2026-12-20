@@ -30,7 +30,7 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Thock keycap | A giant squishy keycap with a dished top | Deep mechanical-keyboard thock, softer upstroke on release |
 | Squish keyboard | A soft 75% keyboard in cream, black and white, after a reference picture: split F-row, nav column, printed legends | Real key presses and releases from the typing clip |
 | Tulip field | Butter foam with a patch of grass and 78 tulips in seven colours on top, in rows like a bulb farm. Squeezing makes the flowers sway and blows petals away | Butter's recorded squish, plus a grass and leaf rustle made in the browser when you poke or squeeze the flowers |
-| Calico cat | Built from photos of a real calico: her face is the front photo itself, lined up on her eyes and mouth, her eyes use the real eye from that photo, a short fur coat is drawn in 20 thin layers, tapered whiskers, furry ears and tail, blue collar with a light-blue buckle and a pink bell | Soft squish, plus a loud purr made in the browser (about 26 pulses a second, louder breathing out) that plays while you touch her and fades after |
+| Calico cat | A 3D scan of the real cat (the second phone scan), trimmed to just her: floor, cabinet, drawer handle and stray scan pieces removed. Lives in `models/calico-cat.bin` and `models/calico-cat.jpg` (about 660 KB together). If they can't load, a drawn calico stands in | Soft squish, plus a loud purr made in the browser (about 26 pulses a second, louder breathing out) that plays while you touch her and fades after |
 
 ## Tools
 

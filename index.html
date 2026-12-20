@@ -431,6 +431,7 @@ const SQ=[
 {name:'Calico cat',cat:'Animals',sq:'#dde7f6',sw:['#d68434','#16120f'],yaw:-1.3,pitch:.2,
  note:'Made from photos of a real calico: her own face and eyes, short soft fur, a blue collar and a pink bell. She purrs loudly while you play with her.',
  k:60,c:4,depth:.26,rough:.92,cc:0,pop:1.5,infl:.9,snd:'cat',grain:.04,
+ scan:{bin:'models/calico-cat.bin',tex:'models/calico-cat.jpg',yaw:.45,pitch:.32,yawLim:.95,note:'Your own cat, from your 3D scan: her real face and coat. She purrs loudly while you play with her.'},
  fur:{n:20,len:.042,den:230,comb:'-0.45,-0.55,0.0',w:(p,n)=>catFurW(p,n)},face:{src:()=>CATFTEX,uv:()=>CATFUV,w:(p,n)=>catFaceW(p,n)},
  shape:()=>catShape(),post:g=>catPost(g),color:(p,n)=>catColor(p,n),decor:sq=>catDecor(sq)}
 ];
@@ -1091,12 +1092,30 @@ function furShells(geo,F,parent,w,ftex){
   m.customProgramCacheKey=()=>'fur'+F.len+F.den+F.comb+fc;
   const s=new T.Mesh(geo,m);parent.add(s);out.push(s)}
  return out}
+
+/* Ducky's 3D scan of the cat: the trimmed scan mesh (models/calico-cat.bin: int16 positions, uint16 uvs and
+   triangle indices) and its photo texture. Until it loads, or if it can't, the drawn cat stands in. */
+function weldNormals(g){const w=g.userData.weld,n=g.attributes.normal.array,acc=new Float32Array(n.length);
+ for(let i=0;i<w.length;i++){const a=w[i]*3,b=i*3;acc[a]+=n[b];acc[a+1]+=n[b+1];acc[a+2]+=n[b+2]}
+ for(let i=0;i<w.length;i++){const a=w[i]*3,b=i*3,l=Math.hypot(acc[a],acc[a+1],acc[a+2])||1;n[b]=acc[a]/l;n[b+1]=acc[a+1]/l;n[b+2]=acc[a+2]/l}}
+function loadScan(def){
+ const S=def.scan;if(!window.fetch)return;
+ def.pending=Promise.all([fetch(S.bin).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}),new Promise((ok,no)=>{const t=new T.TextureLoader().load(S.tex,ok,undefined,no)})])
+ .then(([buf,tex])=>{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x43535153)throw 0;const nv=dv.getUint32(4,true),nt=dv.getUint32(8,true),sc=dv.getFloat32(12,true);
+  const q=new Int16Array(buf,16,nv*3),u=new Uint16Array(buf,16+nv*6,nv*2),ix=new Uint16Array(buf,16+nv*10,nt*3);
+  const pos=new Float32Array(nv*3),uv=new Float32Array(nv*2);for(let i=0;i<nv*3;i++)pos[i]=q[i]/32767*sc;for(let i=0;i<nv*2;i++)uv[i]=u[i]/65535;
+  const weld=new Int32Array(nv),seen=new Map();for(let i=0;i<nv;i++){const k=q[i*3]+','+q[i*3+1]+','+q[i*3+2];if(!seen.has(k))seen.set(k,i);weld[i]=seen.get(k)}
+  tex.flipY=false;tex.encoding=T.sRGBEncoding;tex.anisotropy=8;tex.needsUpdate=true;
+  Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;return g},
+   post:null,color:()=>'#ffffff',decor:null,fur:null,face:null,map:tex,side2:true,grain:0,rough:.88,cc:0,depth:.2,yaw:S.yaw,pitch:S.pitch,yawLim:S.yawLim,note:S.note,scanned:true});
+  def.ready=true}).catch(()=>{def.ready=true});
+}
 class Squishy{
  constructor(def){
   this.def=def;const g=this.g=def.shape();
   g.computeVertexNormals();
   const extra=def.post?def.post(g):{};
-  g.computeVertexNormals();g.computeBoundingSphere();
+  g.computeVertexNormals();if(g.userData.weld)weldNormals(g);g.computeBoundingSphere();
   const N=this.N=g.attributes.position.count;
   this.rest=Float32Array.from(g.attributes.position.array);
   this.rn=Float32Array.from(g.attributes.normal.array);
@@ -1126,6 +1145,7 @@ class Squishy{
     sh.fragmentShader='uniform sampler2D uFace;\nvarying vec2 vFUV;\nvarying float vFW;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,sRGBToLinear(texture2D(uFace,vFUV)).rgb,vFW*(1.0-clamp(vWax,0.0,1.0)));')}
    sh.fragmentShader='varying float vWax;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0)),.55,crk);');
   };
+  if(def.map){mat.map=def.map}if(def.side2)mat.side=T.DoubleSide;
   if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
   this.mesh=new T.Mesh(g,mat);
   this.group=new T.Group();this.group.add(this.mesh);this.decor=[];
@@ -1172,7 +1192,7 @@ class Squishy{
   out.motion+=motion/N*dt;out.comp+=comp/N*dt;
   return motion/N;
  }
- refresh(){const g=this.g;g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.attributes.normal.needsUpdate=true;this.updateDecor()}
+ refresh(){const g=this.g;g.attributes.position.needsUpdate=true;g.computeVertexNormals();if(g.userData.weld)weldNormals(g);g.attributes.normal.needsUpdate=true;this.updateDecor()}
  // The wax shell breaks the way real wax does, in stages. The surface is split into 8 big plates,
  // and each plate into about 7 small pieces. Squeezing first cracks the shell into big plates that
  // stay stuck on (dark lines along their edges and a crunch). More squeezing cracks a plate into its
@@ -1325,6 +1345,7 @@ tS.environment=scene.environment;tS.add(tPiv);
 tS.add(new T.HemisphereLight(0xffffff,0x9c8670,.4));{const k=new T.DirectionalLight(0xffffff,1.1);k.position.set(2.5,4,3);tS.add(k);const r=new T.DirectionalLight(0xfff0e0,.5);r.position.set(-3,2,-3);tS.add(r)}
 function drawThumb(){
  const i=thumbQ.shift(),c=document.querySelector(`.pick[data-i="${i}"] canvas`);if(!c)return;
+ if(SQ[i].pending&&!SQ[i].ready){thumbQ.push(i);return}
  try{
   const s=getSq(i),g=s.group,par=g.parent,sc=g.scale.x,vis=g.visible;
   g.scale.setScalar(1);g.visible=true;tPiv.add(g);tPiv.rotation.set(SQ[i].pitch*.8+.2,SQ[i].yaw,0);tPiv.updateMatrixWorld(true);
@@ -1342,6 +1363,7 @@ function save(){try{window.claude?.hot?.snapshot?.(()=>({i:st.i,mode:st.mode,wax
 function releaseAll(){for(const[id,p]of ptrs){if(p.sq)p.on=false}ptrs.clear();popOn=false;ring.style.opacity=0}
 function select(i){
  releaseAll();if(dip)return;
+ if(SQ[i].pending&&!SQ[i].ready){$('#note').textContent='Loading her 3D scan…';const k=i;SQ[i].pending.finally(()=>{if(SQ[k].ready)select(k)});return}
  st.i=i;if(cur)holder.remove(cur.group);
  cur=getSq(i);if(popGone>0||!cur.group.visible){cur.reset();cur.group.visible=true}popGone=0;popP=0;cur.inflate=0;
  holder.add(cur.group);yaw=SQ[i].yaw;pitch=SQ[i].pitch;yawV=0;appear=0;
@@ -1378,7 +1400,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
  const p=ptrs.get(e.pointerId);if(!p)return;e.preventDefault();idle=0;
- if(p.rot){yawV=(e.clientX-p.x)*.012;yaw+=yawV;pitch=clamp(pitch+(e.clientY-p.y)*.008,-.4,.95);p.x=e.clientX;p.y=e.clientY;return}
+ if(p.rot){yawV=(e.clientX-p.x)*.012;yaw+=yawV;if(SQ[st.i].yawLim){const y0=SQ[st.i].yaw,L=SQ[st.i].yawLim;yaw=clamp(yaw,y0-L,y0+L)}pitch=clamp(pitch+(e.clientY-p.y)*.008,-.4,.95);p.x=e.clientX;p.y=e.clientY;return}
  p.speed+=Math.hypot(e.clientX-p.lx,e.clientY-p.ly);p.lx=e.clientX;p.ly=e.clientY;
  if(p.mode==='pop'){placeRing(e,popP);return}
  if(p.mode==='stretch'){setRay(e);const w=new T.Vector3();if(ray.ray.intersectPlane(p.plane,w)){const a=cur.mesh.worldToLocal(w),b=cur.mesh.worldToLocal(p.start.clone()),dl=a.sub(b);if(dl.length()>.85)dl.setLength(.85);p.tx=dl.x;p.ty=dl.y;p.tz=dl.z}return}
@@ -1424,7 +1446,7 @@ function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;if(!cur)return;
  idle+=dt;
  // turning
- if(![...ptrs.values()].some(p=>p.rot)){yaw+=yawV;yawV*=.9}
+ if(![...ptrs.values()].some(p=>p.rot)){yaw+=yawV;yawV*=.9;if(SQ[st.i].yawLim){const y0=SQ[st.i].yaw,L=SQ[st.i].yawLim;if(Math.abs(yaw-y0)>L){yaw=clamp(yaw,y0-L,y0+L);yawV=0}}}
  const sway=idle>4&&!dip?Math.sin(now/1600)*.0015:0;yaw+=sway;
  holder.rotation.set(pitch,yaw,0);
  // presses
@@ -1492,6 +1514,7 @@ function frame(now){
 }
 
 buildUI();
+for(const d of SQ)if(d.scan)loadScan(d);
 const boot=d=>{if(d&&d.i!=null){st.mode=d.mode||'squeeze';st.wax=d.wax??1}select(d&&d.i!=null?Math.min(d.i,SQ.length-1):0);resize();requestAnimationFrame(frame)};
 const H=window.claude?.hot;H&&H.ready?H.ready(boot):boot(H?.data??{});
 $('#go').onclick=()=>{A.init();started=true;$('#start').hidden=true;document.body.classList.add('on');A.boing()};
