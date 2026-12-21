@@ -549,10 +549,10 @@ const SQ=[
  fur:{n:20,len:.042,den:230,comb:'-0.45,-0.55,0.0',w:(p,n)=>catFurW(p,n)},face:{src:()=>CATFTEX,uv:()=>CATFUV,w:(p,n)=>catFaceW(p,n)},
  shape:()=>catShape(),post:g=>catPost(g),color:(p,n)=>catColor(p,n),decor:sq=>catDecor(sq)},
 {name:'Paw keyboard',cat:'Keyboard',sq:'#ffe1ea',sw:['#fad3df','#e993b0'],yaw:0,pitch:.8,
- note:'A soft pink 75% keyboard with round cat-ear keycaps, little paw prints and cat faces on the big keys. Every press is a real keyboard press.',
+ note:'A soft pink 75% keyboard with clear resin cat-paw keycaps (pink pads and toe beans inside) and cat faces on the big keys. Every press is a real keyboard press.',
  k:40,c:10,depth:.2,rough:.5,cc:.3,pop:1.2,infl:.4,snd:'keys',
  shape:()=>star(planes([[1,0,0,1.01],[-1,0,0,1.01],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.44],[0,0,-1,.44]],9),34),
- color:(p,n)=>n.y>.6?'#fbe0e8':'#f5c6d4',
+ color:(p,n)=>n.y>.6?'#f4bcd0':'#efb0c6',
  decor:sq=>kbCat(sq)}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
@@ -1120,7 +1120,23 @@ function kbCat(sq){
   mat=new T.MeshPhysicalMaterial({map:tex,roughness:.55,clearcoat:.1,clearcoatRoughness:.6,envMapIntensity:.5});
   cells.forEach(c=>{c.u0=c.x/AW;c.cu=c.w/AW;c.v1=1-c.y/AH;c.cv=c.h/AH});
  }catch(err){mat=null}}
- keys.forEach((e,i)=>{let geo=cap(e.w);
+ // every key without a cat face is a clear resin paw keycap after Ducky's picture: a glassy block with a paw on top,
+ // a soft pink-lilac pad and four pink toe beans set inside, and the white switch showing through
+ const PAW=(()=>{const w=u-.026,d=u-.026,r=.016,bev=.007,dep=.026,sh=new T.Shape(),x=-w/2,y=-d/2;
+  sh.moveTo(x+r,y);sh.lineTo(x+w-r,y);sh.quadraticCurveTo(x+w,y,x+w,y+r);sh.lineTo(x+w,y+d-r);sh.quadraticCurveTo(x+w,y+d,x+w-r,y+d);sh.lineTo(x+r,y+d);sh.quadraticCurveTo(x,y+d,x,y+d-r);sh.lineTo(x,y+r);sh.quadraticCurveTo(x,y,x+r,y);
+  const body=new T.ExtrudeGeometry(sh,{depth:dep,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:4,curveSegments:5});body.rotateX(-Math.PI/2);body.translate(0,.024+bev,0);
+  const top=.024+2*bev+dep,beans=[[0,.013,.025,.78],[-.032,-.01,.0118,1],[-.0125,-.03,.0122,1],[.0125,-.03,.0122,1],[.032,-.01,.0118,1]];
+  const clear=[body],pink=[],toes=[];
+  beans.forEach(([bx,bz,br,sy],q)=>{const o=new T.SphereGeometry(br*1.32,22,14);o.scale(1,sy*.8,1);o.translate(bx,top+br*.25,bz);clear.push(o);
+   const p=new T.SphereGeometry(br,20,12);p.scale(1,sy*.75,1);p.translate(bx,top+br*.22,bz);(q?toes:pink).push(p)});
+  const sw=new T.BoxGeometry(.05,.03,.05);sw.translate(0,.03,0);const stem=new T.BoxGeometry(.012,.022,.004),stem2=new T.BoxGeometry(.004,.022,.012);stem.translate(0,.05,0);stem2.translate(0,.05,0);
+  const M=(o)=>new T.MeshPhysicalMaterial(Object.assign({roughness:.25,clearcoat:.6,clearcoatRoughness:.15},o));
+  return{geos:[[mergeG(clear),M({color:C('#f3e9f7'),transparent:true,opacity:.5,roughness:.02,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.2,depthWrite:false,side:T.DoubleSide,specularIntensity:1})],
+   [mergeG(pink),M({color:C('#d488cf'),emissive:C('#3a0f36'),roughness:.22,clearcoat:1,clearcoatRoughness:.05,transparent:true,opacity:.92})],
+   [mergeG(toes),M({color:C('#cf6db8'),emissive:C('#3a0f36'),roughness:.22,clearcoat:1,clearcoatRoughness:.05,transparent:true,opacity:.92})],
+   [mergeG([sw,stem,stem2]),M({color:C('#fbf4f6'),roughness:.5,clearcoat:.2})]]}})();
+ keys.forEach((e,i)=>{if(!e.face){for(const[g,m]of PAW.geos)deco(sq,g,null,[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,mat:m});return}
+  let geo=cap(e.w);
   if(mat){geo=geo.clone();const c=cells[i],uv=geo.attributes.uv,nm=geo.attributes.normal,ear=geo.attributes.ear,W=geo.userData.W,D=geo.userData.D,cl=v=>Math.min(.985,Math.max(.015,v));
    for(let j=0;j<uv.count;j++){if(nm.getY(j)>.98||ear.getX(j)>.5)uv.setXY(j,c.u0+cl(uv.getX(j)/W+.5)*c.cu,c.v1-c.cv+cl(uv.getY(j)/D+.5)*c.cv);else uv.setXY(j,c.u0+c.cu*.5,c.v1-c.cv*.93)}
    uv.needsUpdate=true}
