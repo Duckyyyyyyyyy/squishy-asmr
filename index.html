@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-one squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-two squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -547,7 +547,13 @@ const SQ=[
  k:60,c:4,depth:.26,rough:.92,cc:0,pop:1.5,infl:.9,snd:'cat',grain:.04,
  scan:{bin:'models/calico-cat.json',tex:'models/calico-cat.jpg',yaw:0,pitch:.32,note:'Your own cat, curled up asleep in her bed, straight from your 3D scan. She purrs loudly while you play with her.'},
  fur:{n:20,len:.042,den:230,comb:'-0.45,-0.55,0.0',w:(p,n)=>catFurW(p,n)},face:{src:()=>CATFTEX,uv:()=>CATFUV,w:(p,n)=>catFaceW(p,n)},
- shape:()=>catShape(),post:g=>catPost(g),color:(p,n)=>catColor(p,n),decor:sq=>catDecor(sq)}
+ shape:()=>catShape(),post:g=>catPost(g),color:(p,n)=>catColor(p,n),decor:sq=>catDecor(sq)},
+{name:'Paw keyboard',cat:'Keyboard',sq:'#ffe1ea',sw:['#fbd3df','#e9618c'],yaw:0,pitch:.8,
+ note:'A soft pink 75% keyboard with cat-paw keycaps: every key has a squishy paw pad on top. Every press is a real keyboard press.',
+ k:40,c:10,depth:.2,rough:.5,cc:.3,pop:1.2,infl:.4,snd:'keys',
+ shape:()=>star(planes([[1,0,0,1.01],[-1,0,0,1.01],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.44],[0,0,-1,.44]],9),34),
+ color:(p,n)=>n.y>.6?'#fad2df':'#f3b6c9',
+ decor:sq=>kb75(sq,{paw:true,pad:'#d9437a',kc:{a:['#f3a5bf','#b84a70'],m:['#ec8aac','#ffffff'],b:['#df6590','#ffffff']}})}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -978,8 +984,12 @@ function deco(sq,geo,col,at,o={}){
 /* the Squish keyboard: a 75% board after Ducky's reference picture.
    Black alphas and numbers with white legends, off-white modifiers, F5 to F8 and nav keys,
    warm grey Esc, spacebar, Enter and arrows, on a cream case. Legends come from one canvas atlas. */
-function kb75(sq){
- const u=.118,KC={a:['#141416','#f3f1ea'],m:['#efede6','#3a393b'],b:['#a39886','#2f2b26']};
+// a cat paw print drawn on a canvas: one pad and four toes, centred at x,y, size r
+function pawPrint(g,x,y,r){g.beginPath();g.ellipse(x,y+r*.35,r*.62,r*.5,0,0,7);g.fill();
+ for(const[dx,dy,s]of[[-.62,-.15,.24],[.62,-.15,.24],[-.24,-.62,.26],[.24,-.62,.26]]){g.beginPath();g.ellipse(x+dx*r,y+dy*r,s*r,s*r*1.2,dx*.5,0,7);g.fill()}}
+function kb75(sq,o={}){
+ const u=.118,KC=o.kc||{a:['#141416','#f3f1ea'],m:['#efede6','#3a393b'],b:['#a39886','#2f2b26']},paw=!!o.paw;
+ const pawKey=e=>paw&&e.w===1&&!/^[\u2190-\u2193]$/.test(e.l);
  const k=(l,w=1,t='a')=>({l,w,t}),gap=w=>({w,gap:true}),F=n=>k('F'+n,1,n>4&&n<9?'m':'a');
  const al=str=>[...str].map(c=>k(c));
  const rows=[
@@ -1001,7 +1011,9 @@ function kb75(sq){
   let px=0,py=0;cells=keys.map(e=>{const geo=cap(e.w),cw=Math.round(H*geo.userData.W/geo.userData.D);if(px+cw>AW){px=0;py+=H}const c={x:px,y:py,w:cw,h:H};px+=cw;return c});
   keys.forEach((e,i)=>{const c=cells[i],[bg,fg]=KC[e.t];g.fillStyle=bg;g.fillRect(c.x,c.y,c.w,c.h);g.fillStyle=fg;g.textBaseline='middle';
    const ff=s=>`700 ${Math.round(s*H)}px "Helvetica Neue",Helvetica,Arial,sans-serif`,lx=c.x+H*.24;
-   if(/^[\u2190-\u2193]$/.test(e.l)){g.font=ff(.4);g.textAlign='center';g.fillText(e.l,c.x+c.w/2,c.y+H*.5)}
+   if(pawKey(e)){}
+   else if(paw&&e.l===''){g.fillStyle=fg;for(let q=0;q<3;q++)pawPrint(g,c.x+c.w*(.3+q*.2),c.y+H*.5,H*.2)}
+   else if(/^[\u2190-\u2193]$/.test(e.l)){g.font=ff(.4);g.textAlign='center';g.fillText(e.l,c.x+c.w/2,c.y+H*.5)}
    else if(e.l.includes('\n')){const[t,b]=e.l.split('\n');g.textAlign='left';g.font=ff(.27);g.fillText(t,lx,c.y+H*.32);g.fillText(b,lx,c.y+H*.66)}
    else if(e.l.length===1){g.textAlign='left';g.font=ff(.34);g.fillText(e.l,lx,c.y+H*.36)}
    else if(e.l){g.textAlign='left';g.font=ff(e.l.length>6?.17:.2);g.fillText(e.l,lx,c.y+H*.34)}});
@@ -1014,6 +1026,12 @@ function kb75(sq){
    for(let j=0;j<uv.count;j++){if(nm.getY(j)>.98)uv.setXY(j,c.u0+cl(uv.getX(j)/W+.5)*c.cu,c.v1-c.cv+cl(uv.getY(j)/D+.5)*c.cv);else uv.setXY(j,c.u0+c.cu*.03,c.v1-c.cv*.5)}
    uv.needsUpdate=true}
   deco(sq,geo,KC[e.t][0],[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,r:.42,cc:.15,mat})});
+ // cat-paw keycaps: a soft raised paw pad (one big pad and four toe beans) on every single-width key
+ if(paw){const pm=new T.MeshPhysicalMaterial({color:C(o.pad||'#e9618c'),roughness:.32,clearcoat:.9,clearcoatRoughness:.15,envMapIntensity:.7});
+  const pg=(()=>{const L=[];const main=new T.SphereGeometry(.027,18,10);main.scale(1.12,.34,.86);main.translate(0,.066,.012);L.push(main);
+   for(const[x,z,r]of[[-.032,-.007,.0105],[.032,-.007,.0105],[-.012,-.026,.0115],[.012,-.026,.0115]]){const t=new T.SphereGeometry(r,14,8);t.scale(1,.5,1.15);t.translate(x,.066,z);L.push(t)}return mergeG(L)})();
+  keys.forEach(e=>{if(pawKey(e))deco(sq,pg,null,[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,mat:pm})})}
+
 }
 /* the tulip field butter: a patch of grass on top of the butter with a field of tulips in mixed colours.
    Each plant is one mesh (stem, two leaves and a cupped six-petal head) that follows the butter's skin

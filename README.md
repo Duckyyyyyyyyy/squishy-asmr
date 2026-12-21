@@ -31,6 +31,7 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Squish keyboard | A soft 75% keyboard in cream, black and white, after a reference picture: split F-row, nav column, printed legends | Real key presses and releases from the typing clip |
 | Tulip field | Butter foam with a patch of grass and 78 tulips in seven colours on top, in rows like a bulb farm. Squeezing makes the flowers sway and blows petals away | Butter's recorded squish, plus a grass and leaf rustle made in the browser when you poke or squeeze the flowers |
 | Calico cat | A 3D scan of the real cat (the third phone scan, curled up asleep on her cushion bed), kept as one piece with her round cushion bed so nothing between them is lost (her muzzle, chin and paw rest on the cushion): floor, box and a dark cloth removed, edges smoothed, and the bed's unseen base closed with plain cushion-coloured sides. She and the bed squish together as one toy. Lives in `models/calico-cat.json` and `models/calico-cat.jpg` (about 1.1 MB together). If they can't load, a drawn calico stands in | Soft squish, plus a loud real purr from a TikTok clip Ducky chose (`sounds/purr-pack.wav`: seven whole breaths, low rumble and hiss filtered, cut at the quiet turn of each breath and chained at random) that plays while you touch her and fades after |
+| Paw keyboard | A soft pink 75% keyboard with cat-paw keycaps: every single-width key has a raised paw pad (one big pad and four toe beans); wider keys are pink with white legends and paw prints on the spacebar | Real keyboard presses from the typing clip, like the Squish keyboard |
 
 ## Tools
 
@@ -46,7 +47,7 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 
 - **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
 - **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
-- **Tablet, upright:** all 21 squishies show under the play area.
+- **Tablet, upright:** all 22 squishies show under the play area.
 - The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
 - Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
 
