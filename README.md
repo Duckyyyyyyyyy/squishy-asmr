@@ -32,9 +32,6 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Tulip field | Butter foam with a patch of grass and 78 tulips in seven colours on top, in rows like a bulb farm. Squeezing makes the flowers sway and blows petals away | Butter's recorded squish, plus a grass and leaf rustle made in the browser when you poke or squeeze the flowers |
 | Calico cat | A 3D scan of the real cat (the third phone scan, curled up asleep on her cushion bed), kept as one piece with her round cushion bed so nothing between them is lost (her muzzle, chin and paw rest on the cushion): floor, box and a dark cloth removed, edges smoothed, and the bed's unseen base closed with plain cushion-coloured sides. She and the bed squish together as one toy. Lives in `models/calico-cat.json` and `models/calico-cat.jpg` (about 1.1 MB together). If they can't load, a drawn calico stands in | Soft squish, plus a loud real purr from a TikTok clip Ducky chose (`sounds/purr-pack.wav`: seven whole breaths, low rumble and hiss filtered, cut at the quiet turn of each breath and chained at random) that plays while you touch her and fades after |
 | Paw keyboard | A soft pink 75% keyboard after Ducky's reference pictures: clear resin cat-paw keycaps (a glassy block with a pink-lilac pad and four pink toe beans inside, the white switch showing through) on every key, and cat-face keycaps with cat-ear tops on the big keys (calico, grey tabby, siamese, ragdoll, bicolour and an orange tabby spacebar) in the cats' own colours. All drawn in code | Real keyboard presses from the typing clip, like the Squish keyboard |
-| Sleepy pink bean | An original fuzzy plush bean in pink with a lilac belly patch, heavy sleepy eyelids, rosy cheeks and stubby feet (fur shells) | Soft recorded squish, like the other animals |
-| Sleepy lilac bean | An original round fuzzy lilac bean with a chunky cream knit collar and droopy eyes | Soft recorded squish |
-| Sleepy cloud bean | An original fluffy grey-cream bean with long lashes, blue eyes, a cream belly and a little pink heart | Soft recorded squish |
 
 ## Tools
 
@@ -50,7 +47,7 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 
 - **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
 - **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
-- **Tablet, upright:** all 25 squishies show under the play area.
+- **Tablet, upright:** all 22 squishies show under the play area.
 - The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
 - Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
 
