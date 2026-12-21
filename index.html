@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-two squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-five squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -553,7 +553,28 @@ const SQ=[
  k:40,c:10,depth:.2,rough:.5,cc:.3,pop:1.2,infl:.4,snd:'keys',
  shape:()=>star(planes([[1,0,0,1.01],[-1,0,0,1.01],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.44],[0,0,-1,.44]],9),34),
  color:(p,n)=>n.y>.6?'#f4bcd0':'#efb0c6',
- decor:sq=>kbCat(sq)}
+ decor:sq=>kbCat(sq)},
+{name:'Sleepy pink bean',cat:'Animals',sq:'#ffd9e6',sw:['#f58fb4','#c99ce0'],yaw:0,pitch:.12,
+ note:'A tall, fuzzy pink bean who is always half asleep. Soft plush fuzz, heavy eyelids and rosy cheeks.',
+ k:30,c:4,depth:.3,rough:.85,cc:.02,pop:1.4,infl:.9,snd:'capy',shape:()=>beanShape(.56,.86,.5)(),
+ fur:{n:16,len:.034,den:260,comb:'0.0,-0.6,0.0',w:(p,n)=>beanFaceW(p,n)},
+ color:(p,n)=>Math.hypot(p.x/.32,(p.y+.38)/.3)<1&&n.z>.2?'#c07fd6':'#e8689a',
+ decor:sq=>beanDecor(sq,{lid:'#e3618f',rim:'#9c3466',droop:.03,cheek:'#ff5c8f',foot:'#d95f8c'})},
+{name:'Sleepy lilac bean',cat:'Animals',sq:'#e8dcfb',sw:['#a989e0','#f4efe6'],yaw:0,pitch:.12,
+ note:'A round, fuzzy lilac bean in a chunky cream knit collar. Droopy, sleepy eyes and a soft plush squish.',
+ k:30,c:4,depth:.3,rough:.85,cc:.02,pop:1.4,infl:.9,snd:'capy',shape:()=>beanShape(.62,.78,.55)(),
+ fur:{n:16,len:.034,den:260,comb:'0.0,-0.6,0.0',w:(p,n)=>beanFaceW(p,n)*(Math.abs(p.y+.1)<.11?0:1)},
+ color:(p,n)=>Math.abs(p.y+.1)<.11?'#f1e9da':'#8a68cf',
+ decor:sq=>beanDecor(sq,{lid:'#7f5fc6',rim:'#4a2f78',droop:.035,iris:'#3a2448',cheek:'#e7a2d8',foot:'#9478cf',
+  extra:(sq,sp)=>{for(let k=0;k<14;k++){const a=k/14*Math.PI*2;deco(sq,sp,'#f4eee2',[Math.cos(a)*.62,-.1,Math.sin(a)*.55],{orient:true,s:[.07,.05,.06],off:.01,r:.95,cc:0})}}})},
+{name:'Sleepy cloud bean',cat:'Animals',sq:'#eceaf0',sw:['#d8d3d6','#f7a8c4'],yaw:0,pitch:.12,
+ note:'A fluffy grey-cream bean with long lashes and a little pink heart. Sleepy, soft and very squishy.',
+ k:30,c:4,depth:.3,rough:.85,cc:.02,pop:1.4,infl:.9,snd:'capy',shape:()=>beanShape(.56,.8,.52)(),
+ fur:{n:16,len:.038,den:260,comb:'0.0,-0.6,0.0',w:(p,n)=>beanFaceW(p,n)},
+ color:(p,n)=>n.z>.3&&p.y<-.1&&Math.hypot(p.x,p.y+.4)<.36?'#efe5d6':'#a79e9d',
+ decor:sq=>beanDecor(sq,{lid:'#9d9493',lash:true,droop:.025,iris:'#3d6f8f',cheek:'#f7a8c4',foot:'#988f8e',
+  extra:(sq,sp)=>{const h=new T.Shape();h.moveTo(0,.02);h.bezierCurveTo(0,.045,-.05,.045,-.05,.015);h.bezierCurveTo(-.05,-.015,0,-.03,0,-.05);h.bezierCurveTo(0,-.03,.05,-.015,.05,.015);h.bezierCurveTo(.05,.045,0,.045,0,.02);
+   const g=new T.ExtrudeGeometry(h,{depth:.012,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:2});g.rotateX(-Math.PI/2);deco(sq,g,'#f2648f',[.14,-.2,.6],{orient:true,off:.03,r:.4,cc:.6})}})}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -1142,6 +1163,26 @@ function kbCat(sq){
    uv.needsUpdate=true}
   deco(sq,geo,e.bg,[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,r:.5,cc:.1,mat})});
 }
+/* sleepy fuzzy beans: original plush creatures (soft fuzzy bean bodies, heavy sleepy eyelids, rosy cheeks).
+   Each eye is built facing +y (the skin's normal); in that frame -z points up the face. */
+function beanEye(lid,o={}){const L=[[],[],[],[]];// white, iris, lid, lash
+ const w=new T.SphereGeometry(1,22,14);w.scale(.105,.032,.12);L[0].push(w);
+ const ir=new T.SphereGeometry(1,18,12);ir.scale(.062,.03,.068);ir.translate(0,.024,.028);L[1].push(ir);
+ const hl=new T.SphereGeometry(1,10,8);hl.scale(.016,.01,.016);hl.translate(-.018,.05,.012);L[0].push(hl);
+ const ld=new T.SphereGeometry(1,24,12,Math.PI,Math.PI);ld.scale(.124,.07,.165);ld.translate(0,.004,o.droop??.02);L[2].push(ld);
+ const rim=new T.TorusGeometry(.115,.008,6,24,Math.PI);rim.rotateX(Math.PI/2);rim.rotateY(Math.PI);rim.scale(1,1,.08);rim.translate(0,.03,o.droop??.02);L[3].push(rim);
+ if(o.lash){const sd=o.side||1;for(const th of[.35,.8]){const c=new T.ConeGeometry(.008,.045,6);c.translate(0,.022,0);c.rotateZ(-sd*Math.PI/2);c.rotateY(sd*th);c.translate(sd*.105,.035,(o.droop??.02)-.012-th*.02);L[3].push(c)}}
+ return L.map(a=>a.length?mergeG(a):null)}
+function beanDecor(sq,o){const sp=new T.SphereGeometry(1,20,14);
+ for(const sd of[-1,1]){const at=[sd*.17,.24,.6],[w,ir,ld,ls]=beanEye(o.lid,{droop:o.droop,lash:o.lash,side:sd});
+  deco(sq,w,'#fffdfb',at,{orient:true,r:.2,cc:1});deco(sq,ir,o.iris||'#2a1b22',at,{orient:true,r:.1,cc:1});
+  deco(sq,ld,o.lid,at,{orient:true,r:.7,cc:0});deco(sq,ls,o.lash?'#2a1b22':o.rim||'#6b4a5e',at,{orient:true,r:.5,cc:0});
+  deco(sq,sp,o.cheek||'#f39bb6',[sd*.3,.05,.6],{orient:true,s:[.075,.012,.05],r:.6,cc:0})}
+ const m=new T.TorusGeometry(.035,.008,6,14,Math.PI);m.rotateX(Math.PI/2);deco(sq,m,'#5a2f40',[0,.08,.62],{orient:true,r:.5,cc:0});
+ for(const sd of[-1,1])deco(sq,sp,o.foot||o.lid,[sd*.24,-.8,.2],{s:[.15,.09,.17],off:-.03,r:.7,cc:0});
+ if(o.extra)o.extra(sq,sp)}
+const beanShape=(a,b,c)=>()=>star(d=>{const t=sellip(a,b,c,2.3)(d);return t*(1+.06*Math.max(0,-d.y)*0)},30);
+const beanFaceW=(p,n)=>{const f=smooth(.25,.45,n.z)*smooth(.95,.55,Math.hypot(p.x/.48,(p.y-.14)/.36));return 1-f*.85};
 /* the tulip field butter: a patch of grass on top of the butter with a field of tulips in mixed colours.
    Each plant is one mesh (stem, two leaves and a cupped six-petal head) that follows the butter's skin
    and sways when you squeeze. Squeezing also blows a few petals away. */
