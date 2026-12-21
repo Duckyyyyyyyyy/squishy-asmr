@@ -548,12 +548,12 @@ const SQ=[
  scan:{bin:'models/calico-cat.json',tex:'models/calico-cat.jpg',yaw:0,pitch:.32,note:'Your own cat, curled up asleep in her bed, straight from your 3D scan. She purrs loudly while you play with her.'},
  fur:{n:20,len:.042,den:230,comb:'-0.45,-0.55,0.0',w:(p,n)=>catFurW(p,n)},face:{src:()=>CATFTEX,uv:()=>CATFUV,w:(p,n)=>catFaceW(p,n)},
  shape:()=>catShape(),post:g=>catPost(g),color:(p,n)=>catColor(p,n),decor:sq=>catDecor(sq)},
-{name:'Paw keyboard',cat:'Keyboard',sq:'#ffe1ea',sw:['#fbd3df','#e9618c'],yaw:0,pitch:.8,
- note:'A soft pink 75% keyboard with cat-paw keycaps: every key has a squishy paw pad on top. Every press is a real keyboard press.',
+{name:'Paw keyboard',cat:'Keyboard',sq:'#ffe1ea',sw:['#fad3df','#e993b0'],yaw:0,pitch:.8,
+ note:'A soft pink 75% keyboard with round cat-ear keycaps, little paw prints and cat faces on the big keys. Every press is a real keyboard press.',
  k:40,c:10,depth:.2,rough:.5,cc:.3,pop:1.2,infl:.4,snd:'keys',
  shape:()=>star(planes([[1,0,0,1.01],[-1,0,0,1.01],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.44],[0,0,-1,.44]],9),34),
- color:(p,n)=>n.y>.6?'#fad2df':'#f3b6c9',
- decor:sq=>kb75(sq,{paw:true,pad:'#d9437a',kc:{a:['#f3a5bf','#b84a70'],m:['#ec8aac','#ffffff'],b:['#df6590','#ffffff']}})}
+ color:(p,n)=>n.y>.6?'#fbe0e8':'#f5c6d4',
+ decor:sq=>kbCat(sq)}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -1032,6 +1032,99 @@ function kb75(sq,o={}){
    for(const[x,z,r]of[[-.032,-.007,.0105],[.032,-.007,.0105],[-.012,-.026,.0115],[.012,-.026,.0115]]){const t=new T.SphereGeometry(r,14,8);t.scale(1,.5,1.15);t.translate(x,.066,z);L.push(t)}return mergeG(L)})();
   keys.forEach(e=>{if(pawKey(e))deco(sq,pg,null,[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,mat:pm})})}
 
+}
+/* the Paw keyboard, after Ducky's two pictures: round cat-ear keycaps in pinks, little paw prints on some
+   letters, and cat-face keycaps on the big keys. The cat faces keep their own coats (calico, grey,
+   siamese, ragdoll, bicolour, orange tabby) like the keycaps in the pictures. All drawn in code. */
+function drawCatFace(g,x,y,w,h,f){
+ // f: {base, low (lower-face colour or null), patchL, patchR, mask, eyes:'happy'|'dot'|'blue'|'amber'|'wink', tongue, stripes, tabby}
+ const cx=x+w/2,s=Math.min(h,w*.9);
+ g.fillStyle=f.base;g.fillRect(x,y,w,h);
+ if(f.tabby){g.fillStyle=f.tabby;for(let k=0;k<4;k++){g.beginPath();g.ellipse(x+w*(.05+k*.07),y+h*.5,w*.018,h*.48,.2,0,7);g.fill()}}
+ if(f.low){g.fillStyle=f.low;g.beginPath();g.moveTo(x,y+h*.62);g.quadraticCurveTo(cx-s*.12,y+h*.44,cx,y+h*.4);g.quadraticCurveTo(cx+s*.12,y+h*.44,x+w,y+h*.62);g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.fill()}
+ if(f.patchL){g.fillStyle=f.patchL;g.beginPath();g.moveTo(x,y);g.lineTo(x+w*.36,y);g.quadraticCurveTo(x+w*.3,y+h*.3,x,y+h*(f.bigL?.9:.36));g.fill()}
+ if(f.patchR){g.fillStyle=f.patchR;g.beginPath();g.moveTo(x+w,y);g.lineTo(x+w-w*.32,y);g.quadraticCurveTo(x+w-w*.26,y+h*.26,x+w,y+h*.34);g.fill()}
+ // inner ears at the back corners, where the ear bumps pick up the picture
+ g.fillStyle=f.ear||'#f2a7b5';for(const ex of[x+w*.08,x+w*.92]){g.beginPath();g.moveTo(ex-s*.07,y);g.lineTo(ex+s*.07,y);g.lineTo(ex,y+s*.12);g.fill()}
+ if(f.stripes){g.strokeStyle=f.stripes;g.lineWidth=s*.035;g.lineCap='round';for(const dx of[-.07,0,.07]){g.beginPath();g.moveTo(cx+dx*s,y+h*.12);g.lineTo(cx+dx*s*.8,y+h*.28);g.stroke()}}
+ if(f.mask){g.fillStyle=f.mask;g.beginPath();g.ellipse(cx,y+h*.6,s*.26,s*.24,0,0,7);g.fill()}
+ const ey=y+h*.56,ed=s*.22,eye=(ex,kind)=>{g.lineCap='round';
+  if(kind==='happy'){g.strokeStyle='#3a2a28';g.lineWidth=s*.045;g.beginPath();g.arc(ex,ey+s*.02,s*.06,Math.PI*1.15,Math.PI*1.85);g.stroke();return}
+  if(kind==='wink'){g.strokeStyle='#3a2a28';g.lineWidth=s*.045;g.beginPath();g.moveTo(ex-s*.06,ey-s*.03);g.lineTo(ex+s*.05,ey);g.lineTo(ex-s*.06,ey+s*.03);g.stroke();return}
+  const col=kind==='blue'?'#5aa7e0':kind==='amber'?'#e0a33a':'#2b211f';g.fillStyle=col;g.beginPath();g.ellipse(ex,ey,s*.055,s*.065,0,0,7);g.fill();
+  if(kind!=='dot'){g.fillStyle='#1f1716';g.beginPath();g.ellipse(ex,ey+s*.005,s*.028,s*.04,0,0,7);g.fill()}
+  g.fillStyle='#ffffff';g.beginPath();g.arc(ex-s*.018,ey-s*.022,s*.017,0,7);g.fill()};
+ eye(cx-ed,f.eyes);eye(cx+ed,f.eyes2||f.eyes);
+ if(f.blush){g.fillStyle=f.blush;for(const bx of[cx-ed*1.45,cx+ed*1.45]){g.beginPath();g.ellipse(bx,ey+s*.12,s*.06,s*.035,0,0,7);g.fill()}}
+ // nose and mouth
+ g.fillStyle=f.nose||'#e0706e';g.beginPath();g.moveTo(cx-s*.03,y+h*.66);g.lineTo(cx+s*.03,y+h*.66);g.lineTo(cx,y+h*.7);g.fill();
+ g.strokeStyle=f.line||'#3a2a28';g.lineWidth=s*.025;g.lineCap='round';g.beginPath();g.arc(cx-s*.035,y+h*.7,s*.035,.1,Math.PI-.1);g.stroke();g.beginPath();g.arc(cx+s*.035,y+h*.7,s*.035,.1,Math.PI-.1);g.stroke();
+ if(f.tongue){g.fillStyle='#ef6f86';g.beginPath();g.ellipse(cx,y+h*.77,s*.035,s*.045,0,0,7);g.fill()}
+ // whiskers
+ g.strokeStyle=f.whisk||'#3a2a28';g.lineWidth=s*.016;for(const sd of[-1,1])for(const dy of[-.02,.03]){g.beginPath();g.moveTo(cx+sd*s*.34,y+h*.66+dy*s);g.lineTo(cx+sd*s*.48,y+h*.64+dy*s*1.6);g.stroke()}}
+const CAT_FACES={
+ calico:{base:'#fbf7f2',patchL:'#3a3437',patchR:'#f08a24',eyes:'happy',blush:'#f6b1a8',nose:'#f08a6a'},
+ grey:{base:'#b6aba3',ear:'#f0b8ae',eyes:'amber',stripes:'#7d726c',tongue:1,whisk:'#4a403c'},
+ siamese:{base:'#f6dcc4',mask:'#8a4b34',eyes:'dot',ear:'#7a3f2c',nose:'#3a221a',line:'#3a221a'},
+ ragdoll:{base:'#f6cfae',low:'#fdfbf8',eyes:'blue',ear:'#b77b57',blush:'#f7b6b6',nose:'#f08a5a'},
+ bicolour:{base:'#fdfbf8',patchL:'#8d8f99',patchR:'#8d8f99',ear:'#8d8f99',eyes:'blue'},
+ brownwink:{base:'#f6e3d0',patchL:'#8b6a5a',bigL:1,eyes:'wink',eyes2:'dot',blush:'#f4b3a0',ear:'#8b6a5a'},
+ creamy:{base:'#fbf3ea',patchL:'#d9a77a',patchR:'#9a7a68',eyes:'dot',ear:'#d9a77a',blush:'#f6b8b0'},
+ greyblue:{base:'#d6d4d8',eyes:'blue',ear:'#b8b4ba'},
+ orange:{base:'#f7c79a',tabby:'#e2a06a',eyes:'dot',ear:'#e7a576',whisk:'#6a4a3a'}};
+function kbCat(sq){
+ const u=.118,k=(l,w=1,t='a')=>({l,w,t}),gap=w=>({w,gap:true}),F=n=>k('F'+n,1,n>4&&n<9?'m':'a');
+ const al=str=>[...str].map(c=>k(c));
+ const rows=[
+  [k('Esc',1,'b'),gap(.25),F(1),F(2),F(3),F(4),gap(.25),F(5),F(6),F(7),F(8),gap(.25),F(9),F(10),F(11),F(12),gap(.5),k('Delete',1,'m'),k('Home',1,'m')],
+  [k('~\n`'),k('!\n1'),k('@\n2'),k('#\n3'),k('$\n4'),k('%\n5'),k('^\n6'),k('&\n7'),k('*\n8'),k('(\n9'),k(')\n0'),k('_\n-'),k('+\n='),k('Backspace',2,'m'),gap(.25),k('End',1,'m')],
+  [k('Tab',1.5,'m'),...al('QWERTYUIOP'),k('{\n['),k('}\n]'),k('|\n\\',1.5),gap(.25),k('PgUp',1,'m')],
+  [k('Caps Lock',1.75,'m'),...al('ASDFGHJKL'),k(':\n;'),k('"\n\''),k('Enter',2.25,'b'),gap(.25),k('PgDn',1,'m')],
+  [k('Shift',2.25,'m'),...al('ZXCVBNM'),k('<\n,'),k('>\n.'),k('?\n/'),k('Shift',1.75,'m'),gap(.25),k('\u2191',1,'b'),gap(1)],
+  [k('Ctrl',1.25,'m'),k('Win',1.25,'m'),k('Alt',1.25,'m'),k('',6.25,'b'),k('Fn',1,'m'),k('Ctrl',1,'m'),gap(1.25),k('\u2190',1,'b'),k('\u2193',1,'b'),k('\u2192',1,'b')]];
+ // which keys wear a cat face (row, label) and which letters get a little paw print
+ const FACE={'0Esc':'grey','1Backspace':'calico','2Tab':'bicolour','2|\n\\':'siamese','3Caps Lock':'greyblue','3Enter':'ragdoll','4Shift':'brownwink','5Ctrl':'creamy','5Win':'greyblue','5Alt':'calico','5':'orange','5Fn':'siamese','4Shift2':'ragdoll'};
+ const PAWS=new Set(['W','A','S','D','E','J','O']);
+ const PINK=['#f9cfdc','#f6c1d1','#f2afc4','#ec9ab5','#e386a6'];
+ // round cat-ear keycaps: a soft rounded cap with two little ear bumps at the back corners
+ const cache={},cap=wu=>cache[wu]||(cache[wu]=(()=>{const w=wu*u-.022,d=u-.022,r=.02,sh=new T.Shape(),x=-w/2,y=-d/2;
+  sh.moveTo(x+r,y);sh.lineTo(x+w-r,y);sh.quadraticCurveTo(x+w,y,x+w,y+r);sh.lineTo(x+w,y+d-r);sh.quadraticCurveTo(x+w,y+d,x+w-r,y+d);sh.lineTo(x+r,y+d);sh.quadraticCurveTo(x,y+d,x,y+d-r);sh.lineTo(x,y+r);sh.quadraticCurveTo(x,y,x+r,y);
+  const g=new T.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelThickness:.018,bevelSize:.012,bevelSegments:4,curveSegments:5});g.rotateX(-Math.PI/2);g.translate(0,.012,0);
+  const top=.012+.05+.018,ears=[];
+  for(const sx of[-1,1]){const e=new T.ConeGeometry(.019,.026,14,1);e.scale(1,1,.7);e.translate(sx*(w/2-.02),top+.009,-d/2+.016);ears.push(e)}
+  const parts=[g,...ears],P=[],N=[],U=[],E=[];
+  for(const p0 of parts){const p=p0.index?p0.toNonIndexed():p0,isEar=p0!==g,pa=p.attributes.position,na=p.attributes.normal,ua=p.attributes.uv;
+   for(let i=0;i<pa.count;i++){P.push(pa.getX(i),pa.getY(i),pa.getZ(i));N.push(na.getX(i),na.getY(i),na.getZ(i));
+    if(isEar)U.push(pa.getX(i),-pa.getZ(i));else U.push(ua.getX(i),ua.getY(i));E.push(isEar?1:0)}}
+  const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(P,3));m.setAttribute('normal',new T.Float32BufferAttribute(N,3));m.setAttribute('uv',new T.Float32BufferAttribute(U,2));m.setAttribute('ear',new T.Float32BufferAttribute(E,1));
+  m.userData.W=w+2*.012;m.userData.D=d+2*.012;return m})());
+ const keys=[];let shifts=0;rows.forEach((row,ri)=>{let x=-8.125*u;const z=(-2.625+ri+(ri?.25:0))*u;
+  for(const e of row){const cx=x+e.w*u/2;x+=e.w*u;if(e.gap)continue;let id=ri+e.l;if(e.l==='Shift'){shifts++;if(shifts===2)id='4Shift2'}
+   const face=FACE[id]||null,hsh=(ri*31+Math.round(cx*100))%5;
+   keys.push({...e,cx,z,ri,face,paw:PAWS.has(e.l),bg:face?CAT_FACES[face].base:(ri<2?PINK[2+hsh%3]:PINK[hsh%3]),fg:'#a2456a'})}});
+ let mat=null,cells=null;
+ if(typeof document!=='undefined'&&document.createElement){try{
+  const H=150,AW=2048,AH=2048,cv2=document.createElement('canvas');cv2.width=AW;cv2.height=AH;const g=cv2.getContext('2d');
+  let px=0,py=0;cells=keys.map(e=>{const geo=cap(e.w),cw=Math.round(H*geo.userData.W/geo.userData.D);if(px+cw>AW){px=0;py+=H}const c={x:px,y:py,w:cw,h:H};px+=cw;return c});
+  keys.forEach((e,i)=>{const c=cells[i];g.save();g.beginPath();g.rect(c.x,c.y,c.w,c.h);g.clip();
+   if(e.face){drawCatFace(g,c.x,c.y,c.w,c.h,CAT_FACES[e.face])}
+   else{g.fillStyle=e.bg;g.fillRect(c.x,c.y,c.w,c.h);g.fillStyle=e.fg;g.textBaseline='middle';g.textAlign='center';
+    const ff=s=>`800 ${Math.round(s*H)}px "M PLUS Rounded 1c","Arial Rounded MT Bold",Helvetica,Arial,sans-serif`,mx=c.x+c.w/2,my=c.y+H*.56;
+    if(/^[\u2190-\u2193]$/.test(e.l)){g.font=ff(.36);g.fillText(e.l,mx,my)}
+    else if(e.l.includes('\n')){const[t,b]=e.l.split('\n');g.font=ff(.24);g.fillText(t+' '+b,mx,my)}
+    else if(e.l.length===1){g.font=ff(.36);g.fillText(e.l,mx,my)}
+    else if(e.l){g.font=ff(e.l.length>6?.16:.2);g.fillText(e.l,mx,my)}
+    if(e.paw){g.fillStyle='#8a4a3c';pawPrint(g,c.x+c.w*.8,c.y+H*.5,H*.085)}}
+   g.restore()});
+  const tex=new T.CanvasTexture(cv2);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;tex.generateMipmaps=true;
+  mat=new T.MeshPhysicalMaterial({map:tex,roughness:.55,clearcoat:.1,clearcoatRoughness:.6,envMapIntensity:.5});
+  cells.forEach(c=>{c.u0=c.x/AW;c.cu=c.w/AW;c.v1=1-c.y/AH;c.cv=c.h/AH});
+ }catch(err){mat=null}}
+ keys.forEach((e,i)=>{let geo=cap(e.w);
+  if(mat){geo=geo.clone();const c=cells[i],uv=geo.attributes.uv,nm=geo.attributes.normal,ear=geo.attributes.ear,W=geo.userData.W,D=geo.userData.D,cl=v=>Math.min(.985,Math.max(.015,v));
+   for(let j=0;j<uv.count;j++){if(nm.getY(j)>.98||ear.getX(j)>.5)uv.setXY(j,c.u0+cl(uv.getX(j)/W+.5)*c.cu,c.v1-c.cv+cl(uv.getY(j)/D+.5)*c.cv);else uv.setXY(j,c.u0+c.cu*.5,c.v1-c.cv*.93)}
+   uv.needsUpdate=true}
+  deco(sq,geo,e.bg,[e.cx,.12,e.z],{orient:true,exact:true,off:-.006,r:.5,cc:.1,mat})});
 }
 /* the tulip field butter: a patch of grass on top of the butter with a field of tulips in mixed colours.
    Each plant is one mesh (stem, two leaves and a cupped six-petal head) that follows the butter's skin
