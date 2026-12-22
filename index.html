@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Squish Lab</title>
-<meta name="claude:search" content="A 3D squishy toy ASMR game you play in the browser on a phone or computer. Pick a food or animal squishy such as butter, cheese, a donut, a cat paw, a crunchy durian, a clear star jelly ball, a puffy star, a gel tube or a cream mochi block, then squeeze, poke, stretch, coat it in wax and crack it, or hold until it pops. Every squishy has its own soft-body feel and its own close-up sound: wet slime squelches, sticky peels, foam crackle and snow crunch. Similar to fidget toy, stress ball and slow-rise squishy simulators.">
+<meta name="claude:search" content="A 3D squishy toy ASMR game you play in the browser on a phone or computer. Pick a food or animal squishy such as butter, cheese, a donut, a cat paw, a black Scottish Fold cat, a crunchy durian, a clear star jelly ball, a puffy star, a gel tube or a cream mochi block, then squeeze, poke, stretch, coat it in wax and crack it, or hold until it pops. Every squishy has its own soft-body feel and its own close-up sound: wet slime squelches, sticky peels, foam crackle and snow crunch. Similar to fidget toy, stress ball and slow-rise squishy simulators.">
 <meta name="theme-color" content="#ffe7a3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-three squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-four squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -545,7 +545,12 @@ const SQ=[
 {name:'Skull pal',cat:'Characters',sq:'#dccbf2',sw:['#a868c0','#ded4c4'],yaw:.4,pitch:.1,
  note:'A tired pal in a chunky knit with a skull belt. Tacky and slow.',
  k:40,c:7,depth:.17,reach:.62,pull:.42,rough:.6,cc:.1,pop:1.5,infl:.5,snd:'paw',glb:'models/purple_skull_belt.glb',
- shape:()=>star(sellip(.42,.86,.4,2.6)),color:p=>p.y>.3?'#a868c0':p.y>-.25?'#ded4c4':'#96683e'}
+ shape:()=>star(sellip(.42,.86,.4,2.6)),color:p=>p.y>.3?'#a868c0':p.y>-.25?'#ded4c4':'#96683e'},
+{name:'Black cat',cat:'Animals',sq:'#d9e6ee',sw:['#17161a','#7fc4dc'],yaw:.34,pitch:.02,
+ note:'A black Scottish Fold with folded ears, big amber eyes, soft fur and a blue bell collar. Purrs loudly while you play.',
+ k:52,c:5,depth:.36,reach:.68,pull:.5,rough:.9,cc:0,pop:1.5,infl:.5,snd:'cat',grain:0,
+ scan:{bin:'models/black-cat.json',tex:'models/black-cat.jpg',nm:'models/black-cat-nm.jpg',rm:'models/black-cat-rm.jpg',coat:{n:14,len:.034,den:300,comb:'0.0,-0.5,0.0'}},
+ shape:()=>star(sellip(.45,.86,.45,2.4)),color:p=>'#201e22'}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -1311,37 +1316,44 @@ function catDecor(sq){
  const ring=new T.TorusGeometry(.018,.005,6,16);ring.rotateY(Math.PI/2);const rg=c0.clone().addScaledVector(f,rN+.05).addScaledVector(a,-.03);ring.translate(rg.x,rg.y,rg.z);deco(sq,ring,'#c9ccd2',null,{vi:fv,abs:true,r:.2,cc:1});
 }
 // a coat of fur: thin shells pushed out along the normals, each keeping fewer strands than the one below
-function furShells(geo,F,parent,w,ftex){
+function furShells(geo,F,parent,w,ftex,map){
  if(!geo.attributes.aRest)geo.setAttribute('aRest',new T.BufferAttribute(Float32Array.from(geo.attributes.position.array),3));
  if(!geo.attributes.aFur)geo.setAttribute('aFur',new T.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(w??1),1));
  const n=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?Math.round(F.n*.65):F.n,out=[];
- for(let k=1;k<=n;k++){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});m.userData.h=k/n;
+ for(let k=1;k<=n;k++){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});m.userData.h=k/n;if(map)m.map=map;
   const fc=!!(ftex&&geo.attributes.aFUV);
   m.onBeforeCompile=sh=>{sh.uniforms.uH={value:m.userData.h};
    if(fc){sh.uniforms.uFace={value:ftex};sh.vertexShader='attribute vec2 aFUV;\nattribute float aFW;\nvarying vec2 vFUV;\nvarying float vFW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFUV=aFUV;vFW=aFW;');
     sh.fragmentShader='uniform sampler2D uFace;\nvarying vec2 vFUV;\nvarying float vFW;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,sRGBToLinear(texture2D(uFace,vFUV)).rgb,vFW);')}
    sh.vertexShader='attribute vec3 aRest;\nattribute float aFur;\nuniform float uH;\nvarying vec3 vRest;\nvarying float vFur;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=aRest;vFur=aFur;float fl=FURLEN*aFur*uH;transformed+=normal*fl+vec3(FURCOMB)*fl*uH;');
    sh.fragmentShader='uniform float uH;\nvarying vec3 vRest;\nvarying float vFur;\nfloat fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{if(vFur<.05)discard;vec3 q=vRest*FURDEN;float r=fh(floor(q));if(r<uH*uH*.8+uH*.15)discard;diffuseColor.rgb*=mix(.5,1.15,uH)*(.86+.28*fh(floor(q)+3.1));}');
-   sh.vertexShader=sh.vertexShader.replace('FURLEN',F.len.toFixed(4)).replace('FURCOMB',F.comb);sh.fragmentShader=sh.fragmentShader.replace('FURDEN',F.den.toFixed(1))};
-  m.customProgramCacheKey=()=>'fur'+F.len+F.den+F.comb+fc;
+   sh.vertexShader=sh.vertexShader.replace('FURLEN',F.len.toFixed(4)).replace('FURCOMB',F.comb);sh.fragmentShader=sh.fragmentShader.replace('FURDEN',F.den.toFixed(1));
+   if(map)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=.3;')};
+  m.customProgramCacheKey=()=>'fur'+F.len+F.den+F.comb+fc+!!map;
   const s=new T.Mesh(geo,m);parent.add(s);out.push(s)}
  return out}
 
 /* Ducky's 3D scan of the cat: the trimmed scan mesh (models/calico-cat.json holds it as base64: int16 positions, uint16 uvs and
-   triangle indices) and its photo texture. Until it loads, or if it can't, the drawn cat stands in. */
+   triangle indices) and its photo texture. Until it loads, or if it can't, the drawn cat stands in.
+   The black cat comes the same way from Ducky's own model (black_scottish_fold_v7.glb), made lighter and baked into one picture. */
 function weldNormals(g){const w=g.userData.weld,n=g.attributes.normal.array,acc=new Float32Array(n.length);
  for(let i=0;i<w.length;i++){const a=w[i]*3,b=i*3;acc[a]+=n[b];acc[a+1]+=n[b+1];acc[a+2]+=n[b+2]}
  for(let i=0;i<w.length;i++){const a=w[i]*3,b=i*3,l=Math.hypot(acc[a],acc[a+1],acc[a+2])||1;n[b]=acc[a]/l;n[b+1]=acc[a+1]/l;n[b+2]=acc[a+2]/l}}
 function loadScan(def){
- const S=def.scan;if(!window.fetch)return;
- def.pending=Promise.all([fetch(S.bin).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const t=atob(j.data),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return b.buffer}),new Promise((ok,no)=>{const t=new T.TextureLoader().load(S.tex,ok,undefined,no)})])
- .then(([buf,tex])=>{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x43535153)throw 0;const nv=dv.getUint32(4,true),nt=dv.getUint32(8,true),sc=dv.getFloat32(12,true);
+ const S=def.scan,keep={depth:def.depth,yaw:def.yaw,pitch:def.pitch,note:def.note};let coat=null;if(!window.fetch)return;
+ def.pending=Promise.all([fetch(S.bin).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const t=atob(j.data),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);if(j.coat)coat=Int8Array.from(atob(j.coat),c=>c.charCodeAt(0));return b.buffer}),...[S.tex,S.nm,S.rm].map(u=>u?new Promise((ok,no)=>{new T.TextureLoader().load(u,ok,undefined,no)}):null)])
+ .then(([buf,tex,nm,rm])=>{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x43535153)throw 0;const nv=dv.getUint32(4,true),nt=dv.getUint32(8,true),sc=dv.getFloat32(12,true);
   const q=new Int16Array(buf,16,nv*3),u=new Uint16Array(buf,16+nv*6,nv*2),ix=new Uint16Array(buf,16+nv*10,nt*3);
   const pos=new Float32Array(nv*3),uv=new Float32Array(nv*2);for(let i=0;i<nv*3;i++)pos[i]=q[i]/32767*sc;for(let i=0;i<nv*2;i++)uv[i]=u[i]/65535;
   const weld=new Int32Array(nv),seen=new Map();for(let i=0;i<nv;i++){const k=q[i*3]+','+q[i*3+1]+','+q[i*3+2];if(!seen.has(k))seen.set(k,i);weld[i]=seen.get(k)}
   tex.flipY=false;tex.encoding=T.sRGBEncoding;tex.anisotropy=8;tex.needsUpdate=true;
   Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;return g},
    post:null,color:()=>'#ffffff',decor:null,fur:null,face:null,map:tex,side2:true,grain:0,rough:.88,cc:0,depth:.2,yaw:S.yaw,pitch:S.pitch,yawLim:S.yawLim,note:S.note,scanned:true});
+  // a model with a coat (the black cat): which way each point swells, so collar, bell, eyes and whiskers ride along
+  // with the body, and how long the fur is there. Relief and gloss come from two small extra pictures.
+  if(coat){const sw=new Float32Array(nv*3),fw=new Float32Array(nv);for(let i=0;i<nv;i++){for(let k=0;k<3;k++)sw[i*3+k]=coat[i*4+k]/127;fw[i]=coat[i*4+3]/127}
+   for(const t of[nm,rm])if(t){t.flipY=false;t.anisotropy=4;t.needsUpdate=true}
+   Object.assign(def,{swell:sw,coatW:fw,coatN:nm,coatR:rm,fur:S.coat,side2:false,...keep})}
   def.ready=true}).catch(()=>{def.ready=true});
 }
 /* Characters made in a 3D program: a .glb with one mesh and one material (colour, normal and roughness/metal pictures inside).
@@ -1391,7 +1403,7 @@ class Squishy{
   g.computeVertexNormals();if(g.userData.weld)weldNormals(g);g.computeBoundingSphere();
   const N=this.N=g.attributes.position.count;
   this.rest=Float32Array.from(g.attributes.position.array);
-  this.rn=Float32Array.from(g.attributes.normal.array);
+  this.rn=Float32Array.from(def.swell||g.attributes.normal.array);
   if(def.smoothSwell)this.rn=bodyNormals(this.rest,this.rn);
   this.d=new Float32Array(N*3);this.v=new Float32Array(N*3);
   this.wax=new Float32Array(N);this.wc=new Float32Array(N*3);this.dipped=new Uint8Array(N);
@@ -1410,7 +1422,7 @@ class Squishy{
   this.cu={uSB:{value:[]},uSS:{value:[]},uPS:{value:new Array(56).fill(-9)},uStage:{value:new Array(8).fill(0)},uAny:{value:0}};
   g.setAttribute('aRest',new T.BufferAttribute(Float32Array.from(this.rest),3));
   mat.extensions={derivatives:true};
-  if(def.face&&this.faceTex)this.cu.uFace={value:this.faceTex};const face=!!this.cu.uFace;mat.customProgramCacheKey=()=>face?'sq-face':'sq';
+  if(def.face&&this.faceTex)this.cu.uFace={value:this.faceTex};const face=!!this.cu.uFace;const coat=!!def.swell;mat.customProgramCacheKey=()=>coat?'sq-coat':face?'sq-face':'sq';
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,this.cu);
    sh.vertexShader='attribute vec3 aRest;\nvarying vec3 vRest;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=aRest;');
    sh.fragmentShader=CRACK_GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat crk=crackLine();diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),diffuseColorHalo*.45);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5,crk*.9);');
@@ -1418,14 +1430,18 @@ class Squishy{
    if(face){sh.vertexShader='attribute vec2 aFUV;\nattribute float aFW;\nvarying vec2 vFUV;\nvarying float vFW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFUV=aFUV;vFW=aFW;');
     sh.fragmentShader='uniform sampler2D uFace;\nvarying vec2 vFUV;\nvarying float vFW;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,sRGBToLinear(texture2D(uFace,vFUV)).rgb,vFW*(1.0-clamp(vWax,0.0,1.0)));')}
    sh.fragmentShader='varying float vWax;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0)),.55,crk);');
+   // dark coat: wax covers the picture instead of tinting it, and the red channel of the gloss picture dims the sheen on fur
+   if(coat)sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),clamp(vWax*1.4,0.,.94));\n#include <color_fragment>')
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-clamp(vWax,0.,1.);')
+    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=mix(texture2D(roughnessMap,vUv).r,1.,clamp(vWax,0.,1.));');
   };
-  if(def.map){mat.map=def.map}if(def.nmap){mat.normalMap=def.nmap;mat.normalScale.set(1,-1)}if(def.orm){mat.roughnessMap=mat.metalnessMap=def.orm;mat.roughness=mat.metalness=1;mat.envMapIntensity=.55;mat.color.setScalar(.72)}if(def.side2)mat.side=T.DoubleSide;
+  if(def.map){mat.map=def.map}if(def.coatN)mat.normalMap=def.coatN,mat.normalScale.set(1,-1);if(def.coatR){mat.roughnessMap=mat.metalnessMap=def.coatR;mat.roughness=mat.metalness=1}if(def.nmap){mat.normalMap=def.nmap;mat.normalScale.set(1,-1)}if(def.orm){mat.roughnessMap=mat.metalnessMap=def.orm;mat.roughness=mat.metalness=1;mat.envMapIntensity=.55;mat.color.setScalar(.72)}if(def.side2)mat.side=T.DoubleSide;
   if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
   this.mesh=new T.Mesh(g,mat);
   this.group=new T.Group();this.group.add(this.mesh);this.decor=[];
   if(def.decor)def.decor(this);
-  if(def.fur){const fw=new Float32Array(N),pp=new T.Vector3(),nn=new T.Vector3();for(let i=0;i<N;i++){pp.fromArray(this.rest,i*3);nn.fromArray(this.rn,i*3);fw[i]=def.fur.w(pp,nn)}
-   g.setAttribute('aFur',new T.BufferAttribute(fw,1));this.shells=furShells(g,def.fur,this.group,1,this.faceTex);
+  if(def.fur){const fw=new Float32Array(N),pp=new T.Vector3(),nn=new T.Vector3();for(let i=0;i<N;i++){pp.fromArray(this.rest,i*3);nn.fromArray(this.rn,i*3);fw[i]=def.coatW?def.coatW[i]:def.fur.w(pp,nn)}
+   g.setAttribute('aFur',new T.BufferAttribute(fw,1));this.shells=furShells(g,def.fur,this.group,1,this.faceTex,def.coatW&&def.map);
    for(const m of this.furTargets||[])this.shells.push(...furShells(m.geometry,{...def.fur,len:def.fur.len*.85},m));
    for(const m of this.earFur||[])this.shells.push(...furShells(m.geometry,{...def.fur,n:Math.round(def.fur.n*.6),len:def.fur.len*.45},m))}
   this.sq=0;this.sqv=0;this.axis=new T.Vector3(0,1,0);this.inflate=0;this.kBoost=0;
@@ -1637,7 +1653,7 @@ function save(){try{window.claude?.hot?.snapshot?.(()=>({i:st.i,mode:st.mode,wax
 function releaseAll(){for(const[id,p]of ptrs){if(p.sq)p.on=false}ptrs.clear();popOn=false;ring.style.opacity=0}
 function select(i){
  releaseAll();if(dip)return;
- if(SQ[i].pending&&!SQ[i].ready){$('#note').textContent=SQ[i].glb?'Loading '+SQ[i].name+'…':'Loading her 3D scan…';const k=i;SQ[i].pending.finally(()=>{if(SQ[k].ready)select(k)});return}
+ if(SQ[i].pending&&!SQ[i].ready){$('#note').textContent=SQ[i].glb||SQ[i].scan.coat?'Loading '+SQ[i].name+'…':'Loading her 3D scan…';const k=i;SQ[i].pending.finally(()=>{if(SQ[k].ready)select(k)});return}
  st.i=i;if(cur)holder.remove(cur.group);
  cur=getSq(i);if(popGone>0||!cur.group.visible){cur.reset();cur.group.visible=true}popGone=0;popP=0;cur.inflate=0;
  holder.add(cur.group);yaw=SQ[i].yaw;pitch=SQ[i].pitch;yawV=0;appear=0;
@@ -1696,7 +1712,7 @@ function spawnFrom(sq,i,col,s,flat,boost=1){
 function doPop(){
  const sq=cur,waxed=sq.waxAvg>.05,col=sq.g.attributes.color.array;
  A.pop(waxed);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
- for(let k=0;k<110;k++){const i=Math.floor(Math.random()*sq.N);spawnFrom(sq,i,sq.def.nmap&&!waxed?C(sq.def.sw[k%2]):tmpC.setRGB(col[i*3],col[i*3+1],col[i*3+2]).clone(),rnd(.05,.13)*(SQ[st.i].snd==='snow'?.6:1),false,2.2)}
+ for(let k=0;k<110;k++){const i=Math.floor(Math.random()*sq.N);spawnFrom(sq,i,(sq.def.nmap||sq.def.swell)&&!waxed?C(sq.def.sw[k%2]):tmpC.setRGB(col[i*3],col[i*3+1],col[i*3+2]).clone(),rnd(.05,.13)*(SQ[st.i].snd==='snow'?.6:1),false,2.2)}
  if(waxed)sq.shedAll(2);
  sq.group.visible=false;popGone=1.5;popP=0;popOn=false;ring.style.opacity=0;
  for(const[id,p]of ptrs)if(p.sq){p.on=false;ptrs.delete(id)}
@@ -1774,6 +1790,8 @@ function frame(now){
    if(p.mode==='squeeze'){let e=(p.burst||0)+dt*(12+Math.min(1.5,Math.max(0,(p.depth-(p.pd||0))/dt))*20);p.burst=0;p.pd=p.depth;const pl=cur.decor.filter(d=>d.head);
     while(pl.length&&Math.random()<e){const d=pl[Math.floor(Math.random()*pl.length)];d.m.updateMatrixWorld();emitPetal(d.m.localToWorld(new T.Vector3(...d.head)),d.pcol);e-=1}}}
   cur.wind=(cur.wind||0)+(tw-(cur.wind||0))*Math.min(1,dt*(tw>(cur.wind||0)?6:.9));cur.time=(cur.time||0)+dt;cur.updateDecor()}
+ // a toy with feet can sink a little below the floor while squeezed; keep the shadow under its lowest point
+ if(cur.def.swell){let m=0;const a=cur.g.attributes.position.array;for(let i=1;i<a.length;i+=3)if(a[i]<m)m=a[i];shadow.position.y=Math.min(-.86,m-.02)}else shadow.position.y=-.86;
  shadow.scale.setScalar(cur.group.visible?(1+cur.sq*.6)*cur.group.scale.x:.01);
  // sound drive: how fast the dents are deepening, how fast the finger slides, how fast it springs back
  let pr=0,sl=0,dp=0,tS=0;
