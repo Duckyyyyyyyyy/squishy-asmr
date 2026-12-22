@@ -32,6 +32,14 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Tulip field | Butter foam with a patch of grass and 78 tulips in seven colours on top, in rows like a bulb farm. Squeezing makes the flowers sway and blows petals away | Butter's recorded squish, plus a grass and leaf rustle made in the browser when you poke or squeeze the flowers |
 | Calico cat | A 3D scan of the real cat (the third phone scan, curled up asleep on her cushion bed), kept as one piece with her round cushion bed so nothing between them is lost (her muzzle, chin and paw rest on the cushion): floor, box and a dark cloth removed, edges smoothed, and the bed's unseen base closed with plain cushion-coloured sides. She and the bed squish together as one toy. Lives in `models/calico-cat.json` and `models/calico-cat.jpg` (about 1.1 MB together). If they can't load, a drawn calico stands in | Soft squish, plus a loud real purr from a TikTok clip Ducky chose (`sounds/purr-pack.wav`: seven whole breaths, low rumble and hiss filtered, cut at the quiet turn of each breath and chained at random) that plays while you touch her and fades after |
 | Paw keyboard | A soft pink 75% keyboard after Ducky's reference pictures: clear resin cat-paw keycaps (a glassy block with a pink-lilac pad and four pink toe beans inside, the white switch showing through) on every key, and cat-face keycaps with cat-ear tops on the big keys (calico, grey tabby, siamese, ragdoll, bicolour and an orange tabby spacebar) in the cats' own colours. All drawn in code | Real keyboard presses from the typing clip, like the Squish keyboard |
+| Owl scout | Springy foam character in a pocket vest and skirt (`models/owl_adventurer.glb`) | Soft squishy squeeze with sticky crackle |
+| Bean diva | Wobbly glitter jelly in cat-eye glasses and a fluffy vest (`models/pink_vest.glb`) | Tacky squish and small crackles |
+| Skull pal | Tacky purple character in a chunky knit (`models/purple_skull_belt.glb`) | Soft sticky squish |
+
+### Adding your own GLB character
+
+1. Put the file in `models/`. It needs one mesh and one material with its pictures inside, standing upright and facing forward, uncompressed (no Draco or Meshopt), and best kept under about 30,000 points. Bones and animations are ignored.
+2. Copy one of the character entries at the end of the `SQ` list in `index.html` and change `name`, `note`, the colours and the `glb` path. `k` is springiness, `c` is how fast it settles, `depth` is how deep a finger sinks, `reach` is how wide the dent is, `pull` is how far it stretches and `snd` picks the sound.
 
 ## Tools
 
@@ -47,7 +55,7 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 
 - **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
 - **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
-- **Tablet, upright:** all 22 squishies show under the play area.
+- **Tablet, upright:** all 25 squishies show under the play area.
 - The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
 - Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
 

@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-two squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-five squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -553,7 +553,19 @@ const SQ=[
  k:40,c:10,depth:.2,rough:.5,cc:.3,pop:1.2,infl:.4,snd:'keys',
  shape:()=>star(planes([[1,0,0,1.01],[-1,0,0,1.01],[0,1,0,.12],[0,-1,0,.12],[0,0,1,.44],[0,0,-1,.44]],9),34),
  color:(p,n)=>n.y>.6?'#f4bcd0':'#efb0c6',
- decor:sq=>kbCat(sq)}
+ decor:sq=>kbCat(sq)},
+{name:'Owl scout',cat:'Characters',sq:'#f3dc8c',sw:['#e8b82c','#55583f'],yaw:.4,pitch:.1,
+ note:'A sleepy owl in a pocket vest. Springy foam with a soft squeeze.',
+ k:55,c:5,depth:.17,reach:.62,pull:.42,rough:.6,cc:.1,pop:1.4,infl:.5,snd:'capy',glb:'models/owl_adventurer.glb',
+ shape:()=>star(sellip(.42,.86,.4,2.6)),color:p=>p.y>.3?'#c4a890':p.y>-.3?'#54543f':'#e8b82c'},
+{name:'Bean diva',cat:'Characters',sq:'#ffc4d8',sw:['#cc2a5c','#ba74d6'],yaw:.4,pitch:.1,
+ note:'A glittery jelly bean in cat-eye glasses and a fluffy vest. Wobbly and sticky.',
+ k:70,c:4,depth:.18,reach:.62,pull:.42,rough:.35,cc:.4,pop:1.4,infl:.6,snd:'cookie',glb:'models/pink_vest.glb',
+ shape:()=>star(sellip(.4,.86,.4,2.6)),color:p=>p.y>.2||p.y<-.25?'#cc2a5c':'#ba74d6'},
+{name:'Skull pal',cat:'Characters',sq:'#dccbf2',sw:['#a868c0','#ded4c4'],yaw:.4,pitch:.1,
+ note:'A tired pal in a chunky knit with a skull belt. Tacky and slow.',
+ k:40,c:7,depth:.17,reach:.62,pull:.42,rough:.6,cc:.1,pop:1.5,infl:.5,snd:'paw',glb:'models/purple_skull_belt.glb',
+ shape:()=>star(sellip(.42,.86,.4,2.6)),color:p=>p.y>.3?'#a868c0':p.y>-.25?'#ded4c4':'#96683e'}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -1353,6 +1365,45 @@ function loadScan(def){
    post:null,color:()=>'#ffffff',decor:null,fur:null,face:null,map:tex,side2:true,grain:0,rough:.88,cc:0,depth:.2,yaw:S.yaw,pitch:S.pitch,yawLim:S.yawLim,note:S.note,scanned:true});
   def.ready=true}).catch(()=>{def.ready=true});
 }
+/* Characters made in a 3D program: a .glb with one mesh and one material (colour, normal and roughness/metal pictures inside).
+   The file is read here, so no extra library is needed. It is scaled to toy size and stands on its feet.
+   Bones and animations are ignored. Keep a model under about 30,000 points: every point is moved on every frame.
+   Until it loads, or if it can't, the plain shape from the list stands in. */
+function glbParts(buf){
+ const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('not a glb');
+ const jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bin=28+jl;
+ const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],K={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType],n={SCALAR:1,VEC2:2,VEC3:3}[a.type];
+  if(!K||!n||(v.byteStride&&v.byteStride!==K.BYTES_PER_ELEMENT*n))throw new Error('glb layout not supported');
+  const o=bin+(v.byteOffset||0)+(a.byteOffset||0);return new K(buf.slice(o,o+a.count*n*K.BYTES_PER_ELEMENT))};
+ const pr=j.meshes[0].primitives[0],m=j.materials[pr.material],pbr=m.pbrMetallicRoughness||{};
+ const img=(t,srgb)=>{if(!t)return Promise.resolve(null);const im=j.images[j.textures[t.index].source],v=j.bufferViews[im.bufferView];
+  const url=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(v.byteOffset||0),v.byteLength)],{type:im.mimeType}));
+  return new Promise((ok,no)=>new T.TextureLoader().load(url,x=>{URL.revokeObjectURL(url);x.flipY=false;if(srgb)x.encoding=T.sRGBEncoding;x.anisotropy=4;ok(x)},undefined,no))};
+ return Promise.all([img(pbr.baseColorTexture,true),img(m.normalTexture),img(pbr.metallicRoughnessTexture)])
+  .then(([map,nmap,orm])=>({pos:acc(pr.attributes.POSITION),uv:acc(pr.attributes.TEXCOORD_0),ix:acc(pr.indices),map,nmap,orm}));
+}
+// Which way each point swells. Averaging over the neighbourhood makes glasses, lashes and pockets ride
+// along with the body under them instead of puffing up on their own.
+function bodyNormals(rest,rn,h=.11){
+ const cells=new Map(),N=rest.length/3,key=(a,b,c)=>(a+64)*16384+(b+64)*128+c+64,q=i=>Math.floor(rest[i]/h);
+ for(let i=0;i<N*3;i+=3){const k=key(q(i),q(i+1),q(i+2));let c=cells.get(k);if(!c)cells.set(k,c=[0,0,0,0]);c[0]+=rn[i];c[1]+=rn[i+1];c[2]+=rn[i+2];c[3]++}
+ const out=new Float32Array(N*3);
+ for(let i=0;i<N*3;i+=3){let x=0,y=0,z=0,n=0;const a=q(i),b=q(i+1),c=q(i+2);
+  for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(let w=-1;w<2;w++){const e=cells.get(key(a+u,b+v,c+w));if(!e)continue;const g=Math.exp(-((rest[i]/h-a-u-.5)**2+(rest[i+1]/h-b-v-.5)**2+(rest[i+2]/h-c-w-.5)**2));x+=e[0]*g;y+=e[1]*g;z+=e[2]*g;n+=e[3]*g}
+  const l=Math.max(Math.hypot(x,y,z),n*.3)||1;out[i]=x/l;out[i+1]=y/l;out[i+2]=z/l}
+ return out;
+}
+function loadGlb(def){
+ if(!window.fetch)return;
+ def.pending=fetch(def.glb).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(glbParts).then(({pos,uv,ix,map,nmap,orm})=>{
+  const nv=pos.length/3,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  for(let i=0;i<pos.length;i++){const k=i%3;lo[k]=Math.min(lo[k],pos[i]);hi[k]=Math.max(hi[k],pos[i])}
+  const sc=1.66/(hi[1]-lo[1]),mid=[(lo[0]+hi[0])/2,lo[1]+.86/sc,(lo[2]+hi[2])/2];for(let i=0;i<pos.length;i++)pos[i]=(pos[i]-mid[i%3])*sc;
+  const weld=new Int32Array(nv),seen=new Map();for(let i=0;i<nv;i++){const k=Math.round(pos[i*3]*2e4)+','+Math.round(pos[i*3+1]*2e4)+','+Math.round(pos[i*3+2]*2e4);if(!seen.has(k))seen.set(k,i);weld[i]=seen.get(k)}
+  Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;return g},
+   color:()=>'#ffffff',map,nmap,orm,grain:0,smoothSwell:true});
+  def.ready=true}).catch(e=>{console.warn('glb',def.glb,e);def.ready=true});
+}
 class Squishy{
  constructor(def){
   this.def=def;const g=this.g=def.shape();
@@ -1362,6 +1413,7 @@ class Squishy{
   const N=this.N=g.attributes.position.count;
   this.rest=Float32Array.from(g.attributes.position.array);
   this.rn=Float32Array.from(g.attributes.normal.array);
+  if(def.smoothSwell)this.rn=bodyNormals(this.rest,this.rn);
   this.d=new Float32Array(N*3);this.v=new Float32Array(N*3);
   this.wax=new Float32Array(N);this.wc=new Float32Array(N*3);this.dipped=new Uint8Array(N);
   this.base=new Float32Array(N*3);
@@ -1388,7 +1440,7 @@ class Squishy{
     sh.fragmentShader='uniform sampler2D uFace;\nvarying vec2 vFUV;\nvarying float vFW;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,sRGBToLinear(texture2D(uFace,vFUV)).rgb,vFW*(1.0-clamp(vWax,0.0,1.0)));')}
    sh.fragmentShader='varying float vWax;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0)),.55,crk);');
   };
-  if(def.map){mat.map=def.map}if(def.side2)mat.side=T.DoubleSide;
+  if(def.map){mat.map=def.map}if(def.nmap){mat.normalMap=def.nmap;mat.normalScale.set(1,-1)}if(def.orm){mat.roughnessMap=mat.metalnessMap=def.orm;mat.roughness=mat.metalness=1;mat.envMapIntensity=.55;mat.color.setScalar(.72)}if(def.side2)mat.side=T.DoubleSide;
   if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
   this.mesh=new T.Mesh(g,mat);
   this.group=new T.Group();this.group.add(this.mesh);this.decor=[];
@@ -1606,7 +1658,7 @@ function save(){try{window.claude?.hot?.snapshot?.(()=>({i:st.i,mode:st.mode,wax
 function releaseAll(){for(const[id,p]of ptrs){if(p.sq)p.on=false}ptrs.clear();popOn=false;ring.style.opacity=0}
 function select(i){
  releaseAll();if(dip)return;
- if(SQ[i].pending&&!SQ[i].ready){$('#note').textContent='Loading her 3D scan…';const k=i;SQ[i].pending.finally(()=>{if(SQ[k].ready)select(k)});return}
+ if(SQ[i].pending&&!SQ[i].ready){$('#note').textContent=SQ[i].glb?'Loading '+SQ[i].name+'…':'Loading her 3D scan…';const k=i;SQ[i].pending.finally(()=>{if(SQ[k].ready)select(k)});return}
  st.i=i;if(cur)holder.remove(cur.group);
  cur=getSq(i);if(popGone>0||!cur.group.visible){cur.reset();cur.group.visible=true}popGone=0;popP=0;cur.inflate=0;
  holder.add(cur.group);yaw=SQ[i].yaw;pitch=SQ[i].pitch;yawV=0;appear=0;
@@ -1635,7 +1687,7 @@ cv.addEventListener('pointerdown',e=>{
   const p={sq:cur,mode:m==='wax'||m==='pop'?m:m,on:true,t:0,depth:0,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,speed:0,
    r:m==='poke'?.2:m==='wax'?.3:m==='pop'?.3:.52,force:e.pointerType==='pen'&&e.pressure>0?.5+e.pressure:1,...a,tx:0,ty:0,tz:0,
    start:h.point.clone(),plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()).negate(),h.point)};
-  p.ir2=1/(p.r*p.r);p.grass=!!SQ[st.i].field&&p.ay>.27&&(m==='squeeze'||m==='poke');ptrs.set(e.pointerId,p);
+  if(m==='squeeze'||m==='pop')p.r*=SQ[st.i].reach||1;p.ir2=1/(p.r*p.r);p.grass=!!SQ[st.i].field&&p.ay>.27&&(m==='squeeze'||m==='poke');ptrs.set(e.pointerId,p);
   if(m==='pop'){popOn=true;placeRing(e,popP);ring.style.opacity=1}
   if(m!=='wax')A.press(p.force,p.grass);
   if(p.grass&&m==='squeeze')p.burst=5;
@@ -1646,7 +1698,7 @@ cv.addEventListener('pointermove',e=>{
  if(p.rot){yawV=(e.clientX-p.x)*.012;yaw+=yawV;if(SQ[st.i].yawLim){const y0=SQ[st.i].yaw,L=SQ[st.i].yawLim;yaw=clamp(yaw,y0-L,y0+L)}pitch=clamp(pitch+(e.clientY-p.y)*.008,-.4,.95);p.x=e.clientX;p.y=e.clientY;return}
  p.speed+=Math.hypot(e.clientX-p.lx,e.clientY-p.ly);p.lx=e.clientX;p.ly=e.clientY;
  if(p.mode==='pop'){placeRing(e,popP);return}
- if(p.mode==='stretch'){setRay(e);const w=new T.Vector3();if(ray.ray.intersectPlane(p.plane,w)){const a=cur.mesh.worldToLocal(w),b=cur.mesh.worldToLocal(p.start.clone()),dl=a.sub(b);if(dl.length()>.85)dl.setLength(.85);p.tx=dl.x;p.ty=dl.y;p.tz=dl.z}return}
+ if(p.mode==='stretch'){setRay(e);const w=new T.Vector3();if(ray.ray.intersectPlane(p.plane,w)){const a=cur.mesh.worldToLocal(w),b=cur.mesh.worldToLocal(p.start.clone()),dl=a.sub(b);const L=SQ[st.i].pull||.85;if(dl.length()>L)dl.setLength(L);p.tx=dl.x;p.ty=dl.y;p.tz=dl.z}return}
  const h=pick(e);if(h){const a=anchor(h),k=p.mode==='wax'?1:.5;p.ax+=(a.ax-p.ax)*k;p.ay+=(a.ay-p.ay)*k;p.az+=(a.az-p.az)*k;p.dir.lerp(a.dir,k).normalize();p.hit=true}else p.hit=p.mode!=='wax';
 });
 function up(e){const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);
@@ -1665,7 +1717,7 @@ function spawnFrom(sq,i,col,s,flat,boost=1){
 function doPop(){
  const sq=cur,waxed=sq.waxAvg>.05,col=sq.g.attributes.color.array;
  A.pop(waxed);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
- for(let k=0;k<110;k++){const i=Math.floor(Math.random()*sq.N);spawnFrom(sq,i,tmpC.setRGB(col[i*3],col[i*3+1],col[i*3+2]).clone(),rnd(.05,.13)*(SQ[st.i].snd==='snow'?.6:1),false,2.2)}
+ for(let k=0;k<110;k++){const i=Math.floor(Math.random()*sq.N);spawnFrom(sq,i,sq.def.nmap&&!waxed?C(sq.def.sw[k%2]):tmpC.setRGB(col[i*3],col[i*3+1],col[i*3+2]).clone(),rnd(.05,.13)*(SQ[st.i].snd==='snow'?.6:1),false,2.2)}
  if(waxed)sq.shedAll(2);
  sq.group.visible=false;popGone=1.5;popP=0;popOn=false;ring.style.opacity=0;
  for(const[id,p]of ptrs)if(p.sq){p.on=false;ptrs.delete(id)}
@@ -1757,7 +1809,7 @@ function frame(now){
 }
 
 buildUI();
-for(const d of SQ)if(d.scan)loadScan(d);
+for(const d of SQ){if(d.scan)loadScan(d);if(d.glb)loadGlb(d)}
 const boot=d=>{if(d&&d.i!=null){st.mode=d.mode||'squeeze';st.wax=d.wax??1}select(d&&d.i!=null?Math.min(d.i,SQ.length-1):0);resize();requestAnimationFrame(frame)};
 const H=window.claude?.hot;H&&H.ready?H.ready(boot):boot(H?.data??{});
 $('#go').onclick=()=>{A.init();started=true;$('#start').hidden=true;document.body.classList.add('on');A.boing()};
