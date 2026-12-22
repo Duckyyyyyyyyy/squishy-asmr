@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Squish Lab</title>
-<meta name="claude:search" content="A 3D squishy toy ASMR game you play in the browser on a phone or computer. Pick a food or animal squishy such as butter, cheese, a donut, a capybara, a rubber duck, a crunchy durian, a clear star jelly ball, a puffy star, a gel tube or a cream mochi block, then squeeze, poke, stretch, coat it in wax and crack it, or hold until it pops. Every squishy has its own soft-body feel and its own close-up sound: wet slime squelches, sticky peels, foam crackle, snow crunch and a rubber squeak. Similar to fidget toy, stress ball and slow-rise squishy simulators.">
+<meta name="claude:search" content="A 3D squishy toy ASMR game you play in the browser on a phone or computer. Pick a food or animal squishy such as butter, cheese, a donut, a cat paw, a crunchy durian, a clear star jelly ball, a puffy star, a gel tube or a cream mochi block, then squeeze, poke, stretch, coat it in wax and crack it, or hold until it pops. Every squishy has its own soft-body feel and its own close-up sound: wet slime squelches, sticky peels, foam crackle and snow crunch. Similar to fidget toy, stress ball and slow-rise squishy simulators.">
 <meta name="theme-color" content="#ffe7a3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-five squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-three squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -433,26 +433,6 @@ const SQ=[
  k:3.5,c:20,depth:.34,rough:.85,cc:.02,pop:1.4,infl:.6,snd:'toast',
  shape:()=>star(planes([[0,-1,0,.68],[-1,0,0,.7],[1,0,0,.7],[-.62,.78,0,.82],[.62,.78,0,.82],[0,1,0,.78],[0,0,1,.24],[0,0,-1,.24]],6)),
  color:(p,n)=>{const z=Math.abs(n.z);if(z<.7)return n.y>.3?'#b8692a':'#c98038';return z<.88?'#ecd09a':'#f8e8c3'},grain:.08},
-{name:'Capybara',cat:'Animals',sq:'#cfe8c4',sw:['#b9875c','#ffa62b'],yaw:-.6,pitch:.12,
- note:'A jelly capybara with a yuzu hat. Wobbly and bouncy, with a soft squishy squeeze.',
- k:70,c:3.5,depth:.3,rough:.36,cc:.6,pop:1.5,infl:1,snd:'capy',
- shape:()=>star(sellip(1,.64,.68,2.6)),
- color:(p)=>{if(p.x>.82)return'#80563a';if(Math.hypot(p.x-.7,p.y-.02,Math.abs(p.z)-.46)<.12)return'#e79a87';return p.y<-.38?'#d9b38c':'#b9875c'},
- decor:sq=>{const sp=new T.SphereGeometry(1,20,14);
-  for(const z of[.27,-.27])deco(sq,sp,'#1d1410',[.8,.24,z],{s:[.045,.045,.045],cc:1,r:.15});
-  deco(sq,sp,'#4b3020',[1.02,.12,0],{s:[.05,.06,.11]});
-  for(const z of[.38,-.38])deco(sq,sp,'#8a5c3c',[.42,.6,z],{s:[.05,.085,.08]});
-  deco(sq,sp,'#ffa62b',[0,.72,0],{s:[.19,.17,.19],off:.14,r:.5,cc:.3});
-  deco(sq,sp,'#5fb54a',[0,.72,0],{s:[.1,.025,.05],off:.31});
-  for(const[x,z]of[[.5,.35],[.5,-.35],[-.5,.35],[-.5,-.35]])deco(sq,sp,'#7d5434',[x,-.62,z],{s:[.11,.07,.1],off:-.01})}},
-{name:'Rubber duck',cat:'Animals',sq:'#bfe3ff',sw:['#ffd23f','#ff8a1f'],yaw:-.65,pitch:.12,
- note:'A springy squishy duck. Soft squeezes with a sticky crackle, no squeaker.',
- k:140,c:8,depth:.26,rough:.32,cc:.5,pop:1,infl:1,snd:'duck',
- shape:()=>star(blobs([[[0,-.12,0],[.82,.52,.6]],[[.42,.42,0],[.37,.37,.37]],[[-.72,.06,0],[.25,.2,.2]]],7)),
- color:(p)=>{if(Math.hypot(p.x-.6,p.y-.37,Math.abs(p.z)-.27)<.09)return'#ff9d8a';if(Math.abs(p.z)>.45&&p.y>-.28&&p.y<.12&&p.x>-.5&&p.x<.3)return'#ffc21a';return'#ffd23f'},
- decor:sq=>{const sp=new T.SphereGeometry(1,20,14);
-  deco(sq,sp,'#ff8a1f',[.82,.38,0],{s:[.17,.06,.12],off:-.02,r:.4});
-  for(const z of[.2,-.2])deco(sq,sp,'#1d1410',[.68,.55,z],{s:[.045,.045,.045],cc:1,r:.15})}},
 {name:'Cat paw',cat:'Animals',sq:'#e7d8ff',sw:['#fff4ea','#ff9fb6'],yaw:0,pitch:.6,
  note:'A super-soft silicone paw with toe beans. Tacky and stretchy, with a soft sticky squish.',
  k:28,c:6,depth:.32,rough:.42,cc:.4,pop:1.3,infl:.9,snd:'paw',
@@ -745,7 +725,6 @@ const PR={
  donut:{real:1,ckRate:.95,phrase:.8,ck:1,crk:['crackle',{lo:1800,hi:6500,suck:.35},16],ckRise:25,squish:['foam',{dur:.14,n:16,lo:900,hi:3000,thump:.5,wet:4,lp:4000}],release:['suck',{lo:550,hi:1000}],rise:['fizz',{lo:1200,hi:3000}],riseK:50,stretch:['peel',{}],strain:'stretch',pop:['burst',{kind:'foam'},3],body:0.2,step:.05,gap:.08,lvl:.9},
  toast:{real:1,ckRate:1.12,phrase:.75,ck:1.1,crk:['crackle',{lo:2500,hi:8000,suck:.08},16],ckRise:35,squish:['foam',{dur:.2,n:40,lo:1800,hi:6000,thump:.25}],rise:['fizz',{lo:2000,hi:5000}],riseK:110,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam'},3],body:0.3,step:.045,gap:.07,lvl:.75},
  capy:{real:1,ckRate:.9,phrase:.9,ck:1,crk:['crackle',{lo:1200,hi:4800,suck:0},16],ckRise:15,squish:['foam',{dur:.18,n:26,lo:700,hi:3000,lp:3500}],rise:['fizz',{lo:1000,hi:3000,dry:1}],riseK:30,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam',dry:1,lo:900,hi:3500},3],body:.35,step:.05,gap:.08,lvl:1,lp:4500},
- duck:{real:1,ckRate:1,phrase:.9,ck:1,crk:['crackle',{lo:1500,hi:5500,suck:0},16],ckRise:15,squish:['foam',{dur:.16,n:24,lo:900,hi:3500,lp:4000}],rise:['fizz',{lo:1200,hi:3500,dry:1}],riseK:30,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam',dry:1,lo:1000,hi:4000},3],body:.35,step:.05,gap:.08,lvl:1,lp:5000},
  paw:{real:1,ckRate:.95,phrase:.95,ck:1.2,crk:['crackle',{lo:1300,hi:5000,suck:0},16],ckRise:20,squish:['foam',{dur:.15,n:22,lo:800,hi:3200,lp:3500}],rise:['fizz',{lo:1100,hi:3200,dry:1}],riseK:30,stretch:'rise',strain:'rise',pop:['burst',{kind:'foam',dry:1,lo:900,hi:3500},3],body:.3,step:.05,gap:.08,lvl:1,lp:4500},
  durian:{ck:1.15,real:1,ckRate:1.12,phrase:.75,crk:['crackle',{lo:2000,hi:7000,suck:.05},16],ckRise:15,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],step:.04,gap:.06,body:.55,lvl:.95},
  taba:{ck:.8,real:1,ckRate:.8,phrase:.55,crk:['crackle',{lo:1000,hi:4000,suck:.5},16],ckRise:4,squish:['squelch',{dur:.12,n:16,lo:260,hi:1200,xi:.15,visc:1.9,body:.55,bf:600}],release:['suck',{lo:400,hi:800}],wobble:['bloop'],stretch:'squish',strain:'squish',pop:['burst',{kind:'wet',lo:220,hi:1100},3],step:.04,gap:.07,body:.6,lvl:1},
@@ -834,7 +813,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(P.ck){const ra=P.ck*(Math.min(1.4,s.press)*60+s.slide*45+(s.pressing?1.5:0)+(s.pressing?0:Math.min(.15,s.rise)*(P.ckRise||0)));
    const dr=Math.min(1,s.press*.9+s.slide*.8+.2),real=P.real&&this.B['real:crackle'],n=real?'real:crackle':this.slot('crk'),cr=real?P.ckRate||1:1;let e=ra*dt*(this.ph?.3:1)*(real?.8:1);
    while(Math.random()<e){const r=Math.random();this.play(n,(.18+.82*r*r)*(.3+.7*dr)*(real?.85:1)*mu,cr*rndc(.88,1.14),Math.random()*dt);e-=1}}
-  // duck: a fresh squeak when you push harder again while holding
+  // a fresh squeak when you push harder again while holding
   if(P.squeak&&s.press>.5&&now-this.lastSq>.3&&s.depth>.06&&s.press>this.pp*1.6){this.lastSq=now;this.squeak(s.depth,.55)}
   this.pp=s.press*.5+(this.pp||0)*.5;
   // springing back: foam crackles faintly as it rises

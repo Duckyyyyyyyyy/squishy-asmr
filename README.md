@@ -14,8 +14,6 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Swiss cheese | A cube of heavy dough cheese with holes, very slow | Soft, muffled squish with a faint sticky crackle |
 | Glazed donut | Mochi foam with glossy glaze | Airy puffs and sticky clicks |
 | Milk toast | The slowest rise | Dry airy hiss and crumb crunch |
-| Capybara | Bouncy jelly that wobbles | Soft squishy squeeze with sticky crackle |
-| Rubber duck | Springy squishy | Soft squishy squeeze with sticky crackle, no squeaker |
 | Cat paw | Tacky silicone with toe beans | Soft sticky squish |
 | Snowball | Flour filled, keeps its dents | Fresh-snow crunch |
 | Crunchy durian | Spiky ball full of crunchy beads | Crunch and crackle |
@@ -55,7 +53,7 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 
 - **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
 - **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
-- **Tablet, upright:** all 25 squishies show under the play area.
+- **Tablet, upright:** all 23 squishies show under the play area.
 - The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
 - Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
 
