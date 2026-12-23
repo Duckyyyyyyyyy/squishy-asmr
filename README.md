@@ -34,11 +34,12 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Bean diva | Wobbly glitter jelly in cat-eye glasses and a fluffy vest (`models/pink_vest.glb`) | Tacky squish and small crackles |
 | Skull pal | Tacky purple character in a chunky knit (`models/purple_skull_belt.glb`) | Soft sticky squish |
 | Black cat | A black Scottish Fold sitting up, made from Ducky's own model: folded ears, big amber eyes, whiskers, and a light-blue collar with a buckle and bell. The model (105,000 triangles, 7.8 MB) was cut to about 21,000 triangles and its materials baked into one colour picture plus two small ones for relief and gloss; the loose fur strands were swapped for the game's own fur layers. Lives in `models/black-cat.json`, `black-cat.jpg`, `black-cat-nm.jpg` and `black-cat-rm.jpg` (about 1.2 MB together). If they can't load, a plain dark shape stands in | Soft squish plus the same real purr as the Calico cat |
+| Christmas butter | An ice-blue butter bar hugged by a sleepy Santa and a reindeer, with an elf, snowballs, candy canes and other Christmas candies on its snowy top. One fused piece, so nothing pulls apart. Its colours are painted on the points, with no pictures (`models/christmas_butter.glb`, 1.4 MB). If it can't load, a plain blue bar with a white top stands in | Butter's recorded squish |
 
 ### Adding your own GLB character
 
-1. Put the file in `models/`. It needs one mesh and one material with its pictures inside, standing upright and facing forward, uncompressed (no Draco or Meshopt), and best kept under about 30,000 points. Bones and animations are ignored.
-2. Copy one of the character entries at the end of the `SQ` list in `index.html` and change `name`, `note`, the colours and the `glb` path. `k` is springiness, `c` is how fast it settles, `depth` is how deep a finger sinks, `reach` is how wide the dent is, `pull` is how far it stretches and `snd` picks the sound.
+1. Put the file in `models/`. It needs one mesh and one material, with its pictures inside or its colours painted on the points (`COLOR_0`), standing upright and facing forward, uncompressed (no Draco or Meshopt), and best kept under about 30,000 points. Bones and animations are ignored.
+2. Copy one of the character entries at the end of the `SQ` list in `index.html` and change `name`, `note`, the colours and the `glb` path. `k` is springiness, `c` is how fast it settles, `depth` is how deep a finger sinks, `reach` is how wide the dent is, `pull` is how far it stretches and `snd` picks the sound. For a toy that is longer than it is tall, add `wide` (its width on screen, about 2.3) so it fits.
 
 ## Tools
 
@@ -54,7 +55,7 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 
 - **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
 - **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
-- **Tablet, upright:** all 24 squishies show under the play area.
+- **Tablet, upright:** all 25 squishies show under the play area.
 - The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
 - Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
 

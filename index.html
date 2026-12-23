@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-four squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-five squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -550,7 +550,11 @@ const SQ=[
  note:'A black Scottish Fold with folded ears, big amber eyes, soft fur and a blue bell collar. Purrs loudly while you play.',
  k:52,c:5,depth:.36,reach:.68,pull:.5,rough:.9,cc:0,pop:1.5,infl:.5,snd:'cat',grain:0,
  scan:{bin:'models/black-cat.json',tex:'models/black-cat.jpg',nm:'models/black-cat-nm.jpg',rm:'models/black-cat-rm.jpg',coat:{n:14,len:.034,den:300,comb:'0.0,-0.5,0.0'}},
- shape:()=>star(sellip(.45,.86,.45,2.4)),color:p=>'#201e22'}
+ shape:()=>star(sellip(.45,.86,.45,2.4)),color:p=>'#201e22'},
+{name:'Christmas butter',cat:'Toppings',sq:'#ffdcd8',sw:['#a9d9f5','#e0313a'],yaw:.3,pitch:.22,
+ note:'Slow-rise butter foam hugged by a sleepy Santa and a reindeer, with an elf, snowballs and Christmas candies on its snowy top.',
+ k:7,c:16,depth:.2,reach:.62,pull:.45,rough:.5,cc:.15,pop:1.3,infl:.5,snd:'butter',glb:'models/christmas_butter.glb',wide:2.3,
+ shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:(p,n)=>n.y>.5?'#fbfdff':'#a9d9f5'}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -1356,22 +1360,26 @@ function loadScan(def){
    Object.assign(def,{swell:sw,coatW:fw,coatN:nm,coatR:rm,fur:S.coat,side2:false,...keep})}
   def.ready=true}).catch(()=>{def.ready=true});
 }
-/* Characters made in a 3D program: a .glb with one mesh and one material (colour, normal and roughness/metal pictures inside).
+/* Characters made in a 3D program: a .glb with one mesh and one material (colour, normal and roughness/metal pictures inside,
+   or a colour painted on every point and no pictures).
    The file is read here, so no extra library is needed. It is scaled to toy size and stands on its feet.
    Bones and animations are ignored. Keep a model under about 30,000 points: every point is moved on every frame.
    Until it loads, or if it can't, the plain shape from the list stands in. */
 function glbParts(buf){
  const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('not a glb');
  const jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bin=28+jl;
- const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],K={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType],n={SCALAR:1,VEC2:2,VEC3:3}[a.type];
+ const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],K={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type];
   if(!K||!n||(v.byteStride&&v.byteStride!==K.BYTES_PER_ELEMENT*n))throw new Error('glb layout not supported');
   const o=bin+(v.byteOffset||0)+(a.byteOffset||0);return new K(buf.slice(o,o+a.count*n*K.BYTES_PER_ELEMENT))};
+ // painted models carry a colour on every point (linear light) instead of a picture; gives r,g,b from 0 to 1
+ const cols=i=>{if(i===undefined)return null;const a=acc(i),n=j.accessors[i].type==='VEC4'?4:3,k=a instanceof Uint16Array?1/65535:1,N=a.length/n,o=new Float32Array(N*3);
+  for(let q=0;q<N;q++)for(let c=0;c<3;c++)o[q*3+c]=a[q*n+c]*k;return o};
  const pr=j.meshes[0].primitives[0],m=j.materials[pr.material],pbr=m.pbrMetallicRoughness||{};
  const img=(t,srgb)=>{if(!t)return Promise.resolve(null);const im=j.images[j.textures[t.index].source],v=j.bufferViews[im.bufferView];
   const url=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(v.byteOffset||0),v.byteLength)],{type:im.mimeType}));
   return new Promise((ok,no)=>new T.TextureLoader().load(url,x=>{URL.revokeObjectURL(url);x.flipY=false;if(srgb)x.encoding=T.sRGBEncoding;x.anisotropy=4;ok(x)},undefined,no))};
  return Promise.all([img(pbr.baseColorTexture,true),img(m.normalTexture),img(pbr.metallicRoughnessTexture)])
-  .then(([map,nmap,orm])=>({pos:acc(pr.attributes.POSITION),uv:acc(pr.attributes.TEXCOORD_0),ix:acc(pr.indices),map,nmap,orm}));
+  .then(([map,nmap,orm])=>({pos:acc(pr.attributes.POSITION),nor:pr.attributes.NORMAL===undefined?null:acc(pr.attributes.NORMAL),uv:pr.attributes.TEXCOORD_0===undefined?null:acc(pr.attributes.TEXCOORD_0),col:cols(pr.attributes.COLOR_0),ix:acc(pr.indices),map,nmap,orm}));
 }
 // Which way each point swells. Averaging over the neighbourhood makes glasses, lashes and pockets ride
 // along with the body under them instead of puffing up on their own.
@@ -1386,13 +1394,17 @@ function bodyNormals(rest,rn,h=.11){
 }
 function loadGlb(def){
  if(!window.fetch)return;
- def.pending=fetch(def.glb).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(glbParts).then(({pos,uv,ix,map,nmap,orm})=>{
+ def.pending=fetch(def.glb).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(glbParts).then(({pos,nor,uv,col,ix,map,nmap,orm})=>{
   const nv=pos.length/3,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
   for(let i=0;i<pos.length;i++){const k=i%3;lo[k]=Math.min(lo[k],pos[i]);hi[k]=Math.max(hi[k],pos[i])}
-  const sc=1.66/(hi[1]-lo[1]),mid=[(lo[0]+hi[0])/2,lo[1]+.86/sc,(lo[2]+hi[2])/2];for(let i=0;i<pos.length;i++)pos[i]=(pos[i]-mid[i%3])*sc;
-  const weld=new Int32Array(nv),seen=new Map();for(let i=0;i<nv;i++){const k=Math.round(pos[i*3]*2e4)+','+Math.round(pos[i*3+1]*2e4)+','+Math.round(pos[i*3+2]*2e4);if(!seen.has(k))seen.set(k,i);weld[i]=seen.get(k)}
-  Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;return g},
-   color:()=>'#ffffff',map,nmap,orm,grain:0,smoothSwell:true});
+  // characters are sized by height and stand on their feet; a long toy gives its width instead and sits in the middle, like the butters
+  const sc=def.wide?def.wide/(hi[0]-lo[0]):1.66/(hi[1]-lo[1]),mid=[(lo[0]+hi[0])/2,def.wide?(lo[1]+hi[1])/2+.1/sc:lo[1]+.86/sc,(lo[2]+hi[2])/2];for(let i=0;i<pos.length;i++)pos[i]=(pos[i]-mid[i%3])*sc;
+  const weld=new Int32Array(nv),seen=new Map();for(let i=0;i<nv;i++){const k=Math.round(pos[i*3]*2e4)+','+Math.round(pos[i*3+1]*2e4)+','+Math.round(pos[i*3+2]*2e4);if(!col||!nor){if(!seen.has(k))seen.set(k,i);weld[i]=seen.get(k);continue}
+   // painted models: only join points that face about the same way, so raised lettering keeps its crisp edges
+   let L=seen.get(k);if(!L)seen.set(k,L=[]);let w=L.find(q=>nor[q*3]*nor[i*3]+nor[q*3+1]*nor[i*3+1]+nor[q*3+2]*nor[i*3+2]>.5);if(w===undefined)L.push(w=i);weld[i]=w}
+  const paint=new T.Color();
+  Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));if(uv)g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;return g},
+   color:col?(p,n,i)=>paint.setRGB(col[i*3],col[i*3+1],col[i*3+2]).convertLinearToSRGB():()=>'#ffffff',map,nmap,orm,painted:!!col,grain:0,smoothSwell:true});
   def.ready=true}).catch(e=>{console.warn('glb',def.glb,e);def.ready=true});
 }
 class Squishy{
@@ -1435,7 +1447,7 @@ class Squishy{
     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-clamp(vWax,0.,1.);')
     .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=mix(texture2D(roughnessMap,vUv).r,1.,clamp(vWax,0.,1.));');
   };
-  if(def.map){mat.map=def.map}if(def.coatN)mat.normalMap=def.coatN,mat.normalScale.set(1,-1);if(def.coatR){mat.roughnessMap=mat.metalnessMap=def.coatR;mat.roughness=mat.metalness=1}if(def.nmap){mat.normalMap=def.nmap;mat.normalScale.set(1,-1)}if(def.orm){mat.roughnessMap=mat.metalnessMap=def.orm;mat.roughness=mat.metalness=1;mat.envMapIntensity=.55;mat.color.setScalar(.72)}if(def.side2)mat.side=T.DoubleSide;
+  if(def.map){mat.map=def.map}if(def.coatN)mat.normalMap=def.coatN,mat.normalScale.set(1,-1);if(def.coatR){mat.roughnessMap=mat.metalnessMap=def.coatR;mat.roughness=mat.metalness=1}if(def.nmap){mat.normalMap=def.nmap;mat.normalScale.set(1,-1)}if(def.orm){mat.roughnessMap=mat.metalnessMap=def.orm;mat.roughness=mat.metalness=1;mat.envMapIntensity=.55;mat.color.setScalar(.72)}if(def.painted){mat.envMapIntensity=.45;mat.color.setScalar(.62)}if(def.side2)mat.side=T.DoubleSide;
   if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
   this.mesh=new T.Mesh(g,mat);
   this.group=new T.Group();this.group.add(this.mesh);this.decor=[];
