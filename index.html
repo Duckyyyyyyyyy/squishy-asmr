@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-five squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-six squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -553,8 +553,12 @@ const SQ=[
  shape:()=>star(sellip(.45,.86,.45,2.4)),color:p=>'#201e22'},
 {name:'Christmas butter',cat:'Toppings',sq:'#ffdcd8',sw:['#a9d9f5','#e0313a'],yaw:.3,pitch:.22,
  note:'Slow-rise butter foam hugged by a sleepy Santa and a reindeer, with an elf, snowballs and Christmas candies on its snowy top.',
- k:7,c:16,depth:.2,reach:.62,pull:.45,rough:.5,cc:.15,pop:1.3,infl:.5,snd:'butter',glb:'models/christmas_butter.glb',wide:2.3,
- shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:(p,n)=>n.y>.5?'#fbfdff':'#a9d9f5'}
+ k:7,c:16,depth:.24,reach:.66,pull:.4,rough:.5,cc:.15,pop:1.3,infl:.5,snd:'butter',glb:'models/christmas_butter.glb',wide:2.3,
+ shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:(p,n)=>n.y>.5?'#fbfdff':'#a9d9f5'},
+{name:'Bow butter',cat:'Toppings',sq:'#e6e0fa',sw:['#ffc9d9','#ffffff'],yaw:.3,pitch:.22,
+ note:'Pastel pink butter foam tied up in ribbon bows, with five tiny cats, rainbow sprinkles and a plump cat paw at each end.',
+ k:7,c:16,depth:.24,reach:.66,pull:.4,rough:.5,cc:.15,pop:1.3,infl:.5,snd:'butter',glb:'models/bow_butter.glb',wide:2.3,
+ shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:()=>'#ffc9d9'}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -1418,6 +1422,8 @@ class Squishy{
   this.rn=Float32Array.from(def.swell||g.attributes.normal.array);
   if(def.smoothSwell)this.rn=bodyNormals(this.rest,this.rn);
   this.d=new Float32Array(N*3);this.v=new Float32Array(N*3);
+  // models from a file: how far each point's facing has tilted, on the same springs as the dent itself (see tilt below)
+  if(def.smoothSwell){this.n0=Float32Array.from(g.attributes.normal.array);this.m=new Float32Array(N*3);this.mv=new Float32Array(N*3)}
   this.wax=new Float32Array(N);this.wc=new Float32Array(N*3);this.dipped=new Uint8Array(N);
   this.base=new Float32Array(N*3);
   const p=new T.Vector3(),n=new T.Vector3(),c=new T.Color(),gr=def.grain??.035;
@@ -1461,7 +1467,7 @@ class Squishy{
   this.makePlates(8,7);
   this.updateDecor();
  }
- reset(){this.d.fill(0);this.v.fill(0);this.wax.fill(0);if(this.stage)this.resetPlates();this.sq=this.sqv=0;this.inflate=0;this.waxDirty=true;this.awake=true}
+ reset(){this.d.fill(0);this.v.fill(0);if(this.m){this.m.fill(0);this.mv.fill(0)}this.wax.fill(0);if(this.stage)this.resetPlates();this.sq=this.sqv=0;this.inflate=0;this.waxDirty=true;this.awake=true}
  step(dt,P,out){
   const{N,rest,rn,d,v,wax}=this,def=this.def;
   let bulge=0,sqT=0;const ax=new T.Vector3();
@@ -1473,17 +1479,21 @@ class Squishy{
   this.sqv+=((sqT-this.sq)*ks-this.sqv*cs)*dt;this.sq+=this.sqv*dt;
   const k0=Math.max(def.k,this.kBoost),c0=Math.max(def.c,this.kBoost?14:0),kp=420,cp=30,infl=this.inflate;
   const pos=this.g.attributes.position.array,A=this.axis,s=this.sq,axx=A.x,axy=A.y,axz=A.z;
-  const thr=.034;let motion=0,comp=0;
+  const thr=.034;let motion=0,comp=0;const{m,mv,n0}=this;
   for(let i=0;i<N;i++){
    const i3=i*3,rx=rest[i3],ry=rest[i3+1],rz=rest[i3+2];
-   let tx=0,ty=0,tz=0,w=0;
+   let tx=0,ty=0,tz=0,w=0,gx=0,gy=0,gz=0;
    for(const p of P){const dx=rx-p.ax,dy=ry-p.ay,dz=rz-p.az,q=1-(dx*dx+dy*dy+dz*dz)*p.ir2;
-    if(q>0){const ww=q*q;if(ww>w)w=ww;tx+=p.tx*ww;ty+=p.ty*ww;tz+=p.tz*ww}}
+    if(q>0){const ww=q*q;if(ww>w)w=ww;tx+=p.tx*ww;ty+=p.ty*ww;tz+=p.tz*ww;
+     // tilt: the slope of the dent at this point turns the way it faces. It comes from the dent's own smooth
+     // curve, not from the triangles, so a press leaves a clean hollow with no creases, as in real foam.
+     if(m){const s=-4*q*p.ir2,sx=dx*s,sy=dy*s,sz=dz*s,f=(p.tx*n0[i3]+p.ty*n0[i3+1]+p.tz*n0[i3+2]-bulge)/Math.max(.4,1+sx*p.tx+sy*p.ty+sz*p.tz);gx-=sx*f;gy-=sy*f;gz-=sz*f}}}
    const nx=rn[i3],ny=rn[i3+1],nz=rn[i3+2],o=bulge*(1-w)+infl;
    tx+=nx*o;ty+=ny*o;tz+=nz*o;
    const kk=k0+(kp-k0)*w,cc=c0+(cp-c0)*w;
    let vx=v[i3]+((tx-d[i3])*kk-v[i3]*cc)*dt,vy=v[i3+1]+((ty-d[i3+1])*kk-v[i3+1]*cc)*dt,vz=v[i3+2]+((tz-d[i3+2])*kk-v[i3+2]*cc)*dt;
    v[i3]=vx;v[i3+1]=vy;v[i3+2]=vz;
+   if(m){m[i3]+=(mv[i3]+=((gx-m[i3])*kk-mv[i3]*cc)*dt)*dt;m[i3+1]+=(mv[i3+1]+=((gy-m[i3+1])*kk-mv[i3+1]*cc)*dt)*dt;m[i3+2]+=(mv[i3+2]+=((gz-m[i3+2])*kk-mv[i3+2]*cc)*dt)*dt}
    const ex=d[i3]+=vx*dt,ey=d[i3+1]+=vy*dt,ez=d[i3+2]+=vz*dt;
    motion+=Math.abs(vx)+Math.abs(vy)+Math.abs(vz);comp-=vx*nx+vy*ny+vz*nz;
    if(wax[i]>.04){const t=thr+.012*Math.min(wax[i],3);const m2=ex*ex+ey*ey+ez*ez;if((w>.02&&m2>t*t)||m2>t*t*12){this.pst[this.pb[i]]+=1;this.qst[this.ps[i]]+=1}}
@@ -1494,7 +1504,14 @@ class Squishy{
   out.motion+=motion/N*dt;out.comp+=comp/N*dt;
   return motion/N;
  }
- refresh(){const g=this.g;g.attributes.position.needsUpdate=true;g.computeVertexNormals();if(g.userData.weld)weldNormals(g);g.attributes.normal.needsUpdate=true;this.updateDecor()}
+ // the facing of every point after the tilt and the whole-body squash
+ tilt(){
+  const{N,n0,m}=this,o=this.g.attributes.normal.array,A=this.axis,s=clamp(this.sq,-.5,.6),along=1/(1-s),side=1/(1+s*.5);
+  for(let i=0;i<N*3;i+=3){let x=n0[i]+m[i],y=n0[i+1]+m[i+1],z=n0[i+2]+m[i+2];
+   const a=(x*A.x+y*A.y+z*A.z)*(along-side);x=x*side+A.x*a;y=y*side+A.y*a;z=z*side+A.z*a;
+   const l=1/(Math.sqrt(x*x+y*y+z*z)||1);o[i]=x*l;o[i+1]=y*l;o[i+2]=z*l}
+ }
+ refresh(){const g=this.g;g.attributes.position.needsUpdate=true;if(this.m)this.tilt();else{g.computeVertexNormals();if(g.userData.weld)weldNormals(g)}g.attributes.normal.needsUpdate=true;this.updateDecor()}
  // The wax shell breaks the way real wax does, in stages. The surface is split into 8 big plates,
  // and each plate into about 7 small pieces. Squeezing first cracks the shell into big plates that
  // stay stuck on (dark lines along their edges and a crunch). More squeezing cracks a plate into its

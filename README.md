@@ -34,7 +34,8 @@ Once GitHub Pages is on for this repo (Settings, Pages, deploy from the `main` b
 | Bean diva | Wobbly glitter jelly in cat-eye glasses and a fluffy vest (`models/pink_vest.glb`) | Tacky squish and small crackles |
 | Skull pal | Tacky purple character in a chunky knit (`models/purple_skull_belt.glb`) | Soft sticky squish |
 | Black cat | A black Scottish Fold sitting up, made from Ducky's own model: folded ears, big amber eyes, whiskers, and a light-blue collar with a buckle and bell. The model (105,000 triangles, 7.8 MB) was cut to about 21,000 triangles and its materials baked into one colour picture plus two small ones for relief and gloss; the loose fur strands were swapped for the game's own fur layers. Lives in `models/black-cat.json`, `black-cat.jpg`, `black-cat-nm.jpg` and `black-cat-rm.jpg` (about 1.2 MB together). If they can't load, a plain dark shape stands in | Soft squish plus the same real purr as the Calico cat |
-| Christmas butter | An ice-blue butter bar hugged by a sleepy Santa and a reindeer, with an elf, snowballs, candy canes and other Christmas candies on its snowy top. One fused piece, so nothing pulls apart. Its colours are painted on the points, with no pictures (`models/christmas_butter.glb`, 1.4 MB). If it can't load, a plain blue bar with a white top stands in | Butter's recorded squish |
+| Christmas butter | An ice-blue butter bar hugged by a sleepy Santa and a reindeer, with an elf, snowballs, candy canes and other Christmas candies on its snowy top. One fused piece, so nothing pulls apart. Its colours are painted on the points, with no pictures (`models/christmas_butter.glb`, 1.5 MB). If it can't load, a plain blue bar with a white top stands in | Butter's recorded squish |
+| Bow butter | A pastel pink butter bar tied up in ribbon bows, with five tiny cats and rainbow sprinkles on top and a plump cat paw at each end. One fused piece with painted colours (`models/bow_butter.glb`, 1.6 MB). If it can't load, a plain pink bar stands in | Butter's recorded squish |
 
 ### Adding your own GLB character
 
@@ -55,13 +56,13 @@ Drag the background to turn the squishy. Double-tap the background to reset the 
 
 - **Phone, upright:** the squishy fills the screen, the tools sit at the bottom where your thumb is, and the shelf below scrolls sideways. "See all" opens every squishy in a grid.
 - **Phone on its side, tablet on its side, computer:** the shelf moves to the right and shows every squishy at once.
-- **Tablet, upright:** all 25 squishies show under the play area.
+- **Tablet, upright:** all 26 squishies show under the play area.
 - The shelf shows a small 3D picture of each squishy, drawn by the game itself. Dark mode and "reduce motion" are respected.
 - Type: Modak for the title and the squishy's name, M PLUS Rounded 1c for everything else.
 
 ## How it works
 
-- Each squishy is a soft body: every vertex has a spring back to its rest shape. Foam squishies are overdamped so they rise slowly, and jelly ones are underdamped so they wobble.
+- Each squishy is a soft body: every vertex has a spring back to its rest shape. Models from a `.glb` file get their shading from the dent's own smooth curve instead of from their triangles, so a press leaves a clean hollow with no wrinkles. Give a flat wall points all over (about every 1/25 of the toy's width), or the hollow has nothing to bend. Foam squishies are overdamped so they rise slowly, and jelly ones are underdamped so they wobble.
 - Sound comes from short one-shots only, never a looping noise, so a finger that rests still is nearly silent.
   - `sounds/squish-pack.wav` is a real squishy recording made by the owner of this repo, cut into 6 whole squeezes and 40 single sticky crackles, with the room hiss gated out. A squeeze plays one whole recorded squeeze and fades it out when you let go; kneading and pushing add single crackles at a rate tied to how fast you press and slide.
   - `sounds/wax-pack.wav` is cut from a wax-crack clip the owner supplied (7 whole wax crunches, 40 single cracks). It plays when a wax shell cracks, peels or pops. That clip came from someone else's TikTok, so keep this file out of any public release unless its creator agrees.
