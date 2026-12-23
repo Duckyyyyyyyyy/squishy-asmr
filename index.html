@@ -756,7 +756,7 @@ const PR={
 };
 PR.tulip={...PR.butter,rustle:['rustle',{},10]};
 // the sea leads here: soft foam under the finger, and none of the made-up bloops and squelches, which ring like metal next to real water
-PR.sea={...PR.taba,wave:1,ck:.4,phrase:.4,squish:['foam',{dur:.16,n:22,lo:500,hi:2200,lp:2600}],release:null,wobble:null,rise:null,stretch:null,strain:'squish',pop:['burst',{kind:'foam',lo:700,hi:2800},3],body:.22,lvl:1};
+PR.sea={...PR.taba,wave:.3,ck:.4,phrase:.4,squish:['foam',{dur:.16,n:22,lo:500,hi:2200,lp:2600}],release:null,wobble:null,rise:null,stretch:null,strain:'squish',pop:['burst',{kind:'foam',lo:700,hi:2800},3],body:.22,lvl:1};
 PR.cat={...PR.capy,purr:['purr',{},3],body:.3};
 const rndc=(a,b)=>a+Math.random()*(b-a);
 const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:0,lastWob:0,pp:0,voices:0,psqv:0,
@@ -844,7 +844,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(P.wobble&&!s.pressing){const v=s.sqv;if((v>0)!==(this.psqv>0)&&Math.abs(v-this.psqv)>.25&&now-this.lastWob>.09){this.lastWob=now;this.hit('wobble',Math.min(1,.2+Math.abs(v-this.psqv)*.35))}}
   this.psqv=s.sqv;
   // the water inside: a real wave breaks each time the water runs up one end of the toy, louder the higher it climbs
-  if(P.wave&&s.surge>0&&now-(this.lastWave||0)>.3){this.lastWave=now;this.play('sea:wave',(.04+.96*Math.pow(s.surge,1.5))*mu,rndc(.94,1.08))}
+  if(P.wave&&s.surge>0&&now-(this.lastWave||0)>.3){this.lastWave=now;this.play('sea:wave',P.wave*(.04+.96*Math.pow(s.surge,1.5))*mu,rndc(.94,1.08))}
   // stretching
   if(s.dten>0&&P.stretch){this.es+=s.dten;if(this.es>(P.sstep||.07)){this.es=0;this.hit('stretch',.25+Math.min(.6,s.dten/dt*.4))}}
   // holding to pop: strain that speeds up as the pressure builds
