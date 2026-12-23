@@ -186,7 +186,7 @@ h1{margin:0;font:800 14px/1.2 var(--ui);color:var(--ink2);letter-spacing:.01em}
 </div>
 <div id="start"><div class="intro">
  <h2>Squish Lab</h2>
- <p>Twenty-six squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
+ <p>Twenty-seven squishy toys to squeeze, poke, stretch, coat in wax and pop. Each one has its own feel and its own sound.</p>
  <button id="go">Start squishing</button>
  <small id="load">Loading the 3D engine…</small>
  <small>Headphones make it better. No sound on iPhone? Check the volume and the silent switch.</small>
@@ -558,7 +558,12 @@ const SQ=[
 {name:'Bow butter',cat:'Toppings',sq:'#e6e0fa',sw:['#ffc9d9','#ffffff'],yaw:.3,pitch:.22,
  note:'Pastel pink butter foam tied up in ribbon bows, with five tiny cats, rainbow sprinkles and a plump cat paw at each end.',
  k:7,c:16,depth:.24,reach:.66,pull:.4,rough:.5,cc:.15,pop:1.3,infl:.5,snd:'butter',glb:'models/bow_butter.glb',wide:2.3,
- shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:()=>'#ffc9d9'}
+ shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:()=>'#ffc9d9'},
+{name:'Beach butter',cat:'Toppings',sq:'#ffe6c4',sw:['#5fd0dc','#f3d9a4'],yaw:.25,pitch:.18,
+ note:'A clear butter bar with a real little sea inside. Touch it and the waves rush from end to end, while a duck in sunglasses sunbathes on the sand.',
+ k:42,c:5.5,depth:.22,reach:.66,pull:.5,tug:1.25,taffy:.4,rough:.55,cc:.12,pop:1.5,infl:.7,snd:'sea',glb:'models/beach_butter.glb',wide:2.15,
+ sea:{min:[-.095,.005,-.025],max:[.095,.0475,.025],r:.007,level:.03,foam:'#ffffff',shallow:'#2fcbd3',mid:'#0fa3cf',deep:'#0a5aa6'},
+ shape:()=>star(planes([[1,0,0,.8],[-1,0,0,.8],[0,1,0,.21],[0,-1,0,.21],[0,0,1,.24],[0,0,-1,.24]],9)),color:(p,n)=>n.y>.5?'#f3d9a4':'#8fdfe6'}
 ];
 const WAX=[{n:'Clear',c:'#fff7ea',a:.28},{n:'Rose',c:'#ff7fa8',a:.7},{n:'Sky',c:'#7cc4ff',a:.7},{n:'Mint',c:'#7fe3bb',a:.7},{n:'Honey',c:'#ffb52e',a:.72},{n:'Lilac',c:'#b996ff',a:.7}];
 
@@ -706,6 +711,9 @@ const DSP=(()=>{
   // the squishy growing back
   appear(sr,R){const o=new Float32Array(Math.ceil(.3*sr));bubble(o,sr,0,U(R,200,240),1,1.4,1.2);bubble(o,sr,.07,U(R,330,380),.6,1.2,1.4);
    filt(o,sr,'lp',3000,.7);return finish(o,sr,.7)},
+  // water washing from one end of the toy to the other
+  wash(sr,R){const d=U(R,.5,.85),o=new Float32Array(Math.ceil((d+.25)*sr));slosh(o,sr,0,d*.6,.5,U(R,380,520),U(R,900,1300),1.1,R);slosh(o,sr,d*.4,d*.6,.45,U(R,1100,1500),U(R,350,480),1,R);
+   for(let i=0;i<13;i++)bubble(o,sr,.05+d*R(),lu(R,260,950),.12+.3*R()*R(),.3,1.5);filt(o,sr,'lp',2600,.7);filt(o,sr,'hp',90,.7);return finish(o,sr,.7)},
   // hot wax: a slow thick glug
   dip(sr,R){const o=new Float32Array(Math.ceil(1.5*sr));slosh(o,sr,0,.35,.8,700,220,2.5,R);
    for(let i=0;i<34;i++)bubble(o,sr,.05+1.2*Math.pow(R(),1.3),lu(R,110,420),.3+.7*R(),.25,1.3);filt(o,sr,'lp',2600,.7);return finish(o,sr,.8)},
@@ -750,6 +758,7 @@ const PR={
  snow:{ck:.35,crk:['crackle',{lo:2000,hi:6500,suck:0},16],ckRise:0,squish:['crunch'],press:'squish',stretch:'squish',strain:'squish',pop:['burst',{kind:'snow'},3],body:1,step:.03,gap:.05,lvl:.9}
 };
 PR.tulip={...PR.butter,rustle:['rustle',{},10]};
+PR.sea={...PR.taba,wave:['wash',{},7],body:.45};
 PR.cat={...PR.capy,purr:['purr',{},3],body:.3};
 const rndc=(a,b)=>a+Math.random()*(b-a);
 const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:0,lastWob:0,pp:0,voices:0,psqv:0,
@@ -801,7 +810,7 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   if(!Array.isArray(v))return null;const name=this.key+':'+k;if(this.ctx)this.load(name,v);return name},
  profile(P){this.stopPurr();this.P=P;this.key=Object.keys(PR).find(k=>PR[k]===P)||'x';this.e=0;if(!this.ctx)return;this.endPhrase();if(this.soft)this.soft.frequency.value=P.lp||20000;
   // what a first touch needs is made now; the rest follows a moment later so the tap stays quick
-  const now=['press','squish','squeak','crk','thock','up','rustle','purr'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop'];
+  const now=['press','squish','squeak','crk','thock','up','rustle','purr'],later=['alt','release','rise','wobble','stretch','strain','squeakIn','creak','pop','wave'];
   for(const k of now)this.slot(k);
   const key=this.key,step=()=>{if(this.key!==key)return;const k=later.shift();if(k){this.slot(k);setTimeout(step,0)}};setTimeout(step,0)},
  play(name,gain=1,rate=1,when=0){
@@ -834,6 +843,8 @@ const A={ctx:null,on:true,P:PR.butter,key:'butter',B:{},last:{},e:0,es:0,lastSq:
   // jelly wobble: a bloop at each swing of a big wobble
   if(P.wobble&&!s.pressing){const v=s.sqv;if((v>0)!==(this.psqv>0)&&Math.abs(v-this.psqv)>.25&&now-this.lastWob>.09){this.lastWob=now;this.hit('wobble',Math.min(1,.2+Math.abs(v-this.psqv)*.35))}}
   this.psqv=s.sqv;
+  // the water inside: one wash after another while it moves, louder the harder it is thrown about
+  if(P.wave&&s.sea>.05&&now>(this.nextWash||0)){this.nextWash=now+rndc(.38,.6);this.hit('wave',Math.min(.9,.12+s.sea*1.5)*mu)}
   // stretching
   if(s.dten>0&&P.stretch){this.es+=s.dten;if(this.es>(P.sstep||.07)){this.es=0;this.hit('stretch',.25+Math.min(.6,s.dten/dt*.4))}}
   // holding to pop: strain that speeds up as the pressure builds
@@ -1378,7 +1389,15 @@ function glbParts(buf){
  // painted models carry a colour on every point (linear light) instead of a picture; gives r,g,b from 0 to 1
  const cols=i=>{if(i===undefined)return null;const a=acc(i),n=j.accessors[i].type==='VEC4'?4:3,k=a instanceof Uint16Array?1/65535:1,N=a.length/n,o=new Float32Array(N*3);
   for(let q=0;q<N;q++)for(let c=0;c<3;c++)o[q*3+c]=a[q*n+c]*k;return o};
- const pr=j.meshes[0].primitives[0],m=j.materials[pr.material],pbr=m.pbrMetallicRoughness||{};
+ // a painted toy can come in several parts, named by their materials: 'top' (solid), 'float' (solid, rides the water) and 'clear' (see-through)
+ const all=j.meshes[0].primitives;let parts=null;
+ if(all.length>1){let nv=0,ni=0;parts=[];const L=all.map(q=>({name:j.materials[q.material].name,pos:acc(q.attributes.POSITION),nor:acc(q.attributes.NORMAL),col:cols(q.attributes.COLOR_0),ix:acc(q.indices)}))
+   .sort((a,b)=>(a.name==='clear')-(b.name==='clear'));
+  for(const q of L){nv+=q.pos.length;ni+=q.ix.length}
+  const pos=new Float32Array(nv),nor=new Float32Array(nv),col=new Float32Array(nv),ix=new Uint32Array(ni);let v=0,i=0;
+  for(const q of L){pos.set(q.pos,v);nor.set(q.nor,v);col.set(q.col,v);for(let k=0;k<q.ix.length;k++)ix[i+k]=q.ix[k]+v/3;parts.push({name:q.name,v0:v/3,v1:(v+q.pos.length)/3,i0:i,n:q.ix.length});v+=q.pos.length;i+=q.ix.length}
+  return Promise.resolve({pos,nor,col,uv:null,ix,map:null,nmap:null,orm:null,parts})}
+ const pr=all[0],m=j.materials[pr.material],pbr=m.pbrMetallicRoughness||{};
  const img=(t,srgb)=>{if(!t)return Promise.resolve(null);const im=j.images[j.textures[t.index].source],v=j.bufferViews[im.bufferView];
   const url=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(v.byteOffset||0),v.byteLength)],{type:im.mimeType}));
   return new Promise((ok,no)=>new T.TextureLoader().load(url,x=>{URL.revokeObjectURL(url);x.flipY=false;if(srgb)x.encoding=T.sRGBEncoding;x.anisotropy=4;ok(x)},undefined,no))};
@@ -1398,7 +1417,7 @@ function bodyNormals(rest,rn,h=.11){
 }
 function loadGlb(def){
  if(!window.fetch)return;
- def.pending=fetch(def.glb).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(glbParts).then(({pos,nor,uv,col,ix,map,nmap,orm})=>{
+ def.pending=fetch(def.glb).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(glbParts).then(({pos,nor,uv,col,ix,map,nmap,orm,parts})=>{
   const nv=pos.length/3,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
   for(let i=0;i<pos.length;i++){const k=i%3;lo[k]=Math.min(lo[k],pos[i]);hi[k]=Math.max(hi[k],pos[i])}
   // characters are sized by height and stand on their feet; a long toy gives its width instead and sits in the middle, like the butters
@@ -1406,10 +1425,131 @@ function loadGlb(def){
   const weld=new Int32Array(nv),seen=new Map();for(let i=0;i<nv;i++){const k=Math.round(pos[i*3]*2e4)+','+Math.round(pos[i*3+1]*2e4)+','+Math.round(pos[i*3+2]*2e4);if(!col||!nor){if(!seen.has(k))seen.set(k,i);weld[i]=seen.get(k);continue}
    // painted models: only join points that face about the same way, so raised lettering keeps its crisp edges
    let L=seen.get(k);if(!L)seen.set(k,L=[]);let w=L.find(q=>nor[q*3]*nor[i*3]+nor[q*3+1]*nor[i*3+1]+nor[q*3+2]*nor[i*3+2]>.5);if(w===undefined)L.push(w=i);weld[i]=w}
-  const paint=new T.Color();
-  Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));if(uv)g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;return g},
+  const paint=new T.Color();def.parts=parts;def.place=p=>[(p[0]-mid[0])*sc,(p[1]-mid[1])*sc,(p[2]-mid[2])*sc];def.sc=sc;
+  Object.assign(def,{shape:()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos.slice(),3));if(uv)g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(new T.BufferAttribute(ix,1));g.userData.weld=weld;
+    if(parts)for(const q of parts)g.addGroup(q.i0,q.n,q.name==='clear'?1:q.name==='float'?2:0);return g},
    color:col?(p,n,i)=>paint.setRGB(col[i*3],col[i*3+1],col[i*3+2]).convertLinearToSRGB():()=>'#ffffff',map,nmap,orm,painted:!!col,grain:0,smoothSwell:true});
   def.ready=true}).catch(e=>{console.warn('glb',def.glb,e);def.ready=true});
+}
+/* ---------- water inside a clear toy ----------
+   A real little wave tank. The surface is a grid of heights that push on their neighbours, so a touch sends a
+   wave down the toy, it hits the far wall and comes back, and slowly settles. Fingers push the water away from
+   where they press, letting go lets it rush back, and turning or tipping the toy makes it slosh.
+   The block of water then bends with the toy: its points ride the same springs as the skin around it. */
+const SEA_T={value:0};
+function clearMat(mat,def){
+ const m=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.06,clearcoat:1,clearcoatRoughness:.03,transparent:true,opacity:1,depthWrite:false,envMapIntensity:1.1});
+ m.extensions={derivatives:true};m.customProgramCacheKey=()=>'sq-clear';
+ m.onBeforeCompile=sh=>{mat.onBeforeCompile(sh);
+  // glassy: nearly invisible face on, brighter at the rim, and highlights stay solid; wax covers it
+  sh.fragmentShader=sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+   `float rim=pow(1.-clamp(dot(normalize(vViewPosition),normalize(normal)),0.,1.),2.2);
+    float hi=max(reflectedLight.directSpecular.r+max(0.,reflectedLight.indirectSpecular.r-.35)*.5,0.);
+    float al=clamp(max(mix(.09,.8,rim),smoothstep(.1,.9,hi)),0.,.95);
+    gl_FragColor=vec4(outgoingLight,mix(al,.97,clamp(vWax*1.3,0.,1.)));`)};
+ return m;
+}
+// fish keep their own colours: drawn after the water, a little see-through so they still look under it
+function swimMat(mat,def){
+ const m=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.4,clearcoat:.3,transparent:true,opacity:.86,envMapIntensity:.4});m.color.setScalar(.75);m.extensions={derivatives:true};
+ m.customProgramCacheKey=()=>'sq-swim';m.onBeforeCompile=mat.onBeforeCompile;return m;
+}
+class Sea{
+ constructor(sq){
+  this.sq=sq;const def=sq.def,S=def.sea,a=def.place(S.min),b=def.place(S.max);
+  const X=this.X=(b[0]-a[0])/2,Z=this.Z=(b[2]-a[2])/2,cx=this.cx=(a[0]+b[0])/2,cz=this.cz=(a[2]+b[2])/2,y0=a[1],L=this.L=def.place([0,S.level,0])[1],R=S.r*def.sc;
+  this.amp=Math.min(b[1]-L,(L-y0)*.8)*.92;
+  // the tank: heights on a coarse grid
+  const NX=this.NX=45,NZ=this.NZ=11;this.h=new Float32Array(NX*NZ);this.hv=new Float32Array(NX*NZ);this.gx=this.gz=this.kx=this.kz=0;this.time=0;this.e=0;this.loud=0;this.pd=0;
+  // the block of water you see: a fine surface, walls all round and a floor
+  const nx=76,nz=20,P=[],K=[],I=[],n0=[];
+  const plan=(u,v)=>{let x=u*X,z=v*Z;const p=Math.abs(x)-(X-R),q=Math.abs(z)-(Z-R);if(p>0&&q>0){const s=p/R,t=q/R;x=Math.sign(x)*(X-R+R*s*Math.sqrt(1-t*t/2));z=Math.sign(z)*(Z-R+R*t*Math.sqrt(1-s*s/2))}return[x,z]};
+  const add=(x,y,z,k,nx,ny,nz)=>{P.push(cx+x,y,cz+z);K.push(k);n0.push(nx,ny,nz);return P.length/3-1};   // k: 0 surface, up to 1 at the floor
+  const grid=(y,k,up)=>{const o=P.length/3;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const[x,z]=plan(i/nx*2-1,j/nz*2-1),s=k?.93:1;add(x*s,y,z*s,k,0,up,0)}
+   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=o+j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;up>0?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}};
+  grid(L,0,1);this.top=(nx+1)*(nz+1);
+  const ring=[];for(let i=0;i<nx;i++)ring.push([i/nx*2-1,1]);for(let j=0;j<nz;j++)ring.push([1,1-j/nz*2]);for(let i=0;i<nx;i++)ring.push([1-i/nx*2,-1]);for(let j=0;j<nz;j++)ring.push([-1,j/nz*2-1]);
+  const M=ring.length,rows=[0,.035,.09,.18,.3,.45,.62,.8,.92,1],o=P.length/3,pts=ring.map(([u,v])=>plan(u,v));
+  for(const t of rows)for(let q=0;q<M;q++){const[x,z]=pts[q],A=pts[(q+M-1)%M],B=pts[(q+1)%M];let ex=-(B[1]-A[1]),ez=B[0]-A[0];const l=Math.hypot(ex,ez)||1;const s=t>.8?1-(t-.8)/.2*.07:1;add(x*s,L+(y0-L)*t,z*s,t,ex/l,t>.8?-.5:0,ez/l)}
+  for(let t=0;t<rows.length-1;t++)for(let q=0;q<M;q++){const a=o+t*M+q,b=o+t*M+(q+1)%M,c=a+M,d=b+M;I.push(a,c,b,b,c,d)}
+  grid(y0,1,-1);
+  const N=P.length/3,g=this.g=new T.BufferGeometry();this.N=N;this.K=Float32Array.from(K);this.base=Float32Array.from(P);
+  g.setAttribute('position',new T.BufferAttribute(Float32Array.from(P),3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(n0),3).setUsage(T.DynamicDrawUsage));
+  g.setAttribute('color',new T.BufferAttribute(new Float32Array(N*3),3).setUsage(T.DynamicDrawUsage));g.setAttribute('aPos',new T.BufferAttribute(Float32Array.from(P),3));g.setAttribute('aFoam',new T.BufferAttribute(new Float32Array(N),1).setUsage(T.DynamicDrawUsage));g.setIndex(I);
+  // outward directions, for the way the whole toy swells
+  const rn=new Float32Array(N*3);for(let i=0;i<N*3;i+=3){const x=(P[i]-cx)/X,y=(P[i+1]-(L+y0)/2)/(L-y0)*2,z=(P[i+2]-cz)/Z,l=Math.hypot(x,y,z)||1;rn[i]=x/l;rn[i+1]=y/l;rn[i+2]=z/l}
+  // same springs as the skin: this borrows the squishy's own step
+  this.body=Object.assign(Object.create(Squishy.prototype),{def,N,g,rest:Float32Array.from(P),rn,n0:Float32Array.from(n0),d:new Float32Array(N*3),v:new Float32Array(N*3),m:new Float32Array(N*3),mv:new Float32Array(N*3),wax:new Float32Array(N),sq:0,sqv:0,axis:new T.Vector3(0,1,0),inflate:0,kBoost:0});
+  this.cols=['foam','shallow','mid','deep'].map(k=>C(S[k]));
+  const mat=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.12,clearcoat:.8,clearcoatRoughness:.08,transparent:true,opacity:.62,depthWrite:false,envMapIntensity:.2});mat.color.setScalar(.8);
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=SEA_T;
+   sh.vertexShader='attribute vec3 aPos;attribute float aFoam;varying vec3 vP;varying float vF;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=aPos;vF=aFoam;');
+   // sunlight nets drifting through the water, and foam that breaks up into lace
+   sh.fragmentShader='uniform float uT;varying vec3 vP;varying float vF;\nfloat net(vec2 p){vec2 q=p;float c=1.;for(int n=0;n<3;n++){float t=uT*(.55-.13*float(n));q=p+vec2(cos(t-q.x)+sin(t+q.y),sin(t-q.y)+cos(t+q.x));c+=1./length(vec2(p.x/(sin(q.x+t)/.012),p.y/(cos(q.y+t)/.012)));}c/=3.;return pow(clamp(abs(1.5-sqrt(c)),0.,1.),6.);}\n'
+    +sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     vec2 wp=(vP.xz+vec2(vP.y*.7,vP.y*.45))*9.+20.;float nt=net(wp);
+     diffuseColor.rgb+=vec3(.35,.5,.5)*nt*.55;
+     float lace=.5+.5*sin(vP.x*46.+sin(vP.z*39.+uT*1.3)*1.7)*sin(vP.z*43.+sin(vP.x*31.-uT)*1.9);
+     float fo=smoothstep(.25,.75,vF*1.25-lace*.38);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.98),fo);diffuseColor.a=mix(diffuseColor.a,1.,fo);`)};
+  const mesh=this.mesh=new T.Mesh(g,mat);mesh.renderOrder=1;mesh.frustumCulled=false;sq.mesh.renderOrder=2;sq.group.add(mesh);
+  // things that live in the water: each loose piece of the 'float' part rides the wave as one
+  this.floats=[];const fp=def.parts.find(q=>q.name==='float');
+  if(fp){const w=sq.g.userData.weld,ix=sq.g.index.array,key=new Map(),up=new Int32Array(sq.N);for(let i=fp.v0;i<fp.v1;i++){const k=[0,1,2].map(c=>Math.round(sq.rest[i*3+c]*2e4)).join();if(!key.has(k))key.set(k,i);up[i]=key.get(k)}
+   const f=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};for(let t=fp.i0;t<fp.i0+fp.n;t+=3){const a=f(ix[t]);up[f(ix[t+1])]=a;up[f(ix[t+2])]=a}
+   const by=new Map();for(let i=fp.v0;i<fp.v1;i++){const k=f(i);if(!by.has(k))by.set(k,[]);by.get(k).push(i)}
+   // pieces that touch (an eye on a fish) move together
+   let G=[...by.values()].map(ids=>{const lo=[9,9,9],hi=[-9,-9,-9];for(const i of ids)for(let c=0;c<3;c++){const v=sq.rest[i*3+c];lo[c]=Math.min(lo[c],v);hi[c]=Math.max(hi[c],v)}return{ids,lo,hi}});
+   for(let again=true;again;){again=false;for(let i=0;i<G.length&&!again;i++)for(let k=i+1;k<G.length;k++){const A=G[i],B=G[k];if([0,1,2].every(c=>A.lo[c]<B.hi[c]+.002&&B.lo[c]<A.hi[c]+.002)){A.ids.push(...B.ids);for(let c=0;c<3;c++){A.lo[c]=Math.min(A.lo[c],B.lo[c]);A.hi[c]=Math.max(A.hi[c],B.hi[c])}G.splice(k,1);again=true;break}}}
+   for(const q of G){const c=q.lo.map((v,k)=>(v+q.hi[k])/2),ids=Int32Array.from(q.ids),r0=new Float32Array(ids.length*3),nn=new Float32Array(ids.length*3);ids.forEach((i,k)=>{for(let u=0;u<3;u++){r0[k*3+u]=sq.rest[i*3+u]-c[u];nn[k*3+u]=sq.n0[i*3+u]}});
+    this.floats.push({ids,r0,nn,c,half:(q.hi[0]-q.lo[0])/2,x:0,vx:0,a:0,ph:rnd(0,6.3),deep:clamp((L-c[1])/(L-y0),0,1)})}}
+  this.shape();this.refresh();
+ }
+ reset(){this.h.fill(0);this.hv.fill(0);this.kx=this.kz=0;const b=this.body;b.d.fill(0);b.v.fill(0);b.m.fill(0);b.mv.fill(0);b.sq=b.sqv=0;this.shape()}
+ // how the hand moves the whole toy: tipping it, and spinning it
+ carry(yawV,pitch,dt){this.tz=clamp(Math.tan(pitch)*.8,-.5,.6);this.tx=clamp(yawV*2.6,-.3,.3)}
+ step(dt,P){
+  const{NX,NZ,h,hv,X,Z}=this,b=this.body,sq=this.sq;this.time+=dt;
+  // fingers: the water runs away from the pressed side, and comes back when you let go
+  let kx=0,kz=0,dep=0;const push=[];
+  for(const p of P){const l=Math.hypot(p.tx,p.ty,p.tz),x=(p.ax-this.cx)/X,z=(p.az-this.cz)/Z;dep+=l;const st=p.mode==='stretch';
+   kx+=st?clamp(p.tx*.55,-.4,.4):-x*l*1.5;kz+=st?0:clamp(p.dir.z,-1,1)*-l*.9;const rate=clamp((l-(p.sl||0))/dt,-3,3);p.sl=l;push.push([x*X,z*Z,rate*(st?.5:1)])}
+  const sd=(dep-this.pd)/dt;this.pd=dep;
+  const ease=1-Math.exp(-dt*14);this.kx+=(kx-this.kx)*ease;this.kz+=(kz-this.kz)*ease;
+  this.gx+=((this.tx||0)+this.kx-this.gx)*(1-Math.exp(-dt*9));this.gz+=((this.tz||0)+this.kz-this.gz)*(1-Math.exp(-dt*9));
+  // the waves
+  const dx=2*X/(NX-1),dz=2*Z/(NZ-1),c2=2.3*2.3,n=Math.max(2,Math.ceil(dt*2.3*1.6/Math.min(dx,dz))),t=dt/n,damp=Math.exp(-t*.85),gx=this.gx,gz=this.gz;
+  for(const[x,z,ra]of push)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=i*dx-X-x,c=j*dz-Z-z;hv[j*NX+i]-=ra*dt*7*Math.exp(-(a*a+c*c)*11)}
+  if(!P.length&&sd<-.3){const r=clamp(-sd*.02,0,.05);for(let i=0;i<NX;i++){const a=Math.sin(i*.42+this.time*3)*r;for(let j=0;j<NZ;j++)hv[j*NX+i]+=a}}
+  for(let s=0;s<n;s++){
+   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=j*NX+i,q=h[k];
+    // a wall with a lean pushes the water up it: that is what makes it rush to one end
+    const w=i?h[k-1]:q-gx*dx*2,e=i<NX-1?h[k+1]:q+gx*dx*2,o=j?h[k-NX]:q-gz*dz*2,u=j<NZ-1?h[k+NX]:q+gz*dz*2;
+    hv[k]+=t*c2*((w+e-2*q)/(dx*dx)+(o+u-2*q)/(dz*dz))}
+   let m=0;for(let k=0;k<h.length;k++){hv[k]*=damp;h[k]+=hv[k]*t;m+=h[k]}m/=h.length;for(let k=0;k<h.length;k++)h[k]-=m}
+  let e=0;for(let k=0;k<h.length;k++)e+=Math.abs(hv[k]);e/=h.length;this.loud+=(e-this.loud)*(1-Math.exp(-dt*12));this.e+=(Math.min(1,e*2.2)-this.e)*(1-Math.exp(-dt*(e*2.2>this.e?10:1.1)));
+  this.shape(dt);
+  b.kBoost=sq.kBoost;b.inflate=sq.inflate*.8;b.step(dt,P,{motion:0,comp:0});
+ }
+ // height and slope of the surface at a place, with a few small ripples on top; kept inside the toy by a soft limit
+ at(x,z){
+  const{NX,NZ,h,X,Z,amp}=this,t=this.time,u=clamp((x/X+1)/2*(NX-1),0,NX-1.001),v=clamp((z/Z+1)/2*(NZ-1),0,NZ-1.001),i=u|0,j=v|0;let a=u-i,b=v-j;const k=j*NX+i,h0=h[k],h1=h[k+1],h2=h[k+NX],h3=h[k+NX+1];
+  a=a*a*(3-2*a);b=b*b*(3-2*b);const r=.007+.02*this.e,s1=x*8.5-t*2.6+z*3,s2=x*-13+t*3.4+z*5;
+  const y=(h0*(1-a)+h1*a)*(1-b)+(h2*(1-a)+h3*a)*b+r*Math.sin(s1)+r*.5*Math.sin(s2);return amp*Math.tanh((y+y*Math.abs(y)*.9)/amp)}
+ shape(dt=0){
+  const{base,K,N,top,cx,cz}=this,b=this.body,R=b.rest,n0=b.n0,E=.02,foam=this.g.attributes.aFoam.array,col=this.g.attributes.color.array,[F,A,B,D]=this.cols,e=this.e;
+  for(let i=0;i<N;i++){const i3=i*3,k=K[i];if(k>=1)continue;const x=base[i3]-cx,z=base[i3+2]-cz,y=this.at(x,z);R[i3+1]=base[i3+1]+y*(1-k);
+   if(i<top){const sx=(this.at(x+E,z)-this.at(x-E,z))/(2*E),sz=(this.at(x,z+E)-this.at(x,z-E))/(2*E),l=1/Math.sqrt(1+sx*sx+sz*sz);n0[i3]=-sx*l;n0[i3+1]=l;n0[i3+2]=-sz*l;
+    const edge=Math.max(Math.abs(x)/this.X,Math.abs(z)/this.Z);foam[i]=clamp(.12+Math.max(0,y)*7*(.35+e)+Math.max(0,edge-.86)*3.2+e*Math.hypot(sx,sz)*.7,0,1)}
+   else foam[i]=k<.05?.8:Math.max(0,1-k*9)*(.3+.6*e)}
+  if(!this.painted){this.painted=1;for(let i=0;i<N;i++){const k=K[i],c=tmpC;if(i<top)c.copy(A);else if(k<.4)c.copy(A).lerp(B,k/.4);else c.copy(B).lerp(D,(k-.4)/.6);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}}
+  // floaters bob, lean with the slope and are carried along by the surge
+  const sq=this.sq;for(const f of this.floats){if(f.deep>.8)continue;const x=f.c[0]-cx,z=f.c[2]-cz,w=1-f.deep*.75,room=Math.max(.01,this.X*.94-f.half-Math.abs(x));const y=this.at(x+f.x,z),sl=(this.at(x+f.x+.06,z)-this.at(x+f.x-.06,z))/.12;
+   if(dt){f.vx+=(-sl*5*w-f.x*2.2-f.vx*1.6)*dt;f.x=clamp(f.x+f.vx*dt,-Math.min(room,.35),Math.min(room,.35));f.a+=(Math.atan(sl)*w-f.a)*(1-Math.exp(-dt*7))}
+   const an=f.a+Math.sin(this.time*1.4+f.ph)*.05,ca=Math.cos(an),sa=Math.sin(an),bob=y*w+Math.sin(this.time*1.1+f.ph)*.008;
+   for(let k=0;k<f.ids.length;k++){const i3=f.ids[k]*3,k3=k*3,a=f.r0[k3],c=f.r0[k3+1];sq.rest[i3]=f.c[0]+f.x+a*ca-c*sa;sq.rest[i3+1]=f.c[1]+bob+a*sa+c*ca;const p=f.nn[k3],q=f.nn[k3+1];sq.n0[i3]=p*ca-q*sa;sq.n0[i3+1]=p*sa+q*ca}}
+ }
+ refresh(){SEA_T.value=this.time;const g=this.g;this.body.tilt();for(const k of['position','normal','aFoam'])g.attributes[k].needsUpdate=true;if(!this.sent){this.sent=1;g.attributes.color.needsUpdate=true}
+  const o=1-clamp((this.sq.waxAvg||0)*3,0,1);this.mesh.visible=o>.02;}
 }
 class Squishy{
  constructor(def){
@@ -1455,7 +1595,7 @@ class Squishy{
   };
   if(def.map){mat.map=def.map}if(def.coatN)mat.normalMap=def.coatN,mat.normalScale.set(1,-1);if(def.coatR){mat.roughnessMap=mat.metalnessMap=def.coatR;mat.roughness=mat.metalness=1}if(def.nmap){mat.normalMap=def.nmap;mat.normalScale.set(1,-1)}if(def.orm){mat.roughnessMap=mat.metalnessMap=def.orm;mat.roughness=mat.metalness=1;mat.envMapIntensity=.55;mat.color.setScalar(.72)}if(def.painted){mat.envMapIntensity=.45;mat.color.setScalar(.62)}if(def.side2)mat.side=T.DoubleSide;
   if(def.opacity){mat.transparent=true;mat.opacity=def.opacity;mat.depthWrite=false}
-  this.mesh=new T.Mesh(g,mat);
+  this.mesh=new T.Mesh(g,def.parts?[mat,clearMat(mat,def),swimMat(mat,def)]:mat);
   this.group=new T.Group();this.group.add(this.mesh);this.decor=[];
   if(def.decor)def.decor(this);
   if(def.fur){const fw=new Float32Array(N),pp=new T.Vector3(),nn=new T.Vector3();for(let i=0;i<N;i++){pp.fromArray(this.rest,i*3);nn.fromArray(this.rn,i*3);fw[i]=def.coatW?def.coatW[i]:def.fur.w(pp,nn)}
@@ -1463,16 +1603,20 @@ class Squishy{
    for(const m of this.furTargets||[])this.shells.push(...furShells(m.geometry,{...def.fur,len:def.fur.len*.85},m));
    for(const m of this.earFur||[])this.shells.push(...furShells(m.geometry,{...def.fur,n:Math.round(def.fur.n*.6),len:def.fur.len*.45},m))}
   this.sq=0;this.sqv=0;this.axis=new T.Vector3(0,1,0);this.inflate=0;this.kBoost=0;
+  if(def.sea&&def.parts)this.sea=new Sea(this);
   this.awake=true;this.waxDirty=false;this.cracks=[];
   this.makePlates(8,7);
   this.updateDecor();
  }
- reset(){this.d.fill(0);this.v.fill(0);if(this.m){this.m.fill(0);this.mv.fill(0)}this.wax.fill(0);if(this.stage)this.resetPlates();this.sq=this.sqv=0;this.inflate=0;this.waxDirty=true;this.awake=true}
+ reset(){if(this.sea)this.sea.reset();this.d.fill(0);this.v.fill(0);if(this.m){this.m.fill(0);this.mv.fill(0)}this.wax.fill(0);if(this.stage)this.resetPlates();this.sq=this.sqv=0;this.inflate=0;this.waxDirty=true;this.awake=true}
  step(dt,P,out){
   const{N,rest,rn,d,v,wax}=this,def=this.def;
   let bulge=0,sqT=0;const ax=new T.Vector3();
-  for(const p of P){if(p.mode==='stretch')continue;bulge+=p.depth*p.r*p.r*(p.mode==='poke'?.35:.5);ax.add(p.dir);sqT+=p.depth*(p.mode==='squeeze'?.55:.12)}
-  if(P.length>1&&ax.length()<.7){ax.set(P[0].ax-P[1].ax,P[0].ay-P[1].ay,P[0].az-P[1].az);sqT*=1.7}
+  for(const p of P){
+   // a toy with 'taffy' is pulled as a whole, as real ones are: it gets longer along the pull and thinner across it
+   if(p.mode==='stretch'){const l=Math.hypot(p.tx,p.ty,p.tz);if(def.taffy&&l>1e-4){const e=ax.set(p.tx/l,p.ty/l,p.tz/l);if(e.dot(this.axis)<0)e.negate();sqT-=Math.min(.42,l*def.taffy*(.3+.7*Math.abs(e.x)))}continue}
+   bulge+=p.depth*p.r*p.r*(p.mode==='poke'?.35:.5);ax.add(p.dir);sqT+=p.depth*(p.mode==='squeeze'?.55:.12)}
+  if(P.length>1&&ax.length()<.7&&P[0].mode!=='stretch'){ax.set(P[0].ax-P[1].ax,P[0].ay-P[1].ay,P[0].az-P[1].az);sqT*=1.7}
   if(ax.lengthSq()>1e-5)this.axis.lerp(ax.normalize(),.25).normalize();
   sqT=Math.min(sqT,.34);
   const ks=P.length?60:Math.max(def.k*1.2,this.kBoost),cs=P.length?14:Math.max(def.c,this.kBoost?12:0);
@@ -1501,7 +1645,7 @@ class Squishy{
    if(s>1e-5||s<-1e-5){const a=x*axx+y*axy+z*axz,px=x-axx*a,py=y-axy*a,pz=z-axz*a,f=s*.5;x+=-axx*a*s+px*f;y+=-axy*a*s+py*f;z+=-axz*a*s+pz*f}
    pos[i3]=x;pos[i3+1]=y;pos[i3+2]=z;
   }
-  out.motion+=motion/N*dt;out.comp+=comp/N*dt;
+  out.motion+=motion/N*dt;out.comp+=comp/N*dt;if(this.sea)this.sea.step(dt,P);
   return motion/N;
  }
  // the facing of every point after the tilt and the whole-body squash
@@ -1511,7 +1655,7 @@ class Squishy{
    const a=(x*A.x+y*A.y+z*A.z)*(along-side);x=x*side+A.x*a;y=y*side+A.y*a;z=z*side+A.z*a;
    const l=1/(Math.sqrt(x*x+y*y+z*z)||1);o[i]=x*l;o[i+1]=y*l;o[i+2]=z*l}
  }
- refresh(){const g=this.g;g.attributes.position.needsUpdate=true;if(this.m)this.tilt();else{g.computeVertexNormals();if(g.userData.weld)weldNormals(g)}g.attributes.normal.needsUpdate=true;this.updateDecor()}
+ refresh(){const g=this.g;g.attributes.position.needsUpdate=true;if(this.m)this.tilt();else{g.computeVertexNormals();if(g.userData.weld)weldNormals(g)}g.attributes.normal.needsUpdate=true;if(this.sea)this.sea.refresh();this.updateDecor()}
  // The wax shell breaks the way real wax does, in stages. The surface is split into 8 big plates,
  // and each plate into about 7 small pieces. Squeezing first cracks the shell into big plates that
  // stay stuck on (dark lines along their edges and a crunch). More squeezing cracks a plate into its
@@ -1711,7 +1855,7 @@ cv.addEventListener('pointerdown',e=>{
   const p={sq:cur,mode:m==='wax'||m==='pop'?m:m,on:true,t:0,depth:0,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,speed:0,
    r:m==='poke'?.2:m==='wax'?.3:m==='pop'?.3:.52,force:e.pointerType==='pen'&&e.pressure>0?.5+e.pressure:1,...a,tx:0,ty:0,tz:0,
    start:h.point.clone(),plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()).negate(),h.point)};
-  if(m==='squeeze'||m==='pop')p.r*=SQ[st.i].reach||1;p.ir2=1/(p.r*p.r);p.grass=!!SQ[st.i].field&&p.ay>.27&&(m==='squeeze'||m==='poke');ptrs.set(e.pointerId,p);
+  if(m==='squeeze'||m==='pop')p.r*=SQ[st.i].reach||1;if(m==='stretch')p.r=SQ[st.i].tug||p.r;p.ir2=1/(p.r*p.r);p.grass=!!SQ[st.i].field&&p.ay>.27&&(m==='squeeze'||m==='poke');ptrs.set(e.pointerId,p);
   if(m==='pop'){popOn=true;placeRing(e,popP);ring.style.opacity=1}
   if(m!=='wax')A.press(p.force,p.grass);
   if(p.grass&&m==='squeeze')p.burst=5;
@@ -1803,13 +1947,13 @@ function frame(now){
  // appear
  if(appear<1){appear=Math.min(1,appear+dt/.7);const s=1+Math.exp(-6*appear)*Math.sin(16*appear-Math.PI/2);cur.group.scale.setScalar(appear>=1?1:Math.max(.01,s))}
  // physics
- holder.updateMatrixWorld(true);
+ holder.updateMatrixWorld(true);if(cur.sea)cur.sea.carry(yawV,pitch,dt);
  const out={motion:0,comp:0,crack:0};
  if(P.length||cur.inflate>0||cur.awake){
   const n=Math.max(1,Math.ceil(dt/(1/60))),h=dt/n;let m=0;
   for(let k=0;k<n;k++)m=cur.step(h,P,out);
   cur.refresh();
-  cur.awake=P.length>0||cur.inflate>0||m>.0004||Math.abs(cur.sq)>.0005;
+  cur.awake=!!cur.sea||P.length>0||cur.inflate>0||m>.0004||Math.abs(cur.sq)>.0005;
  }
  {const ev=[];cur.plates(dt,P.length>0,ev);for(const[k]of ev)k==='crack'?A.waxCrack(30):A.waxBreak()}
  cur.paintWax();
@@ -1828,7 +1972,7 @@ function frame(now){
   sl+=Math.max(0,(p.speed-(p.ls||0))/dt);p.ls=p.speed}
  snd.press=pr+(P.length?Math.max(0,cur.sqv)*.6:0);snd.slide=Math.min(1,sl/700);snd.depth=Math.max(dp,cur.sq);
  snd.rise=Math.max(0,-cur.sqv);snd.sqv=cur.sqv;snd.pressing=P.length>0;
- snd.grass=P.some(p=>p.grass)?1:0;snd.pet=P.length>0;snd.dten=Math.max(0,tS-lastTen);lastTen=tS;snd.hold=popOn?popP:0;snd.brush=brush;snd.wax=cur.waxAvg||0;
+ snd.grass=P.some(p=>p.grass)?1:0;snd.pet=P.length>0;snd.dten=Math.max(0,tS-lastTen);lastTen=tS;snd.hold=popOn?popP:0;snd.brush=brush;snd.wax=cur.waxAvg||0;snd.sea=cur.sea?cur.sea.loud:0;
  A.frame(snd,dt);
  if(thumbQ.length&&(tF++&1))drawThumb();
  R.render(scene,cam);
