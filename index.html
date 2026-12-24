@@ -60,12 +60,15 @@
     </div>
 
     <script>
-      // if a file or the 3D library can't be fetched, say so instead of waiting for ever
+      // if the game can't start, say why instead of waiting for ever
       addEventListener(
         'error',
         (e) => {
-          if (e.target.tagName === 'SCRIPT' && !document.body.dataset.ready)
-            document.querySelector('#load').textContent = 'The game did not load. Check your connection and reload.';
+          if (document.body.dataset.ready) return;
+          const say = (text) => (document.querySelector('#load').textContent = text);
+          if (e.target.tagName === 'SCRIPT') say('The game did not load. Check your connection and reload.');
+          else if (/WebGL/.test(e.message))
+            say("This browser can't show 3D (it needs WebGL 2). Update your phone or browser, or try another one.");
         },
         true,
       );
