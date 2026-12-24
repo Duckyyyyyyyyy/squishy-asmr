@@ -41,6 +41,8 @@ declare global {
     rough: number;
     /** clear coat, 0 to 1 */
     cc: number;
+    /** shiny only where the model's gloss picture says it is wet */
+    wet?: boolean;
     opacity?: number;
     /** speckle in the colour */
     grain?: number;

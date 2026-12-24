@@ -99,7 +99,7 @@ class Squishy {
     if (def.face && this.faceTex) this.cu.uFace = { value: this.faceTex };
     const face = !!this.cu.uFace;
     const coat = !!def.swell;
-    mat.customProgramCacheKey = () => (coat ? 'sq-coat' : face ? 'sq-face' : 'sq');
+    mat.customProgramCacheKey = () => (coat ? 'sq-coat' : face ? 'sq-face' : def.wet ? 'sq-wet' : 'sq');
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.cu);
       sh.vertexShader =
@@ -131,6 +131,12 @@ class Squishy {
           '#include <roughnessmap_fragment>',
           '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,0.1,clamp(vWax,0.0,1.0)),.55,crk);',
         );
+      // juicy toys: wax covers the picture instead of tinting it
+      if (def.wet)
+        sh.fragmentShader = sh.fragmentShader.replace(
+          '#include <color_fragment>',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),clamp(vWax*1.4,0.,.72));\n#include <color_fragment>',
+        );
       // dark coat: wax covers the picture instead of tinting it, and the red channel of the gloss picture dims the sheen on fur
       if (coat)
         sh.fragmentShader = sh.fragmentShader
@@ -161,6 +167,16 @@ class Squishy {
       mat.roughness = mat.metalness = 1;
       mat.envMapIntensity = 0.55;
       mat.color.setScalar(0.72);
+    }
+    if (def.wet && def.orm) {
+      // juicy toys: the red channel of the gloss picture says where a wet film lies, and it follows the fine relief
+      mat.clearcoat = 1;
+      mat.clearcoatMap = def.orm;
+      mat.clearcoatRoughness = 0.1;
+      mat.clearcoatNormalMap = def.nmap;
+      mat.clearcoatNormalScale.set(1, -1);
+      mat.envMapIntensity = 0.34;
+      mat.color.setScalar(0.78);
     }
     if (def.painted) {
       mat.envMapIntensity = 0.45;
