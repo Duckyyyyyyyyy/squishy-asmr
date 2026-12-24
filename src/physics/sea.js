@@ -8,6 +8,9 @@ import { Squishy } from './squishy.js';
    where they press, letting go lets it rush back, and turning or tipping the toy makes it slosh.
    The block of water then bends with the toy: its points ride the same springs as the skin around it. */
 const SEA_T = { value: 0 };
+// The waves always move on by the same small time, whatever the screen does. If this step kept changing (one step
+// in this picture, two in the next), it would pump up the shortest ripples until the water broke into spikes.
+const WAVE_STEP = 1 / 240;
 class Sea {
   constructor(sq) {
     this.sq = sq;
@@ -30,6 +33,7 @@ class Sea {
     this.hv = new Float32Array(NX * NZ);
     this.gx = this.gz = this.kx = this.kz = 0;
     this.time = 0;
+    this.owed = 0; // time the waves have not caught up with yet
     this.e = 0;
     this.surge = 0;
     this.way = 0;
@@ -272,6 +276,7 @@ class Sea {
   reset() {
     this.way = 0;
     this.surge = 0;
+    this.owed = 0;
     this.h.fill(0);
     this.hv.fill(0);
     this.kx = this.kz = 0;
@@ -321,8 +326,7 @@ class Sea {
     const dx = (2 * X) / (NX - 1),
       dz = (2 * Z) / (NZ - 1),
       c2 = 2.3 * 2.3,
-      n = Math.max(2, Math.ceil((dt * 2.3 * 1.6) / Math.min(dx, dz))),
-      t = dt / n,
+      t = WAVE_STEP,
       damp = Math.exp(-t * 0.85),
       gx = this.gx,
       gz = this.gz;
@@ -340,7 +344,8 @@ class Sea {
         for (let j = 0; j < NZ; j++) hv[j * NX + i] += a;
       }
     }
-    for (let s = 0; s < n; s++) {
+    this.owed += dt;
+    for (; this.owed >= t; this.owed -= t) {
       for (let j = 0; j < NZ; j++)
         for (let i = 0; i < NX; i++) {
           const k = j * NX + i,
