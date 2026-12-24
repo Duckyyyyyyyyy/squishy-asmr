@@ -11,7 +11,7 @@ Install [Node.js](https://nodejs.org) 22 or newer, then in this folder:
 | `npm install` | Once, to fetch the tools |
 | `npm run dev` | Opens the game on your computer and refreshes it when you save a file |
 | `npm run check` | Looks for mistakes in the code (wrong names, missing fields) without running it |
-| `npm run build` | Makes the small, packed version in `dist/` |
+| `npm run build` | Makes the small, packed version in `dist/`, the one Cloudflare serves |
 | `npm run preview` | Plays the packed version |
 | `npm run format` | Tidies the code layout |
 | `npm run three` | Refreshes `src/lib/three.min.js` after changing the three.js version in `package.json` |
@@ -39,15 +39,12 @@ The code is JavaScript checked with TypeScript: `src/types.d.ts` says what a squ
 
 ## Putting it online
 
-Both sites can serve this folder as it is, with nothing to build:
+A push to `main` updates both sites:
 
-- GitHub Pages (Settings, Pages, deploy from the `main` branch, `/ (root)`): https://duckyyyyyyyyy.github.io/squishy-asmr/
-- Cloudflare: https://fuwafuwa-squishy.ducky0216.workers.dev
+- **Cloudflare**: https://fuwafuwa-squishy.ducky0216.workers.dev. `wrangler.jsonc` tells it to pack the game (`npm run build`) and serve `dist/`.
+- **GitHub Pages** (Settings, Pages, deploy from the `main` branch, `/ (root)`): https://duckyyyyyyyyy.github.io/squishy-asmr/. It serves this folder as it is, with nothing to build.
 
-To serve the packed version instead (optional, a smaller first download):
-
-- **GitHub Pages**: in Settings, Pages, set the source to GitHub Actions. Then in Settings, Secrets and variables, Actions, Variables, add `BUILT_PAGES` with the value `true`.
-- **Cloudflare**: in the project's build settings, set the build command to `npm run build` and serve the `dist` folder.
+GitHub Pages can serve the packed version too (optional, a smaller first download): in Settings, Pages, set the source to GitHub Actions, then in Settings, Secrets and variables, Actions, Variables, add `BUILT_PAGES` with the value `true`.
 
 ## Squishies
 

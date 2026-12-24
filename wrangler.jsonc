@@ -1,0 +1,7 @@
+{
+  // Tells Cloudflare what to put online: it packs the game with Vite and serves the result.
+  "name": "fuwafuwa-squishy",
+  "compatibility_date": "2026-12-17",
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist" }
+}
