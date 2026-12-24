@@ -50,7 +50,7 @@ GitHub Pages can serve the packed version too (optional, a smaller first downloa
 
 | Squishy | Feel | Sound |
 | --- | --- | --- |
-| Butter | Slow-rise foam in a paper wrapper | Soft foam squish, wrapper crinkle, airy hiss as it rises |
+| Butter | A stick of butter peeking out of its paper wrapper, tied with pink twine and a bow, with butter curls on top and a slice cut off the end (`models/classic_butter.glb`, 1.5 MB). One fused piece with painted colours. If it can't load, a plain bar stands in | Soft foam squish, wrapper crinkle, airy hiss as it rises |
 | Swiss cheese | A cube of heavy dough cheese with holes, very slow | Soft, muffled squish with a faint sticky crackle |
 | Glazed donut | Mochi foam with glossy glaze | Airy puffs and sticky clicks |
 | Milk toast | The slowest rise | Dry airy hiss and crumb crunch |
@@ -62,9 +62,9 @@ GitHub Pages can serve the packed version too (optional, a smaller first downloa
 | Jelly tube | Squeezy gel tube with floating stars | Thick glossy squelch and tacky clicks |
 | Cream mochi | Huge gooey dough block | The recorded sticky crackle |
 | Cookie ball | Glossy jelly ball with cookie bits | Tacky squish and small crackles |
-| Fruit butter | Butter foam with a whole and a halved strawberry, a kiwi slice, an orange slice and blueberries pressed in. Real-looking fruit with seeds, dimples, juicy gloss and slice patterns, all drawn in code (no photos) | Butter's recorded squish |
-| Choco butter | Butter foam with snapped pieces of a plain chocolate bar (raised squares, glossy finish, broken edge), broken chunks and curled shavings, all drawn in code | Butter's recorded squish |
-| Candy butter | Butter foam with a lollipop, wrapped candies and sprinkles | Butter's recorded squish |
+| Fruit butter | The same butter bar under dripping cream, piled with strawberries, orange and kiwi slices, blueberries, raspberries, mint and blossoms (`models/fruit_butter.glb`, 1.6 MB). One fused piece with painted colours. If it can't load, a plain bar stands in | Butter's recorded squish |
+| Choco butter | The same butter bar under melted chocolate, with a half-eaten chocolate bar in its wrapper, cookies, truffles, wafer rolls, curls and piped cream (`models/choco_butter.glb`, 1.4 MB). One fused piece with painted colours. If it can't load, a plain bar stands in | Butter's recorded squish |
+| Candy butter | The same butter bar under pink icing, with three gummy bears, swirl lollipops, wrapped candies, macarons and sprinkles (`models/candy_butter.glb`, 1.4 MB). One fused piece with painted colours. If it can't load, a plain bar stands in | Butter's recorded squish |
 | Thock keycap | A giant squishy keycap with a dished top | Deep mechanical-keyboard thock, softer upstroke on release |
 | Squish keyboard | A soft 75% keyboard in cream, black and white, after a reference picture: split F-row, nav column, printed legends | Real key presses and releases from the typing clip |
 | Tulip field | Butter foam with a patch of grass and 78 tulips in seven colours on top, in rows like a bulb farm. Squeezing makes the flowers sway and blows petals away | Butter's recorded squish, plus a grass and leaf rustle made in the browser when you poke or squeeze the flowers |

@@ -1,28 +1,39 @@
-import { RT, butterColor, topBlock, topSpots } from './parts/toppings.js';
+import { planes, star } from '../shapes/geometry.js';
 
 /** @type {Toy} */
 export default {
   name: 'Choco butter',
   cat: 'Toppings',
   sq: '#f6e2c0',
-  sw: ['#fde89c', '#5b3214'],
-  yaw: -0.4,
-  pitch: 0.45,
-  note: 'Butter foam with snapped pieces of a chocolate bar stuck in, broken chunks and curled shavings on top.',
-  k: 6,
-  c: 18,
-  depth: 0.34,
-  rough: 0.55,
+  sw: ['#ffda74', '#7b4a32'],
+  yaw: 0.3,
+  pitch: 0.22,
+  note: 'Butter foam under melted chocolate, with a half-eaten chocolate bar, cookies, truffles, wafer rolls and a swirl of cream.',
+  k: 7,
+  c: 16,
+  depth: 0.24,
+  reach: 0.66,
+  pull: 0.4,
+  rough: 0.5,
   cc: 0.15,
   pop: 1.3,
-  infl: 0.7,
+  infl: 0.5,
   snd: 'butter',
-  shape: topBlock,
-  color: butterColor,
-  decor: (sq) => {
-    const at = topSpots(sq, 14, 0.62, 0.4);
-    for (let k = 0; k < 3; k++) RT(sq, at[k], 'bar', { spin: k * 1.1 + 0.3, k: 1.55 });
-    for (let k = 3; k < 8; k++) RT(sq, at[k], 'chunk', { k: 1.4 });
-    for (let k = 8; k < 14; k++) RT(sq, at[k], 'curl', { k: 1.5, off: -0.004 });
-  },
+  glb: 'models/choco_butter.glb',
+  wide: 2.3,
+  shape: () =>
+    star(
+      planes(
+        [
+          [1, 0, 0, 0.8],
+          [-1, 0, 0, 0.8],
+          [0, 1, 0, 0.21],
+          [0, -1, 0, 0.21],
+          [0, 0, 1, 0.24],
+          [0, 0, -1, 0.24],
+        ],
+        9,
+      ),
+    ),
+  color: () => '#ffda74',
 };

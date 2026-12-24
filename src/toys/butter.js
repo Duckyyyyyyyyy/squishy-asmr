@@ -5,39 +5,35 @@ export default {
   name: 'Butter',
   cat: 'Food',
   sq: '#ffe7a3',
-  sw: ['#fbe08a', '#4a78c2'],
-  yaw: 0.45,
-  pitch: 0.18,
-  note: 'Slow-rise butter foam in a crinkly paper wrapper. It sighs back up after every squeeze.',
+  sw: ['#ffd45f', '#6b9fe6'],
+  yaw: -0.38,
+  pitch: 0.26,
+  note: 'A stick of butter peeking out of its paper wrapper, tied with pink twine, with fresh curls on top and a slice cut off the end.',
   k: 7,
-  c: 18,
-  depth: 0.34,
-  rough: 0.6,
-  cc: 0.12,
+  c: 16,
+  depth: 0.24,
+  reach: 0.66,
+  pull: 0.4,
+  rough: 0.5,
+  cc: 0.15,
   pop: 1.3,
-  infl: 0.7,
+  infl: 0.5,
   snd: 'butter',
+  glb: 'models/classic_butter.glb',
+  wide: 2.4,
   shape: () =>
     star(
       planes(
         [
-          [1, 0, 0, 0.86],
-          [-1, 0, 0, 0.86],
-          [0, 1, 0, 0.36],
-          [0, -1, 0, 0.36],
-          [0, 0, 1, 0.42],
-          [0, 0, -1, 0.42],
+          [1, 0, 0, 0.8],
+          [-1, 0, 0, 0.8],
+          [0, 1, 0, 0.21],
+          [0, -1, 0, 0.21],
+          [0, 0, 1, 0.24],
+          [0, 0, -1, 0.24],
         ],
-        10,
+        9,
       ),
     ),
-  color: (p, n) => {
-    const edge = -0.12 + 0.025 * Math.sin(p.y * 25) + 0.02 * Math.sin(p.z * 31);
-    if (p.x < edge) {
-      if (p.x > -0.62 && p.x < -0.5) return '#4a78c2';
-      if (p.x > -0.68 && p.x < -0.65) return '#d6ae52';
-      return '#f2ece0';
-    }
-    return n.y > 0.5 ? '#fde89c' : '#f8d676';
-  },
+  color: () => '#ffda74',
 };

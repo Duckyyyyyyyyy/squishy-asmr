@@ -19,6 +19,7 @@ export function select(i) {
   }
   const def = SQ[i];
   if (needsFile(def)) {
+    if (!S.cur) syncUI(); // the first toy of all: show the tools while it downloads
     markLoading(i, true);
     loadToy(def).finally(() => {
       markLoading(i, false);
