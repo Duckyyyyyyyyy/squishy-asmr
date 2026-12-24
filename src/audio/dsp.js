@@ -1,0 +1,461 @@
+/* ---------- sound ---------- */
+// Every sound is a short one-shot, rendered once into a buffer when sound starts and then
+// played at a volume and pitch that follow how fast and how deep you press.
+// Nothing loops, so a finger that rests still is silent.
+const DSP = (() => {
+  const TAU = Math.PI * 2;
+  const rng = (seed) => {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  // RBJ biquad; the cutoff may sweep from f0 to f1 over the buffer
+  function filt(x, sr, type, f0, q, f1 = f0, from = 0, to = x.length) {
+    let b0 = 0,
+      b1 = 0,
+      b2 = 0,
+      a1 = 0,
+      a2 = 0,
+      x1 = 0,
+      x2 = 0,
+      y1 = 0,
+      y2 = 0,
+      f = f0;
+    const n = to - from,
+      r = Math.pow(f1 / f0, 1 / Math.max(1, n));
+    for (let i = from; i < to; i++) {
+      if (((i - from) & 15) === 0) {
+        const w = (TAU * Math.min(f, sr * 0.45)) / sr,
+          cs = Math.cos(w),
+          al = Math.sin(w) / (2 * q),
+          a0 = 1 + al;
+        if (type === 'lp') {
+          b0 = (1 - cs) / 2;
+          b1 = 1 - cs;
+          b2 = b0;
+        } else if (type === 'hp') {
+          b0 = (1 + cs) / 2;
+          b1 = -(1 + cs);
+          b2 = b0;
+        } else {
+          b0 = al;
+          b1 = 0;
+          b2 = -al;
+        }
+        b0 /= a0;
+        b1 /= a0;
+        b2 /= a0;
+        a1 = (-2 * cs) / a0;
+        a2 = (1 - al) / a0;
+      }
+      const y = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = x[i];
+      y2 = y1;
+      y1 = y;
+      x[i] = y;
+      f *= r;
+    }
+    return x;
+  }
+  // a closing air bubble in a liquid (van den Doel's model): a sine that rises in pitch and dies away.
+  // visc > 1 damps it harder, which is what makes it sound thick and slimy rather than watery.
+  function bubble(o, sr, t0, f0, amp, xi = 0.1, visc = 1) {
+    const d = (0.0433 * f0 + 0.0072 * Math.pow(f0 / 3, 1.5)) * visc,
+      s = xi * d,
+      i0 = Math.floor(t0 * sr),
+      n = Math.min(o.length - i0, Math.ceil((6.9 / d) * sr)),
+      k = Math.exp(-d / sr);
+    let ph = 0,
+      e = amp;
+    for (let i = 0; i < n; i++) {
+      ph += (TAU * f0 * (1 + (s * i) / sr)) / sr;
+      o[i0 + i] += e * Math.sin(ph);
+      e *= k;
+    }
+  }
+  // a damped sine: the ring of a thin shell, a thump, a creak
+  function mode(o, sr, t0, f, tau, amp, f1 = f) {
+    const i0 = Math.floor(t0 * sr),
+      n = Math.min(o.length - i0, Math.ceil(tau * 6.9 * sr)),
+      k = Math.exp(-1 / (tau * sr)),
+      r = Math.pow(f1 / f, 1 / n);
+    let ph = 0,
+      e = amp,
+      ff = f;
+    for (let i = 0; i < n; i++) {
+      ph += (TAU * ff) / sr;
+      ff *= r;
+      o[i0 + i] += e * Math.sin(ph);
+      e *= k;
+    }
+  }
+  // a tiny band-limited tick: one cell of foam, one fibre of paper, one grain of snow
+  function tick(o, sr, t0, dur, amp, type, fc, q, R) {
+    const i0 = Math.floor(t0 * sr),
+      n = Math.min(o.length - i0, Math.max(4, Math.ceil(dur * sr))),
+      g = new Float32Array(n + Math.ceil(0.004 * sr));
+    for (let i = 0; i < n; i++) g[i] = (R() * 2 - 1) * Math.exp((-5 * i) / n);
+    filt(g, sr, type, fc, q);
+    for (let i = 0; i < g.length && i0 + i < o.length; i++) o[i0 + i] += g[i] * amp;
+  }
+  // a short wet low "schlp": brown noise through a resonant band that slides down, like a mouth shape
+  function slosh(o, sr, t0, dur, amp, fA, fB, q, R) {
+    const i0 = Math.floor(t0 * sr),
+      n = Math.min(o.length - i0, Math.ceil(dur * sr)),
+      g = new Float32Array(n);
+    let l = 0;
+    for (let i = 0; i < n; i++) {
+      l = (l + 0.06 * (R() * 2 - 1)) * 0.985;
+      const t = i / n;
+      g[i] = l * Math.min(1, i / (0.004 * sr)) * (1 - t) * (1 - t);
+    }
+    filt(g, sr, 'bp', fA, q, fB);
+    filt(g, sr, 'lp', 1600, 0.7);
+    for (let i = 0; i < n; i++) o[i0 + i] += g[i] * amp * 6;
+  }
+  function finish(o, sr, peak = 0.9) {
+    let m = 0;
+    for (let i = 0; i < o.length; i++) {
+      const a = Math.abs(o[i]);
+      if (a > m) m = a;
+    }
+    const g = m > 0 ? peak / m : 0,
+      f = Math.min(o.length, Math.ceil(0.006 * sr));
+    for (let i = 0; i < o.length; i++) o[i] *= g;
+    for (let i = 0; i < f; i++) o[o.length - 1 - i] *= i / f;
+    // trim trailing near-silence
+    let e = o.length;
+    while (e > 64 && Math.abs(o[e - 1]) < 1e-4) e--;
+    return o.subarray(0, e);
+  }
+  const lu = (R, a, b) => a * Math.pow(b / a, R()),
+    U = (R, a, b) => a + R() * (b - a);
+  // ---- the sound recipes; each returns one variation ----
+  const make = {
+    // wet slime / taba jelly squelch
+    squelch(sr, R, p) {
+      const dur = U(R, p.dur * 0.75, p.dur * 1.25),
+        o = new Float32Array(Math.ceil((dur + 0.12) * sr));
+      if (p.body) slosh(o, sr, 0, dur * 1.1, p.body, p.bf * U(R, 1.3, 1.8), p.bf * U(R, 0.45, 0.6), U(R, 2, 3.5), R);
+      const n = Math.round(p.n * U(R, 0.7, 1.3));
+      for (let i = 0; i < n; i++)
+        bubble(o, sr, dur * Math.pow(R(), 1.5), lu(R, p.lo, p.hi), 0.25 + 0.75 * R() * R(), U(R, p.xi * 0.6, p.xi * 1.4), p.visc);
+      if (p.tail) bubble(o, sr, dur * U(R, 0.7, 1), lu(R, p.lo, p.lo * 2), 0.9, 0.6, p.visc * 0.8);
+      filt(o, sr, 'lp', p.lp || 4200, 0.7);
+      filt(o, sr, 'hp', 70, 0.7);
+      return finish(o, sr);
+    },
+    // sticky surface letting go of a finger: a small suction pop
+    suck(sr, R, p) {
+      const o = new Float32Array(Math.ceil(0.09 * sr));
+      tick(o, sr, 0, 0.0012, 0.35, 'hp', 2200, 0.7, R);
+      bubble(o, sr, 0.0008, lu(R, p.lo || 450, p.hi || 900), 1, U(R, 0.5, 0.9), p.visc || 1.6);
+      if (R() < 0.6) bubble(o, sr, U(R, 0.012, 0.03), lu(R, 900, 1600), 0.35, 0.3, 2.2);
+      filt(o, sr, 'lp', 5000, 0.7);
+      return finish(o, sr);
+    },
+    // tacky silicone peeling off: a little run of sticky clicks ending in a pop
+    peel(sr, R, p) {
+      const dur = U(R, 0.04, 0.12),
+        o = new Float32Array(Math.ceil((dur + 0.08) * sr)),
+        n = 3 + Math.floor(R() * 7);
+      for (let i = 0; i < n; i++) {
+        const t = dur * Math.pow(R(), 0.7);
+        tick(o, sr, t, U(R, 0.0004, 0.0012), 0.2 + 0.8 * R() * R(), 'bp', lu(R, 1500, 4200), 1.4, R);
+        if (R() < 0.5) bubble(o, sr, t, lu(R, 900, 2200), 0.3 * R(), 0.3, 2.5);
+      }
+      bubble(o, sr, dur, lu(R, p.lo || 500, p.hi || 1000), 0.8, 0.7, 1.8);
+      filt(o, sr, 'lp', 6500, 0.7);
+      return finish(o, sr);
+    },
+    // fingers brushing through grass and tulip leaves: a soft swish of air with many tiny blade and leaf ticks
+    rustle(sr, R) {
+      const dur = U(R, 0.22, 0.45),
+        o = new Float32Array(Math.ceil((dur + 0.05) * sr)),
+        n0 = Math.floor(dur * sr),
+        sw = new Float32Array(o.length);
+      for (let i = 0; i < n0; i++) sw[i] = R() * 2 - 1;
+      filt(sw, sr, 'bp', lu(R, 1600, 2400), 0.6, lu(R, 3500, 5500), 0, n0);
+      for (let i = 0; i < n0; i++) {
+        const t = i / n0;
+        o[i] += sw[i] * 0.3 * Math.pow(Math.sin(Math.PI * t), 1.6);
+      }
+      const n = Math.round(U(R, 45, 95));
+      for (let k = 0; k < n; k++) {
+        const t = dur * Math.pow(R(), 0.9),
+          env = Math.pow(Math.sin((Math.PI * t) / dur), 0.8);
+        tick(o, sr, t, U(R, 0.0004, 0.003), (0.08 + Math.pow(R(), 3) * 0.9) * env, 'bp', lu(R, 1400, 7500), U(R, 0.7, 1.8), R);
+      }
+      filt(o, sr, 'lp', 9000, 0.7);
+      return finish(o, sr, 0.8);
+    },
+    // a cat's purr: about 25 throat pulses a second, louder breathing out than breathing in,
+    // each a short noisy burst over a low body thump, kept bright enough to carry on a phone speaker
+    purr(sr, R) {
+      const ex = U(R, 1.6, 1.9),
+        gap = U(R, 0.08, 0.14),
+        inh = U(R, 1.1, 1.4),
+        dur = ex + gap + inh,
+        o = new Float32Array(Math.ceil((dur + 0.06) * sr));
+      const phase = (t0, len, rate, amp, br) => {
+        let t = t0;
+        while (t < t0 + len) {
+          const u = (t - t0) / len,
+            env = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.12)), 0.6) * amp * (0.8 + 0.4 * R());
+          const i0 = Math.floor(t * sr),
+            n = Math.floor(sr * U(R, 0.018, 0.026));
+          for (let i = 0; i < n && i0 + i < o.length; i++) {
+            const e = Math.exp(-i / (sr * 0.006)) * (1 - Math.exp(-i / (sr * 0.0015)));
+            o[i0 + i] += (R() * 2 - 1) * e * env * br * 3;
+          }
+          mode(o, sr, t, U(R, 95, 130), 0.012, env * 0.4);
+          mode(o, sr, t, U(R, 240, 320), 0.007, env * 0.4);
+          mode(o, sr, t, U(R, 480, 640), 0.004, env * 0.3);
+          t += 1 / (rate * U(R, 0.95, 1.05));
+        }
+      };
+      phase(0, ex, U(R, 25, 28), 1, 0.8);
+      phase(ex + gap, inh, U(R, 21, 24), 0.6, 0.6);
+      const lo = Float32Array.from(o),
+        hi = Float32Array.from(o);
+      filt(lo, sr, 'lp', 1200, 0.7);
+      filt(hi, sr, 'bp', 1600, 0.7);
+      for (let i = 0; i < o.length; i++) o[i] = lo[i] + hi[i] * 0.8;
+      return finish(o, sr, 0.9);
+    },
+    // crinkly paper wrapper
+    crinkle(sr, R) {
+      const dur = U(R, 0.06, 0.18),
+        o = new Float32Array(Math.ceil((dur + 0.03) * sr)),
+        n = 5 + Math.floor(R() * 12);
+      for (let i = 0; i < n; i++) {
+        const a = Math.pow(R(), 3);
+        tick(o, sr, dur * R(), U(R, 0.0003, 0.0025), 0.15 + a, 'bp', lu(R, 2200, 7000), U(R, 0.8, 2), R);
+        if (a > 0.4) mode(o, sr, dur * R(), lu(R, 2800, 5200), 0.002, a * 0.25);
+      }
+      return finish(o, sr, 0.8);
+    },
+    // dry foam cells collapsing under a finger (slow-rise squishy close to the mic)
+    foam(sr, R, p) {
+      const dur = U(R, p.dur * 0.8, p.dur * 1.2),
+        o = new Float32Array(Math.ceil((dur + 0.05) * sr)),
+        n = Math.round(p.n * U(R, 0.7, 1.3));
+
+      for (let i = 0; i < n; i++) {
+        const a = Math.pow(R(), 2.5);
+        tick(
+          o,
+          sr,
+          dur * Math.pow(R(), 1.3),
+          U(R, 0.0004, 0.0018),
+          (0.15 + a) * 3,
+          'bp',
+          lu(R, p.lo || 1200, p.hi || 4000),
+          1.1,
+          R,
+        );
+      }
+      if (p.wet) for (let i = 0; i < p.wet; i++) bubble(o, sr, dur * R(), lu(R, 600, 1600), 0.5 * R(), 0.2, 2.5);
+      filt(o, sr, 'lp', p.lp || 5500, 0.7);
+      filt(o, sr, 'hp', 60, 0.7);
+      return finish(o, sr, 0.85);
+    },
+    // one sticky crackle: the skin of a squishy unsticking from itself and from your finger,
+    // the main sound of close-up squishy videos. 2 to 5 ms, mostly between 1.5 and 6 kHz.
+    crackle(sr, R, p) {
+      const o = new Float32Array(Math.ceil(0.03 * sr)),
+        lo = p.lo || 1500,
+        hi = p.hi || 6000;
+      tick(o, sr, 0, U(R, 0.0003, 0.0012), 1, 'bp', lu(R, lo, hi), U(R, 1.2, 3), R);
+      if (R() < 0.55) mode(o, sr, U(R, 0, 0.0005), lu(R, lo * 1.4, hi), U(R, 0.0012, 0.004), U(R, 0.15, 0.45));
+      if (R() < (p.suck || 0.2)) {
+        const f = lu(R, 650, 1300);
+        mode(o, sr, 0.0005, f, U(R, 0.003, 0.006), U(R, 0.2, 0.4), f * 0.55);
+      }
+      filt(o, sr, 'hp', 450, 0.7);
+      return finish(o, sr, 0.9);
+    },
+    // a mechanical keyboard 'thock': a dull bottom-out, then the deep ring of the keycap and case.
+    // The faint plastic tick stays low so it sounds creamy rather than clacky. 'up' is the softer,
+    // higher sound of the key coming back up.
+    thock(sr, R, p) {
+      const o = new Float32Array(Math.ceil(0.12 * sr)),
+        f = U(R, p.f0 * 0.95, p.f0 * 1.05),
+        up = p.up ? 1 : 0;
+      // the switch bottoming out: a short, sharp click
+      tick(o, sr, 0, U(R, 0.0004, 0.0008), up ? 0.45 : 0.75, 'bp', U(R, 3000, 5000), 0.9, R);
+      // the keycap's plastic ring, short so it reads as crisp rather than clacky
+      mode(o, sr, 0, lu(R, 1600, 2500), U(R, 0.003, 0.005), up ? 0.4 : 0.5);
+      // the deep body of the key and case: the 'thock'
+      mode(o, sr, 0.0003, f, U(R, 0.01, 0.014) * (up ? 0.6 : 1), 1, f * 0.94);
+      mode(o, sr, 0.0003, f * U(R, 2.2, 2.5), U(R, 0.005, 0.007), 0.5);
+      if (!up) mode(o, sr, 0.0005, U(R, 150, 180), U(R, 0.014, 0.02), 0.35);
+      filt(o, sr, 'lp', 7000, 0.7);
+      filt(o, sr, 'hp', 80, 0.7);
+      return finish(o, sr, 0.9);
+    },
+    // a single foam cell, for the slow rise
+    fizz(sr, R, p) {
+      const o = new Float32Array(Math.ceil(0.02 * sr));
+      tick(o, sr, 0, U(R, 0.0003, 0.001), 1, 'bp', lu(R, p.lo || 1500, p.hi || 3800), 1, R);
+      if (!p.dry && R() < 0.4) bubble(o, sr, 0, lu(R, 1400, 2800), 0.4, 0.2, 3);
+      return finish(o, sr, 0.8);
+    },
+    // packed snow or flour: a crunch with a little creak in it
+    crunch(sr, R) {
+      const dur = U(R, 0.08, 0.2),
+        o = new Float32Array(Math.ceil((dur + 0.04) * sr)),
+        n = 14 + Math.floor(R() * 24);
+      mode(o, sr, 0, U(R, 80, 120), 0.02, 0.15, 60);
+      for (let i = 0; i < n; i++) {
+        const t = dur * Math.pow(R(), 1.4),
+          a = (0.2 + Math.pow(R(), 2)) * 1.6;
+        tick(o, sr, t, U(R, 0.002, 0.009), a, 'lp', lu(R, 1400, 3200), 0.8, R);
+        if (R() < 0.35) mode(o, sr, t, lu(R, 500, 1100), 0.006, a * 0.3);
+      }
+      return finish(o, sr);
+    },
+    // rubber duck reed squeak; 'in' is the softer, lower squeak of air going back in
+    squeak(sr, R, p) {
+      const dur = U(R, p.dur * 0.8, p.dur * 1.2),
+        o = new Float32Array(Math.ceil((dur + 0.05) * sr)),
+        f0 = U(R, p.f * 0.95, p.f * 1.05),
+        gl = p.glide * U(R, 0.7, 1.3);
+      const vib = U(R, 22, 34),
+        vd = U(R, 0.01, 0.025);
+      let ph = 0,
+        l = 0;
+      for (let i = 0; i < o.length; i++) {
+        const t = i / sr,
+          u = Math.min(1, t / dur);
+        const f = f0 * (1 + gl * Math.sin(u * Math.PI * 0.5)) * (1 + vd * Math.sin(TAU * vib * t));
+        ph += (TAU * f) / sr;
+        const env = Math.min(1, t / 0.012) * (t < dur ? 1 : Math.exp(-(t - dur) / 0.012)) * (1 - 0.3 * u);
+        let s = 0;
+        for (let h = 1; h <= 9; h++) s += Math.sin(ph * h) / Math.pow(h, 1.15);
+        l = (l + 0.05 * (R() * 2 - 1)) * 0.99;
+        o[i] = env * (s + l * p.air * 3);
+      }
+      filt(o, sr, 'bp', p.formant || 2600, 0.9);
+      filt(o, sr, 'lp', 7000, 0.7);
+      return finish(o, sr);
+    },
+    // jelly wobble: a soft low bloop
+    bloop(sr, R) {
+      const o = new Float32Array(Math.ceil(0.12 * sr));
+      bubble(o, sr, 0, lu(R, 170, 330), 1, U(R, 0.2, 0.45), 1.8);
+      mode(o, sr, 0, U(R, 70, 95), 0.03, 0.35);
+      filt(o, sr, 'lp', 2500, 0.7);
+      return finish(o, sr, 0.8);
+    },
+    // finger landing: a muted soft thud
+    thud(sr, R) {
+      const o = new Float32Array(Math.ceil(0.07 * sr));
+      mode(o, sr, 0, U(R, 85, 120), 0.018, 1, U(R, 55, 70));
+      for (let i = 0; i < 5; i++) tick(o, sr, R() * 0.006, 0.003, 0.3, 'lp', 600, 0.7, R);
+      filt(o, sr, 'lp', 900, 0.7);
+      return finish(o, sr, 0.7);
+    },
+    // a thin wax shell cracking
+    crack(sr, R) {
+      const o = new Float32Array(Math.ceil(0.05 * sr));
+      tick(o, sr, 0, 0.0005, 0.8, 'hp', 3000, 0.7, R);
+      const n = 3 + Math.floor(R() * 4);
+      for (let i = 0; i < n; i++) mode(o, sr, R() * 0.002, lu(R, 1800, 7500), U(R, 0.002, 0.012), 0.2 + 0.8 * R());
+      return finish(o, sr, 0.85);
+    },
+    snap(sr, R) {
+      const o = new Float32Array(Math.ceil(0.09 * sr));
+      tick(o, sr, 0, 0.001, 1, 'hp', 1500, 0.7, R);
+      for (let i = 0; i < 5; i++) mode(o, sr, R() * 0.003, lu(R, 700, 2600), U(R, 0.008, 0.03), 0.3 + 0.7 * R());
+      for (let i = 0; i < 6; i++) mode(o, sr, 0.004 + R() * 0.02, lu(R, 2500, 7000), U(R, 0.002, 0.008), 0.3 * R());
+      return finish(o, sr);
+    },
+    // dabbing soft wax on with a brush
+    dab(sr, R) {
+      const o = new Float32Array(Math.ceil(0.06 * sr));
+      bubble(o, sr, 0, lu(R, 500, 1100), 1, 0.3, 2.6);
+      filt(o, sr, 'lp', 3500, 0.7);
+      return finish(o, sr, 0.6);
+    },
+    // the squishy growing back
+    appear(sr, R) {
+      const o = new Float32Array(Math.ceil(0.3 * sr));
+      bubble(o, sr, 0, U(R, 200, 240), 1, 1.4, 1.2);
+      bubble(o, sr, 0.07, U(R, 330, 380), 0.6, 1.2, 1.4);
+      filt(o, sr, 'lp', 3000, 0.7);
+      return finish(o, sr, 0.7);
+    },
+    // hot wax: a slow thick glug
+    dip(sr, R) {
+      const o = new Float32Array(Math.ceil(1.5 * sr));
+      slosh(o, sr, 0, 0.35, 0.8, 700, 220, 2.5, R);
+      for (let i = 0; i < 34; i++) bubble(o, sr, 0.05 + 1.2 * Math.pow(R(), 1.3), lu(R, 110, 420), 0.3 + 0.7 * R(), 0.25, 1.3);
+      filt(o, sr, 'lp', 2600, 0.7);
+      return finish(o, sr, 0.8);
+    },
+    // air leaking out after a half-held pop
+    deflate(sr, R) {
+      const o = new Float32Array(Math.ceil(0.4 * sr));
+      for (let i = 0; i < 10; i++)
+        bubble(o, sr, (0.3 * i) / 10 + R() * 0.02, lu(R, 140, 320) * (1 - (0.4 * i) / 10), 0.5 + 0.5 * R(), 0.4, 2);
+      filt(o, sr, 'lp', 2200, 0.7);
+      return finish(o, sr, 0.7);
+    },
+    // big bursts
+    burst(sr, R, p) {
+      const o = new Float32Array(Math.ceil(0.7 * sr));
+      mode(o, sr, 0, U(R, 75, 95), 0.05, 0.55, 45);
+      tick(o, sr, 0, 0.002, 0.8, 'lp', 2500, 0.7, R);
+      if (p.kind === 'foam') {
+        for (let i = 0; i < 120; i++) {
+          const a = Math.pow(R(), 2.5);
+          tick(
+            o,
+            sr,
+            0.004 + 0.3 * Math.pow(R(), 1.6),
+            U(R, 0.0004, 0.0018),
+            (0.15 + a) * 3,
+            'bp',
+            lu(R, p.lo || 1200, p.hi || 4500),
+            1.1,
+            R,
+          );
+        }
+        if (!p.dry) slosh(o, sr, 0, 0.2, 0.35, 900, 300, 1.5, R);
+      }
+      if (p.kind === 'wet') {
+        slosh(o, sr, 0, 0.3, 1, 800, 220, 2.5, R);
+        for (let i = 0; i < 60; i++)
+          bubble(o, sr, 0.36 * Math.pow(R(), 1.6), lu(R, p.lo || 160, p.hi || 900), 0.3 + 0.7 * R() * R(), 0.35, 1.8);
+      }
+      if (p.kind === 'snow') {
+        for (let i = 0; i < 90; i++) {
+          const t = 0.4 * Math.pow(R(), 1.5);
+          tick(o, sr, t, U(R, 0.002, 0.01), (0.2 + Math.pow(R(), 2)) * 1.6, 'lp', lu(R, 1300, 3000), 0.8, R);
+        }
+      }
+      if (p.squeak) {
+        const sq = make.squeak(sr, R, { dur: 0.16, f: p.squeak, glide: 0.6, air: 0.08 });
+        for (let i = 0; i < sq.length && i < o.length; i++) o[i] += sq[i] * 0.6;
+      }
+      filt(o, sr, 'lp', 5000, 0.7);
+      filt(o, sr, 'hp', 40, 0.7);
+      return finish(o, sr, 0.95);
+    },
+  };
+  // render a bank of variations of one recipe
+  const bank = (sr, name, p = {}, n = 8, seed = 1) => {
+    const out = [];
+    for (let v = 0; v < n; v++) out.push(make[name](sr, rng(seed * 7919 + v * 104729), p));
+    return out;
+  };
+  return { bank, make, rng };
+})();
+
+export { DSP };

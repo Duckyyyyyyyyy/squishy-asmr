@@ -1,0 +1,182 @@
+// Fingers and mouse: on the toy they press, poke, pull, wax or pop it; beside it they turn it.
+import { A } from '../audio/player.js';
+import { canTouch } from '../game/phases.js';
+import { choice, pointers, stageState as S } from '../game/state.js';
+import * as T from '../lib/three.js';
+import { clamp } from '../lib/util.js';
+import { cam, cv } from '../render/scene.js';
+import { SQ } from '../toys/index.js';
+import { hideRing, placeRing, showRing } from './ring.js';
+import { markHintUsed } from './shelf.js';
+
+const RADIUS = { squeeze: 0.52, poke: 0.2, stretch: 0.52, wax: 0.3, pop: 0.3 };
+const TURN = 0.012; // radians for each pixel dragged
+const TILT = 0.008;
+
+const ray = new T.Raycaster();
+const ndc = new T.Vector2();
+
+function setRay(e) {
+  const r = cv.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+}
+
+function hitToy(e) {
+  const { cur } = S;
+  if (!cur || !cur.group.visible) return null;
+  setRay(e);
+  cur.g.computeBoundingSphere();
+  return ray.intersectObject(cur.mesh, false)[0] || null;
+}
+
+// where on the resting shape a hit is, and which way is in
+function anchor(hit) {
+  const { mesh, d, rn } = S.cur;
+  const l = mesh.worldToLocal(hit.point.clone());
+  const n = new T.Vector3();
+  let dx = 0;
+  let dy = 0;
+  let dz = 0;
+  for (const j of [hit.face.a, hit.face.b, hit.face.c]) {
+    dx += d[j * 3];
+    dy += d[j * 3 + 1];
+    dz += d[j * 3 + 2];
+    n.x += rn[j * 3];
+    n.y += rn[j * 3 + 1];
+    n.z += rn[j * 3 + 2];
+  }
+  return { ax: l.x - dx / 3, ay: l.y - dy / 3, az: l.z - dz / 3, dir: n.normalize().negate() };
+}
+
+function limitYaw(def) {
+  if (def.yawLim) S.yaw = clamp(S.yaw, def.yaw - def.yawLim, def.yaw + def.yawLim);
+}
+
+function down(e) {
+  if (!S.started) return;
+  e.preventDefault();
+  A.init();
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {}
+  S.idle = 0;
+  const hit = canTouch() ? hitToy(e) : null;
+  if (!hit) {
+    S.spin = 0;
+    pointers.set(e.pointerId, { rot: true, x: e.clientX, y: e.clientY, time: e.timeStamp });
+    return;
+  }
+  markHintUsed();
+  const def = SQ[choice.i];
+  const { mode } = choice;
+  let r = RADIUS[mode];
+  if (mode === 'squeeze' || mode === 'pop') r *= def.reach || 1;
+  if (mode === 'stretch') r = def.tug || r;
+  /** @type {any} */
+  const p = {
+    sq: S.cur,
+    mode,
+    on: true,
+    t: 0,
+    depth: 0,
+    speed: 0,
+    lx: e.clientX,
+    ly: e.clientY,
+    r,
+    ir2: 1 / (r * r),
+    force: e.pointerType === 'pen' && e.pressure > 0 ? 0.5 + e.pressure : 1,
+    ...anchor(hit),
+    tx: 0,
+    ty: 0,
+    tz: 0,
+    start: hit.point.clone(),
+    plane: new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()).negate(), hit.point),
+  };
+  p.grass = !!def.field && p.ay > 0.27 && (mode === 'squeeze' || mode === 'poke');
+  pointers.set(e.pointerId, p);
+  if (mode === 'pop') {
+    S.popHeld = true;
+    placeRing(e, S.popPressure);
+    showRing();
+  }
+  if (mode !== 'wax') A.press(p.force, p.grass);
+  if (p.grass && mode === 'squeeze') p.burst = 5;
+}
+
+function turn(e, p) {
+  const by = (e.clientX - p.x) * TURN;
+  const secs = clamp((e.timeStamp - p.time) / 1000, 0.004, 0.1);
+  // speed in radians a second, a little smoothed, so a flick coasts the same on every screen
+  S.spin += (by / secs - S.spin) * Math.min(1, secs / 0.025);
+  S.yaw += by;
+  limitYaw(SQ[choice.i]);
+  S.pitch = clamp(S.pitch + (e.clientY - p.y) * TILT, -0.4, 0.95);
+  p.x = e.clientX;
+  p.y = e.clientY;
+  p.time = e.timeStamp;
+}
+
+function pull(e, p) {
+  setRay(e);
+  const at = new T.Vector3();
+  if (!ray.ray.intersectPlane(p.plane, at)) return;
+  const by = S.cur.mesh.worldToLocal(at).sub(S.cur.mesh.worldToLocal(p.start.clone()));
+  const most = SQ[choice.i].pull || 0.85;
+  if (by.length() > most) by.setLength(most);
+  p.tx = by.x;
+  p.ty = by.y;
+  p.tz = by.z;
+}
+
+function move(e) {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  e.preventDefault();
+  S.idle = 0;
+  if (p.rot) return turn(e, p);
+  p.speed += Math.hypot(e.clientX - p.lx, e.clientY - p.ly);
+  p.lx = e.clientX;
+  p.ly = e.clientY;
+  if (p.mode === 'pop') return placeRing(e, S.popPressure);
+  if (p.mode === 'stretch') return pull(e, p);
+  const hit = hitToy(e);
+  if (!hit) {
+    p.hit = p.mode !== 'wax';
+    return;
+  }
+  const a = anchor(hit);
+  const k = p.mode === 'wax' ? 1 : 0.5;
+  p.ax += (a.ax - p.ax) * k;
+  p.ay += (a.ay - p.ay) * k;
+  p.az += (a.az - p.az) * k;
+  p.dir.lerp(a.dir, k).normalize();
+  p.hit = true;
+}
+
+function up(e) {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  pointers.delete(e.pointerId);
+  if (!p.sq) return;
+  p.on = false;
+  if (p.mode === 'pop') {
+    S.popHeld = false;
+    hideRing();
+    if (S.popPressure > 0.15) A.deflate(S.popPressure);
+  } else if (p.mode !== 'wax') A.release(p.mode === 'stretch' ? 0.08 : p.depth);
+}
+
+export function listen() {
+  cv.addEventListener('pointerdown', down);
+  cv.addEventListener('pointermove', move);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, up);
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  cv.addEventListener('dblclick', (e) => {
+    if (hitToy(e)) return;
+    S.yaw = SQ[choice.i].yaw;
+    S.pitch = SQ[choice.i].pitch;
+    S.spin = 0;
+  });
+}

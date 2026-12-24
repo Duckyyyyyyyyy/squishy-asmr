@@ -1,0 +1,27 @@
+{
+  "name": "squishy-asmr",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "tsc -p .",
+    "format": "prettier --write src index.html styles.css",
+    "three": "echo \"export * from 'three'\" | esbuild --bundle --minify --format=esm --legal-comments=inline --outfile=src/lib/three.min.js"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "~0.188.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

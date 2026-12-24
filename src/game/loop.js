@@ -1,0 +1,230 @@
+// One picture: read the fingers, move the toy, make the sounds, draw.
+import { A } from '../audio/player.js';
+import * as T from '../lib/three.js';
+import { C, clamp } from '../lib/util.js';
+import { updParts, updShells } from '../render/particles.js';
+import { cam, holder, R, scene, shadow } from '../render/scene.js';
+import { SQ } from '../toys/index.js';
+import { emitPetal, updPetals } from '../toys/parts/tulips.js';
+import { WAX } from '../toys/waxes.js';
+import { drawMissing } from '../ui/portraits.js';
+import { fillRing } from '../ui/ring.js';
+import { burst, phaseName, updatePhase } from './phases.js';
+import { choice, pointers, stageState as S } from './state.js';
+
+const STEP = 1 / 60; // the longest physics step; slower screens take several
+const SPIN_FADE = 6.3; // how quickly a spin dies away, per second
+
+let last = 0;
+let lastPull = 0;
+// what the sound player is told each frame
+const heard = { press: 0, slide: 0, rise: 0, depth: 0, sqv: 0, dten: 0, hold: 0, brush: 0, pressing: false };
+
+export function start() {
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  if (window.__stop) return; // used by the test page
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!S.cur || dt <= 0) return;
+  S.idle += dt;
+  const def = SQ[choice.i];
+
+  turnToy(def, now, dt);
+  const { presses, brush, pull } = readFingers(def, dt);
+  const strain = Math.max(pull, buildPressure(def, dt));
+  updatePhase(dt);
+  shake();
+  moveToy(presses, dt);
+  crackWax(presses, dt);
+  updParts(dt);
+  updShells(dt);
+  updPetals(dt);
+  if (def.field && S.cur.group.visible) blowTulips(presses, dt);
+  placeShadow();
+  playSounds(presses, brush, pull, dt);
+  drawMissing();
+  R.render(scene, cam);
+}
+
+function turnToy(def, now, dt) {
+  const dragging = [...pointers.values()].find((p) => p.rot);
+  if (dragging) {
+    // held still: forget the last flick, so letting go does not fling it
+    if (now - dragging.time > 60) S.spin *= Math.exp(-dt * 30);
+  } else {
+    S.yaw += S.spin * dt;
+    S.spin *= Math.exp(-SPIN_FADE * dt);
+    if (def.yawLim && Math.abs(S.yaw - def.yaw) > def.yawLim) {
+      S.yaw = clamp(S.yaw, def.yaw - def.yawLim, def.yaw + def.yawLim);
+      S.spin = 0;
+    }
+  }
+  if (S.idle > 4 && phaseName() !== 'dip') S.yaw += Math.sin(now / 1600) * 0.09 * dt; // a slow sway while nobody plays
+  holder.rotation.set(S.pitch, S.yaw, 0);
+}
+
+// how long each kind of press takes to sink in, and how deep it goes
+const SINK = { squeeze: [0.35, 1], poke: [0.15, 0.95] };
+
+function readFingers(def, dt) {
+  const presses = [];
+  let brush = 0;
+  let pull = 0;
+  for (const p of pointers.values()) {
+    if (!p.sq || !p.on) continue;
+    p.t += dt;
+    if (p.mode === 'wax') {
+      if (p.hit !== false) brush = Math.max(brush, paint(p, dt));
+      continue;
+    }
+    if (p.mode === 'stretch') pull = Math.max(pull, Math.hypot(p.tx, p.ty, p.tz) / 0.85);
+    else {
+      const [time, share] = SINK[p.mode] || [];
+      p.depth = p.mode === 'pop' ? 0.06 : def.depth * share * (1 - Math.exp(-p.t / time)) * p.force;
+      p.tx = p.dir.x * p.depth;
+      p.ty = p.dir.y * p.depth;
+      p.tz = p.dir.z * p.depth;
+    }
+    presses.push(p);
+  }
+  return { presses, brush, pull };
+}
+
+function paint(p, dt) {
+  const { cur } = S;
+  const { c, a } = WAX[choice.wax];
+  const col = C(c);
+  const { rest } = cur;
+  for (let i = 0; i < cur.N; i++) {
+    const dx = rest[i * 3] - p.ax;
+    const dy = rest[i * 3 + 1] - p.ay;
+    const dz = rest[i * 3 + 2] - p.az;
+    const q = 1 - (dx * dx + dy * dy + dz * dz) * p.ir2;
+    if (q > 0) cur.addWax(i, q * dt * 2.4, col, a);
+  }
+  const brush = Math.min(1, p.speed / (dt * 900)) + 0.15;
+  p.speed = 0;
+  return brush;
+}
+
+function buildPressure(def, dt) {
+  if (phaseName() === 'popped') return 0;
+  if (S.popHeld) {
+    S.popPressure += dt / def.pop;
+    if (S.popPressure >= 1) burst();
+  } else S.popPressure = Math.max(0, S.popPressure - dt * 1.6);
+  const p = S.popPressure;
+  S.cur.inflate = p * p * 0.3 * def.infl;
+  S.cur.kBoost = p > 0 ? 90 : 0;
+  fillRing(p);
+  return p;
+}
+
+// a toy about to pop trembles
+function shake() {
+  const amount = S.popHeld ? 0.03 * S.popPressure ** 2 : 0;
+  holder.position.x = (Math.random() - 0.5) * amount;
+  holder.position.z = (Math.random() - 0.5) * amount;
+}
+
+function moveToy(presses, dt) {
+  const { cur } = S;
+  holder.updateMatrixWorld(true);
+  cur.sea?.carry(S.spin / 60, S.pitch, dt);
+  if (!presses.length && !(cur.inflate > 0) && !cur.awake) return;
+  const steps = Math.max(1, Math.ceil(dt / STEP));
+  const out = { motion: 0, comp: 0 };
+  let moving = 0;
+  for (let k = 0; k < steps; k++) moving = cur.step(dt / steps, presses, out);
+  cur.refresh();
+  cur.awake = !!cur.sea || presses.length > 0 || cur.inflate > 0 || moving > 0.0004 || Math.abs(cur.sq) > 0.0005;
+}
+
+function crackWax(presses, dt) {
+  const { cur } = S;
+  const events = [];
+  cur.plates(dt, presses.length > 0, events);
+  for (const [kind] of events) kind === 'crack' ? A.waxCrack(30) : A.waxBreak();
+  cur.paintWax();
+  // fur lies flat under wax
+  if (cur.shells) {
+    const furry = !(cur.waxAvg > 0.05);
+    if (cur.shells[0].visible !== furry) for (const s of cur.shells) s.visible = furry;
+  }
+}
+
+function blowTulips(presses, dt) {
+  const { cur } = S;
+  let wind = 0;
+  for (const p of presses) {
+    if (!p.grass) continue;
+    wind = Math.max(wind, p.mode === 'squeeze' ? 0.55 + Math.min(0.45, (p.depth || 0) * 2) : 0.25);
+    if (p.mode !== 'squeeze') continue;
+    const sinking = Math.max(0, (p.depth - (p.pd || 0)) / dt);
+    let petals = (p.burst || 0) + dt * (12 + Math.min(1.5, sinking) * 20);
+    p.burst = 0;
+    p.pd = p.depth;
+    const flowers = cur.decor.filter((d) => d.head);
+    while (flowers.length && Math.random() < petals) {
+      const f = flowers[Math.floor(Math.random() * flowers.length)];
+      f.m.updateMatrixWorld();
+      emitPetal(f.m.localToWorld(new T.Vector3(...f.head)), f.pcol);
+      petals -= 1;
+    }
+  }
+  const was = cur.wind || 0;
+  cur.wind = was + (wind - was) * Math.min(1, dt * (wind > was ? 6 : 0.9));
+  cur.time = (cur.time || 0) + dt;
+  cur.updateDecor();
+}
+
+// a toy with feet can sink a little below the floor while squeezed; keep the shadow under its lowest point
+function placeShadow() {
+  const { cur } = S;
+  let floor = -0.86;
+  if (cur.def.swell) {
+    let low = 0;
+    const a = cur.g.attributes.position.array;
+    for (let i = 1; i < a.length; i += 3) if (a[i] < low) low = a[i];
+    floor = Math.min(floor, low - 0.02);
+  }
+  shadow.position.y = floor;
+  shadow.scale.setScalar(cur.group.visible ? (1 + cur.sq * 0.6) * cur.group.scale.x : 0.01);
+}
+
+// how fast the dents are deepening, how fast the finger slides, how fast it springs back
+function playSounds(presses, brush, pull, dt) {
+  const { cur } = S;
+  let deepening = 0;
+  let slide = 0;
+  let depth = 0;
+  for (const p of presses) {
+    if (p.mode !== 'squeeze' && p.mode !== 'poke') continue;
+    deepening += Math.max(0, (p.depth - (p.ld || 0)) / dt);
+    p.ld = p.depth;
+    depth = Math.max(depth, p.depth);
+    slide += Math.max(0, (p.speed - (p.ls || 0)) / dt);
+    p.ls = p.speed;
+  }
+  const pressing = presses.length > 0;
+  heard.press = deepening + (pressing ? Math.max(0, cur.sqv) * 0.6 : 0);
+  heard.slide = Math.min(1, slide / 700);
+  heard.depth = Math.max(depth, cur.sq);
+  heard.rise = Math.max(0, -cur.sqv);
+  heard.sqv = cur.sqv;
+  heard.pressing = heard.pet = pressing;
+  heard.grass = presses.some((p) => p.grass) ? 1 : 0;
+  heard.dten = Math.max(0, pull - lastPull);
+  lastPull = pull;
+  heard.hold = S.popHeld ? S.popPressure : 0;
+  heard.brush = brush;
+  heard.wax = cur.waxAvg || 0;
+  heard.surge = cur.sea ? cur.sea.surge : 0;
+  if (cur.sea) cur.sea.surge = 0;
+  A.frame(heard, dt);
+}

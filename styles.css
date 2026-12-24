@@ -1,0 +1,682 @@
+/* Squish Lab UI
+   The toys carry the color. The chrome is milk and cocoa, tinted by whichever squishy is out.
+   Everything you press squashes a little, like the toy does. Modak (the puffy face) is used for two things only: the title and the squishy's name. */
+:root {
+  color-scheme: light dark;
+  --sq: #ffe7a3;
+  --ink: #3a2230;
+  --ink2: #6b5260;
+  --milk: #fffaf6;
+  --berry: #e5457a;
+  --onberry: #fff;
+  --stage: var(--sq);
+  --panel: #fff6ee;
+  --tile: #fdeedd;
+  --sel: #fbe1b8;
+  --puff: inset 0 2px 0 rgb(255 255 255/0.75), inset 0 -3px 0 rgb(58 34 48/0.08);
+  --lift: 0 10px 24px -14px rgb(58 34 48/0.45);
+  --ui: 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
+  --puffy: Modak, 'M PLUS Rounded 1c', ui-rounded, sans-serif;
+  --shelfw: 0px;
+  --dockh: 62px;
+}
+@supports (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --panel: color-mix(in oklab, var(--sq) 26%, var(--milk));
+    --tile: color-mix(in oklab, var(--sq) 50%, var(--milk));
+    --sel: color-mix(in oklab, var(--sq) 88%, var(--ink) 6%);
+  }
+}
+@supports (color: light-dark(#000, #fff)) and (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --stage: light-dark(var(--sq), color-mix(in oklab, var(--sq) 20%, #1b1320));
+    --ink: light-dark(#3a2230, #fff0f3);
+    --ink2: light-dark(#6b5260, #dcc5cf);
+    --milk: light-dark(#fffaf6, #241923);
+    --panel: light-dark(color-mix(in oklab, var(--sq) 26%, #fffaf6), color-mix(in oklab, var(--sq) 9%, #241923));
+    --tile: light-dark(color-mix(in oklab, var(--sq) 50%, #fffaf6), color-mix(in oklab, var(--sq) 16%, #2e2230));
+    --sel: light-dark(color-mix(in oklab, var(--sq) 88%, #3a2230 6%), color-mix(in oklab, var(--sq) 34%, #2e2230));
+    --puff:
+      light-dark(inset 0 2px 0 rgb(255 255 255/0.75), inset 0 1px 0 rgb(255 255 255/0.07)),
+      light-dark(inset 0 -3px 0 rgb(58 34 48/0.08), inset 0 -3px 0 rgb(0 0 0/0.28));
+    --lift: 0 10px 24px -14px light-dark(rgb(58 34 48/0.45), rgb(0 0 0/0.8));
+  }
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--stage);
+  color: var(--ink);
+  font: 500 16px/1.45 var(--ui);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color 0.5s;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1),
+    background-color 0.2s,
+    color 0.2s;
+}
+/* the squish: a press flattens the button into the table, release lets it rise back */
+button:active {
+  transform: scale(0.95, 0.88);
+  transition-duration: 0.06s;
+}
+:focus-visible {
+  outline: 3px solid var(--berry);
+  outline-offset: 3px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
+}
+body:not(.on) .now,
+body:not(.on) #hint,
+body:not(.on) #dock {
+  visibility: hidden;
+}
+#app.browsing #dock,
+#app.browsing #hint,
+#app.browsing #note {
+  visibility: hidden;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: 'stage' minmax(0, 1fr) 'shelf' auto/minmax(0, 1fr);
+}
+#stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+}
+#c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+  outline: none;
+}
+
+/* top of the play area: title, the squishy's name, sound */
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+  padding: calc(env(safe-area-inset-top) + 14px) max(16px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
+}
+.now {
+  flex: 1;
+}
+h1 {
+  margin: 0;
+  font: 800 14px/1.2 var(--ui);
+  color: var(--ink2);
+  letter-spacing: 0.01em;
+}
+#name {
+  margin: 2px 0 0;
+  font: 400 clamp(40px, 11vw, 64px)/0.92 var(--puffy);
+  color: var(--ink);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+#note {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink2);
+  max-width: 36ch;
+  text-wrap: pretty;
+}
+#snd {
+  pointer-events: auto;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: var(--puff);
+  display: grid;
+  place-items: center;
+}
+#snd svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#snd[aria-pressed='false'] {
+  background: var(--ink);
+  color: var(--milk);
+}
+
+#hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--dockh) + 22px);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink2);
+  padding: 0 24px;
+  pointer-events: none;
+  transition: opacity 0.8s 0.9s;
+  text-wrap: balance;
+}
+#hint.used {
+  opacity: 0;
+}
+#stage.waxing #hint {
+  bottom: calc(var(--dockh) * 2 + 30px);
+}
+#ring {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  margin: -43px 0 0 -43px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  background: conic-gradient(var(--berry) calc(var(--p, 0) * 1turn), #0000 0);
+  -webkit-mask: radial-gradient(circle, #0000 34px, #000 35px);
+  mask: radial-gradient(circle, #0000 34px, #000 35px);
+}
+
+/* tools float at the foot of the play area, in reach of a thumb */
+#dock {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#modes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  background: var(--panel);
+  border-radius: 28px;
+  box-shadow: var(--puff), var(--lift);
+}
+#modes button {
+  height: 52px;
+  border-radius: 23px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font: 700 13px/1 var(--ui);
+}
+#modes svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#modes button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--milk);
+}
+#waxbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: var(--panel);
+  border-radius: 28px;
+  box-shadow: var(--puff), var(--lift);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#waxbar::-webkit-scrollbar {
+  display: none;
+}
+#waxbar .wc {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255/0.5),
+    inset 0 -4px 0 rgb(0 0 0/0.12);
+}
+#waxbar .wc[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+#waxbar .gap {
+  flex: 1 0 4px;
+}
+#waxbar .act {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--tile);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#waxbar .act.main {
+  background: var(--ink);
+  color: var(--milk);
+}
+@media (max-width: 430px) {
+  #waxbar {
+    gap: 4px;
+  }
+  #waxbar .wc {
+    width: 32px;
+    height: 32px;
+  }
+  #waxbar .act {
+    padding: 0 12px;
+  }
+}
+
+/* the shelf of squishies */
+#shelf {
+  grid-area: shelf;
+  background: var(--panel);
+  border-radius: 28px 28px 0 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255/0.5);
+  padding: 10px 0 calc(env(safe-area-inset-bottom) + 8px);
+  display: flex;
+  flex-direction: column;
+  transition: background-color 0.5s;
+}
+.shead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 max(14px, env(safe-area-inset-right)) 2px max(18px, env(safe-area-inset-left));
+}
+.shead h2 {
+  margin: 0;
+  font: 800 15px/1.2 var(--ui);
+}
+.shead h2 span {
+  font-weight: 500;
+  color: var(--ink2);
+}
+#more {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--tile);
+  box-shadow: var(--puff);
+  font: 700 14px/1 var(--ui);
+}
+#picks {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+  scrollbar-width: none;
+  scroll-padding-inline: 10px;
+}
+#picks::-webkit-scrollbar {
+  display: none;
+}
+.pick {
+  flex: none;
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 3px 8px;
+  border-radius: 22px;
+  font: 500 12px/1.15 var(--ui);
+  text-align: center;
+}
+.pick .th {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--tile);
+  box-shadow: var(--puff);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition: background-color 0.2s;
+}
+.pick .th i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: inset 0 -3px 0 #0002;
+}
+.pick .th canvas {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+}
+.pick .th.ready i {
+  display: none;
+}
+.pick .nm {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.3em;
+}
+.pick[aria-pressed='true'] .th {
+  background: var(--sel);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.pick[aria-pressed='true'] .nm {
+  font-weight: 800;
+}
+@media (hover: hover) {
+  .pick:hover .th {
+    background: var(--sel);
+  }
+}
+/* "See all" opens the shelf into a grid, in place */
+#shelf.open #picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  overflow: hidden auto;
+  max-height: min(58vh, 520px);
+  align-content: start;
+}
+#shelf.open .pick {
+  width: auto;
+}
+
+/* start: the toy is already on the stage behind this */
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  background: linear-gradient(to top, var(--stage) 38%, color-mix(in srgb, var(--stage) 55%, transparent) 70%, transparent);
+}
+.intro {
+  width: min(560px, 100%);
+  padding: 24px max(22px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px)
+    max(22px, env(safe-area-inset-left));
+}
+#start h2 {
+  margin: 0;
+  font: 400 clamp(72px, 21vw, 132px)/0.82 var(--puffy);
+  letter-spacing: 0.01em;
+}
+#start p {
+  margin: 16px 0 22px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink2);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+#go {
+  height: 60px;
+  width: 100%;
+  max-width: 360px;
+  border-radius: 30px;
+  background: var(--berry);
+  color: var(--onberry);
+  font: 800 19px/1 var(--ui);
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255/0.35),
+    inset 0 -5px 0 rgb(0 0 0/0.14),
+    var(--lift);
+}
+#start small {
+  display: block;
+  margin-top: 12px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 40ch;
+}
+#load {
+  font-weight: 700;
+}
+
+/* tablet held upright: there is room to show every squishy at once */
+@media (min-width: 700px) and (orientation: portrait) {
+  #more {
+    display: none;
+  }
+  #picks,
+  #shelf.open #picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    overflow: visible;
+    max-height: none;
+    padding-bottom: 6px;
+  }
+  .pick {
+    width: auto;
+  }
+  #note {
+    font-size: 16px;
+  }
+}
+/* wide screens and phones on their side: the shelf moves to the right and shows everything */
+@media (orientation: landscape) and (min-width: 900px), (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --shelfw: clamp(300px, 25vw, 380px);
+  }
+  #app {
+    grid-template: 'stage shelf' minmax(0, 1fr) / minmax(0, 1fr) var(--shelfw);
+  }
+  #shelf {
+    border-radius: 28px 0 0 28px;
+    padding: calc(env(safe-area-inset-top) + 16px) 0 calc(env(safe-area-inset-bottom) + 10px);
+    overflow: hidden;
+  }
+  #more {
+    display: none;
+  }
+  #picks,
+  #shelf.open #picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    overflow: hidden auto;
+    max-height: none;
+    flex: 1;
+    align-content: start;
+    padding: 2px max(10px, env(safe-area-inset-right)) 12px 10px;
+    scrollbar-width: thin;
+  }
+  .pick {
+    width: auto;
+  }
+  #start .intro {
+    padding-left: max(48px, env(safe-area-inset-left));
+    padding-bottom: 48px;
+  }
+}
+/* phones on their side are short: tighten everything */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --shelfw: clamp(232px, 30vw, 300px);
+    --dockh: 50px;
+  }
+  .top {
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+  }
+  #name {
+    font-size: 34px;
+  }
+  #note {
+    display: none;
+  }
+  #snd {
+    width: 42px;
+    height: 42px;
+  }
+  #dock {
+    bottom: 8px;
+    gap: 6px;
+  }
+  #modes {
+    padding: 4px;
+  }
+  #modes button {
+    height: 42px;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #modes svg {
+    width: 19px;
+    height: 19px;
+  }
+  #hint {
+    bottom: calc(var(--dockh) + 14px);
+    font-size: 13px;
+  }
+  #shelf {
+    padding-top: calc(env(safe-area-inset-top) + 10px);
+  }
+  .pick {
+    padding: 4px 2px 6px;
+  }
+  .pick .th {
+    width: 54px;
+    height: 54px;
+  }
+  #picks,
+  #shelf.open #picks {
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  }
+  #start h2 {
+    font-size: 72px;
+  }
+  #start p {
+    margin: 10px 0 14px;
+    font-size: 15px;
+  }
+  #start .intro {
+    padding-bottom: 20px;
+    padding-top: 12px;
+  }
+  #start small:last-child {
+    display: none;
+  }
+  #go {
+    height: 52px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 760px) {
+  #modes button span {
+    display: none;
+  }
+}
+/* very small phones */
+@media (max-width: 350px) {
+  #modes button {
+    font-size: 11px;
+  }
+  #name {
+    font-size: 36px;
+  }
+}
+@media (orientation: portrait) and (max-height: 620px) {
+  #note {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body,
+  #shelf {
+    transition: none;
+  }
+  button {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  button:active {
+    transform: none;
+  }
+  #hint {
+    transition: none;
+  }
+}
+.pick .pic {
+  position: absolute;
+  inset: -4px;
+  background-image: url(assets/portraits.webp);
+}
+.pick.loading .th {
+  animation: fetching 1s ease-in-out infinite alternate;
+}
+@keyframes fetching {
+  to {
+    transform: scale(0.86);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick.loading .th {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+#go:disabled {
+  opacity: 0.5;
+}

@@ -1,0 +1,101 @@
+import type { BufferGeometry, Color, Texture, Vector3 } from './lib/three.js';
+import type { Squishy } from './physics/squishy.js';
+
+declare global {
+  /** Everything a file in toys/ can say about a squishy. Sizes are in toy units: most toys are about 1.7 across. */
+  interface Toy {
+    name: string;
+    cat: 'Food' | 'Animals' | 'Fun' | 'New' | 'Toppings' | 'Keyboard' | 'Characters';
+    /** the line under the name */
+    note: string;
+    /** background colour of the stage */
+    sq: string;
+    /** two colours for the shelf until there is a picture, and for confetti */
+    sw: string[];
+    /** how it stands at first, in radians */
+    yaw: number;
+    pitch: number;
+    /** how far it can be turned either way, if not all round */
+    yawLim?: number;
+
+    /** springiness: low rises slowly like foam, high snaps back like jelly */
+    k: number;
+    /** damping: low wobbles, high does not */
+    c: number;
+    /** how deep a squeeze goes */
+    depth: number;
+    /** width of a squeeze, 1 is normal */
+    reach?: number;
+    /** how far it can be pulled */
+    pull?: number;
+    /** width of a pull */
+    tug?: number;
+    /** pulls the whole toy long and thin instead of one spot */
+    taffy?: number;
+    /** seconds of holding until it pops */
+    pop: number;
+    /** how much it swells before that */
+    infl: number;
+
+    /** 0 is mirror-smooth, 1 is matt */
+    rough: number;
+    /** clear coat, 0 to 1 */
+    cc: number;
+    opacity?: number;
+    /** speckle in the colour */
+    grain?: number;
+    /** which set of sounds in audio/profiles.js */
+    snd: string;
+
+    /** makes the body; the stand-in when there is a file */
+    shape: () => BufferGeometry;
+    /** last changes to the body, such as holes; what it returns is given to color */
+    post?: (g: BufferGeometry) => Record<string, Float32Array>;
+    color: (p: Vector3, n: Vector3, i: number, extra: any) => string | Color;
+    /** adds small meshes that ride on the body */
+    decor?: (sq: Squishy) => void;
+    fur?: any;
+    face?: any;
+    /** has grass that rustles and petals that blow away */
+    field?: number;
+
+    /** a model file, and its width if it is longer than it is tall */
+    glb?: string;
+    wide?: number;
+    /** the water inside a model with a 'clear' part */
+    sea?: Record<string, any>;
+    /** a 3D scan */
+    scan?: Record<string, any>;
+
+    /* filled in by the loaders */
+    pending?: Promise<void>;
+    ready?: boolean;
+    map?: Texture | null;
+    nmap?: Texture | null;
+    orm?: Texture | null;
+    /** colours come from the points, not from a picture */
+    painted?: boolean;
+    smoothSwell?: boolean;
+    swell?: Float32Array;
+    coatW?: Float32Array;
+    coatN?: Texture;
+    coatR?: Texture;
+    side2?: boolean;
+    scanned?: boolean;
+    parts?: { name: string; v0: number; v1: number; i0: number; n: number }[] | null;
+    /** from the file's own coordinates to toy units */
+    place?: (p: number[]) => number[];
+    sc?: number;
+  }
+
+  interface Window {
+    claude?: any;
+    webkitAudioContext?: typeof AudioContext;
+    __d?: any;
+    __stop?: boolean;
+    __portraits?: any;
+  }
+  interface Navigator {
+    audioSession?: { type: string };
+  }
+}
