@@ -1,4 +1,4 @@
-import { planes, spots, star } from '../shapes/geometry.js';
+import { planes, star } from '../shapes/geometry.js';
 
 /** @type {Toy} */
 export default {
@@ -6,17 +6,22 @@ export default {
   cat: 'Keyboard',
   sq: '#e6defc',
   sw: ['#d8cbff', '#9b87f5'],
-  yaw: 0.5,
-  pitch: 0.5,
-  note: 'A giant squishy keycap. Press it for a deep, creamy thock like a high-end keyboard.',
+  yaw: 0.55,
+  pitch: 0.42,
+  note: 'A giant squishy keycap on its own switch, with a paw print on top. Press it for a deep, creamy thock like a high-end keyboard.',
   k: 30,
   c: 9,
   depth: 0.28,
+  pull: 0.46,
+  tug: 0.72,
   rough: 0.42,
-  cc: 0.25,
+  cc: 1,
   pop: 1.2,
   infl: 0.6,
+  wet: true,
   snd: 'keycap',
+  glb: 'models/thock_keycap.glb',
+  wide: 1.6,
   shape: () =>
     star(
       planes(
@@ -31,6 +36,5 @@ export default {
         9,
       ),
     ),
-  post: (g) => ({ dish: spots(g, [{ x: 0, z: 0, r: 0.4, h: 0.05, ny: 0.8 }], -1) }),
-  color: (p, n, i, x) => (x.dish[i] > 0.05 ? '#d8cbff' : n.y > 0.7 ? '#cdbdff' : '#b7a3fb'),
+  color: () => '#d8cbff',
 };

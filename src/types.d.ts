@@ -44,6 +44,8 @@ declare global {
     /** shiny only where the model's gloss picture says it is wet */
     wet?: boolean;
     opacity?: number;
+    /** how solid the 'clear' part of a model looks: 0 is plain glass, about 0.4 is jelly */
+    jelly?: number;
     /** speckle in the colour */
     grain?: number;
     /** which set of sounds in audio/profiles.js */
@@ -58,7 +60,7 @@ declare global {
     decor?: (sq: Squishy) => void;
     fur?: any;
     face?: any;
-    /** has grass that rustles and petals that blow away */
+    /** the height of the ground on a toy with grass that rustles, flowers that sway and petals that blow away */
     field?: number;
 
     /** a model file, and its width if it is longer than it is tall */
@@ -75,6 +77,7 @@ declare global {
     map?: Texture | null;
     nmap?: Texture | null;
     orm?: Texture | null;
+    heads?: { at: Vector3; color: Color }[];
     /** colours come from the points, not from a picture */
     painted?: boolean;
     smoothSwell?: boolean;

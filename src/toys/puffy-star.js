@@ -6,17 +6,22 @@ export default {
   cat: 'New',
   sq: '#fff4c2',
   sw: ['#ffcf3a', '#ffb000'],
-  yaw: 0,
-  pitch: 0.75,
-  note: 'A puffy slow-rise star. Soft foam that crackles under your fingers and sighs back up.',
+  yaw: 0.15,
+  pitch: 0.1,
+  note: 'A plump, sleepy-soft star with a tiny smile. Slow-rise foam that crackles under your fingers and sighs back up.',
   k: 5,
   c: 18,
   depth: 0.36,
+  pull: 0.46,
+  tug: 0.72,
   rough: 0.38,
-  cc: 0.45,
+  cc: 1,
   pop: 1.3,
   infl: 0.7,
+  wet: true,
   snd: 'star',
+  glb: 'models/puffy_star.glb',
+  wide: 1.85,
   shape: () =>
     star((d) => {
       const h = Math.hypot(d.x, d.z),
@@ -25,5 +30,5 @@ export default {
         T = 0.34;
       return 1 / Math.sqrt((h / R) ** 2 + (d.y / T) ** 2);
     }, 30),
-  color: (p, n) => (n.y > 0.6 ? '#ffd447' : '#ffc21f'),
+  color: () => '#ffcf3a',
 };

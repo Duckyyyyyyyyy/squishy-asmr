@@ -4,19 +4,24 @@ import { planes, star } from '../shapes/geometry.js';
 export default {
   name: 'Cream mochi',
   cat: 'New',
-  sq: '#fff6d9',
-  sw: ['#fff1c4', '#f4d98a'],
-  yaw: 0.4,
+  sq: '#ffe3e6',
+  sw: ['#ffc4ce', '#fffaf0'],
+  yaw: -0.3,
   pitch: 0.25,
-  note: 'A huge, gooey dough block that melts between your fingers. The sticky crackle from your own recording.',
+  note: 'A gooey daifuku, dusted white and cut open to show the strawberries and cream inside. It melts between your fingers with a sticky crackle.',
   k: 2.2,
   c: 12,
   depth: 0.46,
+  pull: 0.46,
+  tug: 0.72,
   rough: 0.32,
-  cc: 0.45,
+  cc: 1,
   pop: 1.6,
   infl: 0.6,
+  wet: true,
   snd: 'mochi',
+  glb: 'models/cream_mochi.glb',
+  wide: 1.85,
   shape: () =>
     star(
       planes(
@@ -31,5 +36,5 @@ export default {
         4,
       ),
     ),
-  color: (p, n) => (n.y > 0.5 ? '#fff3cc' : '#fbe7ae'),
+  color: () => '#ffc4ce',
 };

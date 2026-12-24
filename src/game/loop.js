@@ -5,7 +5,7 @@ import { C, clamp } from '../lib/util.js';
 import { updParts, updShells } from '../render/particles.js';
 import { cam, holder, R, scene, shadow } from '../render/scene.js';
 import { SQ } from '../toys/index.js';
-import { emitPetal, updPetals } from '../toys/parts/tulips.js';
+import { emitPetal, updPetals } from '../render/petals.js';
 import { WAX } from '../toys/waxes.js';
 import { drawMissing } from '../ui/portraits.js';
 import { fillRing } from '../ui/ring.js';
@@ -44,7 +44,7 @@ function frame(now) {
   updParts(dt);
   updShells(dt);
   updPetals(dt);
-  if (def.field && S.cur.group.visible) blowTulips(presses, dt);
+  if (def.field !== undefined && S.cur.group.visible) blowTulips(presses, dt);
   placeShadow();
   playSounds(presses, brush, pull, dt);
   drawMissing();
@@ -169,18 +169,17 @@ function blowTulips(presses, dt) {
     let petals = (p.burst || 0) + dt * (12 + Math.min(1.5, sinking) * 20);
     p.burst = 0;
     p.pd = p.depth;
-    const flowers = cur.decor.filter((d) => d.head);
+    const flowers = cur.def.heads || [];
     while (flowers.length && Math.random() < petals) {
       const f = flowers[Math.floor(Math.random() * flowers.length)];
-      f.m.updateMatrixWorld();
-      emitPetal(f.m.localToWorld(new T.Vector3(...f.head)), f.pcol);
+      emitPetal(cur.mesh.localToWorld(f.at.clone()), f.color);
       petals -= 1;
     }
   }
   const was = cur.wind || 0;
   cur.wind = was + (wind - was) * Math.min(1, dt * (wind > was ? 6 : 0.9));
   cur.time = (cur.time || 0) + dt;
-  cur.updateDecor();
+  cur.cu.uBreeze.value.set(cur.wind, cur.time, cur.def.field);
 }
 
 // a toy with feet can sink a little below the floor while squeezed; keep the shadow under its lowest point

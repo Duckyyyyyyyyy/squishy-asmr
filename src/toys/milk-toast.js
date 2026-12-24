@@ -6,17 +6,22 @@ export default {
   cat: 'Food',
   sq: '#f7dfb0',
   sw: ['#f7e6bf', '#c27a32'],
-  yaw: 0,
-  pitch: 0.1,
-  note: 'Fluffy bread foam that takes its time. The slowest rise here, with a dry, airy hiss.',
+  yaw: -0.3,
+  pitch: 0.12,
+  note: 'A thick slice of milk bread, with butter melting into golden honey. The slowest rise here, with a dry, airy hiss.',
   k: 3.5,
   c: 20,
   depth: 0.34,
+  pull: 0.46,
+  tug: 0.72,
   rough: 0.85,
-  cc: 0.02,
+  cc: 1,
   pop: 1.4,
   infl: 0.6,
+  wet: true,
   snd: 'toast',
+  glb: 'models/milk_toast.glb',
+  wide: 1.72,
   shape: () =>
     star(
       planes(
@@ -33,10 +38,5 @@ export default {
         6,
       ),
     ),
-  color: (p, n) => {
-    const z = Math.abs(n.z);
-    if (z < 0.7) return n.y > 0.3 ? '#b8692a' : '#c98038';
-    return z < 0.88 ? '#ecd09a' : '#f8e8c3';
-  },
-  grain: 0.08,
+  color: () => '#f7e6bf',
 };

@@ -1,7 +1,7 @@
 import { A } from '../audio/player.js';
 import { PR } from '../audio/profiles.js';
 import { holder } from '../render/scene.js';
-import { getSq, loadToy, needsFile } from '../toys/cache.js';
+import { getSq, loadToy, needsFile, usePictures } from '../toys/cache.js';
 import { SQ } from '../toys/index.js';
 import { clearHintUsed, markLoading, syncUI } from '../ui/shelf.js';
 import { go, phaseName, releaseAll } from './phases.js';
@@ -33,6 +33,7 @@ export function select(i) {
   }
   choice.i = i;
   S.cur = getSq(i);
+  usePictures(i);
   S.popPressure = 0;
   S.cur.inflate = 0;
   holder.add(S.cur.group);

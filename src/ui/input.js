@@ -93,7 +93,7 @@ function down(e) {
     start: hit.point.clone(),
     plane: new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()).negate(), hit.point),
   };
-  p.grass = !!def.field && p.ay > 0.27 && (mode === 'squeeze' || mode === 'poke');
+  p.grass = def.field !== undefined && p.ay > def.field - 0.03 && (mode === 'squeeze' || mode === 'poke');
   pointers.set(e.pointerId, p);
   if (mode === 'pop') {
     S.popHeld = true;

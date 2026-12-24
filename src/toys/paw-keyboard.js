@@ -1,5 +1,4 @@
 import { planes, star } from '../shapes/geometry.js';
-import { kbCat } from './parts/keyboards.js';
 
 /** @type {Toy} */
 export default {
@@ -9,15 +8,21 @@ export default {
   sw: ['#fad3df', '#e993b0'],
   yaw: 0,
   pitch: 0.8,
-  note: 'A soft pink 75% keyboard with clear resin cat-paw keycaps (pink pads and toe beans inside) and cat faces on the big keys. Every press is a real keyboard press.',
+  note: 'A soft pink 75% keyboard with clear resin cat-paw keycaps and nine different cats on the big keys. Every press is a real keyboard press.',
   k: 40,
   c: 10,
   depth: 0.2,
+  pull: 0.32,
+  tug: 0.6,
   rough: 0.5,
-  cc: 0.3,
+  cc: 1,
   pop: 1.2,
   infl: 0.4,
+  wet: true,
   snd: 'keys',
+  glb: 'models/paw_keyboard.glb',
+  wide: 2.25,
+  jelly: 0.27,
   shape: () =>
     star(
       planes(
@@ -33,6 +38,5 @@ export default {
       ),
       34,
     ),
-  color: (p, n) => (n.y > 0.6 ? '#f4bcd0' : '#efb0c6'),
-  decor: (sq) => kbCat(sq),
+  color: () => '#fad3df',
 };

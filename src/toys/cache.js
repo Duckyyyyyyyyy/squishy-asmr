@@ -22,3 +22,14 @@ export function loadToy(def) {
   if (!def.pending) (def.scan ? loadScan : loadGlb)(def);
   return def.pending || Promise.resolve();
 }
+
+// Pictures take a lot of a phone's memory. Only the last few toys keep theirs on the graphics chip;
+// the others are sent there again by three.js when they are picked again.
+const KEEP = 3;
+const recent = [];
+export function usePictures(i) {
+  const at = recent.indexOf(i);
+  if (at >= 0) recent.splice(at, 1);
+  recent.unshift(i);
+  for (const old of recent.splice(KEEP)) for (const t of [SQ[old].map, SQ[old].nmap, SQ[old].orm]) t?.dispose();
+}

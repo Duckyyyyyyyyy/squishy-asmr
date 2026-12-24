@@ -5,18 +5,23 @@ export default {
   name: 'Crunchy durian',
   cat: 'New',
   sq: '#fff0a6',
-  sw: ['#ffd21f', '#e0a800'],
-  yaw: 0.3,
-  pitch: 0.25,
-  note: 'A spiky durian full of crunchy beads. Every squeeze crackles and crunches.',
+  sw: ['#d9bf3c', '#ffc52e'],
+  yaw: -0.05,
+  pitch: 0.15,
+  note: 'A thorny durian, split open to show its creamy golden fruit. Every squeeze crackles and crunches.',
   k: 9,
   c: 16,
   depth: 0.3,
+  pull: 0.46,
+  tug: 0.72,
   rough: 0.5,
-  cc: 0.3,
+  cc: 1,
   pop: 1.4,
   infl: 0.6,
+  wet: true,
   snd: 'durian',
+  glb: 'models/crunchy_durian.glb',
+  wide: 1.5,
   shape: () => {
     const D = [],
       n = 46,
@@ -35,8 +40,5 @@ export default {
       return (0.66 + 0.13 * s * s) * (d.y < 0 ? 0.9 : 1);
     }, 28);
   },
-  color: (p) => {
-    const r = Math.hypot(p.x, p.y / 0.9, p.z);
-    return r > 0.75 ? '#f2b705' : r > 0.7 ? '#ffcb12' : '#ffd52e';
-  },
+  color: () => '#d9bf3c',
 };

@@ -1,5 +1,4 @@
 import { planes, star } from '../shapes/geometry.js';
-import { kb75 } from './parts/keyboards.js';
 
 /** @type {Toy} */
 export default {
@@ -9,15 +8,20 @@ export default {
   sw: ['#ebe6d3', '#232325'],
   yaw: 0,
   pitch: 0.8,
-  note: 'A soft 75% mechanical keyboard in cream, black and white. Every press is a real keyboard press.',
+  note: 'A soft 75% mechanical keyboard in cream, black and white, with sculpted keys. Every press is a real keyboard press.',
   k: 40,
   c: 10,
   depth: 0.2,
+  pull: 0.32,
+  tug: 0.6,
   rough: 0.5,
-  cc: 0.3,
+  cc: 1,
   pop: 1.2,
   infl: 0.4,
+  wet: true,
   snd: 'keys',
+  glb: 'models/squish_keyboard.glb',
+  wide: 2.25,
   shape: () =>
     star(
       planes(
@@ -33,6 +37,5 @@ export default {
       ),
       34,
     ),
-  color: (p, n) => (n.y > 0.6 ? '#e6e0c8' : '#d6cfb6'),
-  decor: (sq) => kb75(sq),
+  color: () => '#ebe6d3',
 };

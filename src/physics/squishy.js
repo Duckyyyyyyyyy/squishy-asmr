@@ -94,12 +94,14 @@ class Squishy {
       uPS: { value: new Array(56).fill(-9) },
       uStage: { value: new Array(8).fill(0) },
       uAny: { value: 0 },
+      uBreeze: { value: new T.Vector3(0, 0, def.field ?? 0) }, // how windy, the time, and how high the ground is
     };
     g.setAttribute('aRest', new T.BufferAttribute(Float32Array.from(this.rest), 3));
     if (def.face && this.faceTex) this.cu.uFace = { value: this.faceTex };
     const face = !!this.cu.uFace;
     const coat = !!def.swell;
-    mat.customProgramCacheKey = () => (coat ? 'sq-coat' : face ? 'sq-face' : def.wet ? 'sq-wet' : 'sq');
+    mat.customProgramCacheKey = () =>
+      (coat ? 'sq-coat' : face ? 'sq-face' : def.wet ? 'sq-wet' : 'sq') + (def.field === undefined ? '' : '-field');
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.cu);
       sh.vertexShader =
@@ -114,6 +116,17 @@ class Squishy {
       sh.vertexShader =
         'attribute float aWax;\nvarying float vWax;\n' +
         sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWax=aWax;');
+      // flowers lean in the breeze: the higher above the ground, the more, in a wave that runs across the field
+      if (def.field !== undefined)
+        sh.vertexShader =
+          'uniform vec3 uBreeze;\n' +
+          sh.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float up=max(0.,aRest.y-uBreeze.z),ph=aRest.x*3.1+aRest.z*4.3;
+            transformed.x+=up*(sin(uBreeze.y*2.1+ph)*(.05+uBreeze.x*.3)+uBreeze.x*.28);
+            transformed.z+=up*cos(uBreeze.y*1.7+ph*1.3)*(.035+uBreeze.x*.18);`,
+          );
       if (face) {
         sh.vertexShader =
           'attribute vec2 aFUV;\nattribute float aFW;\nvarying vec2 vFUV;\nvarying float vFW;\n' +
@@ -602,10 +615,7 @@ class Squishy {
     const p = this.g.attributes.position.array,
       n = this.g.attributes.normal.array,
       q = new T.Quaternion(),
-      nv = new T.Vector3(),
-      tv = new T.Vector3(),
-      swq = new T.Quaternion(),
-      swe = new T.Euler();
+      nv = new T.Vector3();
     for (const dc of this.decor) {
       const i3 = dc.vi * 3;
       if (dc.abs) {
@@ -617,18 +627,7 @@ class Squishy {
       if (dc.orient) {
         q.setFromUnitVectors(UP, nv.normalize());
         dc.m.quaternion.copy(q);
-        if (dc.sway) {
-          const w = this.wind || 0,
-            t = this.time || 0,
-            ax = (Math.sin(t * 2.1 + dc.ph) * (0.035 + w * 0.3) + w * 0.22) * dc.sway,
-            az = Math.cos(t * 1.7 + dc.ph * 1.3) * (0.025 + w * 0.18) * dc.sway;
-          dc.m.quaternion.multiply(swq.setFromEuler(swe.set(az, 0, -ax)));
-        }
         dc.m.quaternion.multiply(dc.spin);
-      }
-      if (dc.dx) {
-        q.setFromUnitVectors(UP, nv.normalize());
-        dc.m.position.add(tv.copy(dc.dx).applyQuaternion(q));
       }
     }
   }

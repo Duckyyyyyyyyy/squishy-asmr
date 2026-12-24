@@ -1,4 +1,5 @@
 import * as T from '../lib/three.js';
+import { C } from '../lib/util.js';
 
 /* Characters made in a 3D program: a .glb with one mesh and one material (colour, normal and roughness/metal pictures inside,
    or a colour painted on every point and no pictures).
@@ -32,44 +33,8 @@ function glbParts(buf) {
     for (let q = 0; q < N; q++) for (let c = 0; c < 3; c++) o[q * 3 + c] = a[q * n + c] * k;
     return o;
   };
-  // a painted toy can come in several parts, named by their materials: 'top' (solid), 'float' (solid, rides the water) and 'clear' (see-through)
-  const all = j.meshes[0].primitives;
-  let parts = null;
-  if (all.length > 1) {
-    let nv = 0,
-      ni = 0;
-    parts = [];
-    const L = all
-      .map((q) => ({
-        name: j.materials[q.material].name,
-        pos: acc(q.attributes.POSITION),
-        nor: acc(q.attributes.NORMAL),
-        col: cols(q.attributes.COLOR_0),
-        ix: acc(q.indices),
-      }))
-      .sort((a, b) => Number(a.name === 'clear') - Number(b.name === 'clear'));
-    for (const q of L) {
-      nv += q.pos.length;
-      ni += q.ix.length;
-    }
-    const pos = new Float32Array(nv),
-      nor = new Float32Array(nv),
-      col = new Float32Array(nv),
-      ix = new Uint32Array(ni);
-    let v = 0,
-      i = 0;
-    for (const q of L) {
-      pos.set(q.pos, v);
-      nor.set(q.nor, v);
-      col.set(q.col, v);
-      for (let k = 0; k < q.ix.length; k++) ix[i + k] = q.ix[k] + v / 3;
-      parts.push({ name: q.name, v0: v / 3, v1: (v + q.pos.length) / 3, i0: i, n: q.ix.length });
-      v += q.pos.length;
-      i += q.ix.length;
-    }
-    return Promise.resolve({ pos, nor, col, uv: null, ix, map: null, nmap: null, orm: null, parts });
-  }
-  const pr = all[0],
+  const all = j.meshes[0].primitives,
+    pr = all[0],
     m = j.materials[pr.material],
     pbr = m.pbrMetallicRoughness || {};
   const img = (t, srgb) => {
@@ -94,18 +59,57 @@ function glbParts(buf) {
       ),
     );
   };
-  return Promise.all([img(pbr.baseColorTexture, true), img(m.normalTexture), img(pbr.metallicRoughnessTexture)]).then(
-    ([map, nmap, orm]) => ({
-      pos: acc(pr.attributes.POSITION),
-      nor: pr.attributes.NORMAL === undefined ? null : acc(pr.attributes.NORMAL),
-      uv: pr.attributes.TEXCOORD_0 === undefined ? null : acc(pr.attributes.TEXCOORD_0),
-      col: cols(pr.attributes.COLOR_0),
-      ix: acc(pr.indices),
-      map,
-      nmap,
-      orm,
-    }),
-  );
+  const pictures = () => Promise.all([img(pbr.baseColorTexture, true), img(m.normalTexture), img(pbr.metallicRoughnessTexture)]);
+  // a toy can come in several parts, named by their materials: 'top' (solid), 'float' (solid, rides the water) and 'clear' (see-through)
+  let parts = null;
+  if (all.length > 1) {
+    let nv = 0,
+      ni = 0;
+    parts = [];
+    const L = all
+      .map((q) => ({
+        name: j.materials[q.material].name,
+        pos: acc(q.attributes.POSITION),
+        nor: acc(q.attributes.NORMAL),
+        col: cols(q.attributes.COLOR_0),
+        uv: q.attributes.TEXCOORD_0 === undefined ? null : acc(q.attributes.TEXCOORD_0),
+        ix: acc(q.indices),
+      }))
+      .sort((a, b) => Number(a.name === 'clear') - Number(b.name === 'clear'));
+    for (const q of L) {
+      nv += q.pos.length;
+      ni += q.ix.length;
+    }
+    const pos = new Float32Array(nv),
+      nor = new Float32Array(nv),
+      col = new Float32Array(nv).fill(1), // a part with a picture keeps white points
+      uv = pbr.baseColorTexture ? new Float32Array((nv / 3) * 2) : null,
+      ix = new Uint32Array(ni);
+    let v = 0,
+      i = 0;
+    for (const q of L) {
+      pos.set(q.pos, v);
+      nor.set(q.nor, v);
+      if (q.col) col.set(q.col, v);
+      if (uv && q.uv) uv.set(q.uv, (v / 3) * 2);
+      for (let k = 0; k < q.ix.length; k++) ix[i + k] = q.ix[k] + v / 3;
+      parts.push({ name: q.name, v0: v / 3, v1: (v + q.pos.length) / 3, i0: i, n: q.ix.length });
+      v += q.pos.length;
+      i += q.ix.length;
+    }
+    return pictures().then(([map, nmap, orm]) => ({ pos, nor, col, uv, ix, map, nmap, orm, parts }));
+  }
+  return pictures().then(([map, nmap, orm]) => ({
+    pos: acc(pr.attributes.POSITION),
+    nor: pr.attributes.NORMAL === undefined ? null : acc(pr.attributes.NORMAL),
+    uv: pr.attributes.TEXCOORD_0 === undefined ? null : acc(pr.attributes.TEXCOORD_0),
+    col: cols(pr.attributes.COLOR_0),
+    ix: acc(pr.indices),
+    heads: j.asset.extras?.heads,
+    map,
+    nmap,
+    orm,
+  }));
 }
 function loadGlb(def) {
   if (!window.fetch) return;
@@ -115,7 +119,7 @@ function loadGlb(def) {
       return r.arrayBuffer();
     })
     .then(glbParts)
-    .then(({ pos, nor, uv, col, ix, map, nmap, orm, parts }) => {
+    .then(({ pos, nor, uv, col, ix, map, nmap, orm, parts, heads }) => {
       const nv = pos.length / 3,
         lo = [1e9, 1e9, 1e9],
         hi = [-1e9, -1e9, -1e9];
@@ -132,7 +136,7 @@ function loadGlb(def) {
         seen = new Map();
       for (let i = 0; i < nv; i++) {
         const k = Math.round(pos[i * 3] * 2e4) + ',' + Math.round(pos[i * 3 + 1] * 2e4) + ',' + Math.round(pos[i * 3 + 2] * 2e4);
-        if (!col || !nor) {
+        if (!col || !nor || map) {
           if (!seen.has(k)) seen.set(k, i);
           weld[i] = seen.get(k);
           continue;
@@ -148,6 +152,8 @@ function loadGlb(def) {
       def.parts = parts;
       def.place = (p) => [(p[0] - mid[0]) * sc, (p[1] - mid[1]) * sc, (p[2] - mid[2]) * sc];
       def.sc = sc;
+      // where the flowers are, for petals that blow away
+      def.heads = (heads || []).map((h) => ({ at: new T.Vector3(...def.place(h)), color: C(h[3]) }));
       Object.assign(def, {
         shape: () => {
           const g = new T.BufferGeometry();
@@ -164,7 +170,7 @@ function loadGlb(def) {
         map,
         nmap,
         orm,
-        painted: !!col,
+        painted: !!col && !map,
         grain: 0,
         smoothSwell: true,
       });
