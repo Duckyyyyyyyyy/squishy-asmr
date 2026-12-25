@@ -13,6 +13,7 @@ import { markHintUsed } from './shelf.js';
 
 const RADIUS = { squeeze: 0.52, poke: 0.2, stretch: 0.52, wax: 0.3, pop: 0.3, tap: 0.19, roll: 0.3, slice: 0.12 };
 const PIN = [-2, -1, 0, 1, 2]; // where along the rolling pin it presses
+const CLOSE = 0.045 ** 2; // how near a point has to be to one of those
 /** cuts made since the last picture */
 export const cuts = [];
 const TURN = 0.012; // radians for each pixel dragged
@@ -77,11 +78,41 @@ function anchor(hit) {
 // the rolling pin lies across the screen; it presses wherever it touches the toy
 function layPin(e, p) {
   const w = cv.getBoundingClientRect().height * 0.085;
-  PIN.forEach((k, i) => {
-    const f = p.line[i];
-    const hit = hitToy({ clientX: e.clientX + k * w, clientY: e.clientY });
-    f.on = !!hit;
-    if (hit) Object.assign(f, anchor(hit));
+  const { cur } = S;
+  const pos = cur.g.attributes.position.array;
+  const { rest, rn, N } = cur;
+  const back = cur.mesh.matrixWorld.clone().invert();
+  const from = new T.Vector3();
+  const to = new T.Vector3();
+  // five rays at once: for each, the first point of the toy close to it (testing every triangle five times is too slow)
+  const rays = PIN.map((k) => {
+    setRay({ clientX: e.clientX + k * w, clientY: e.clientY });
+    from.copy(ray.ray.origin).applyMatrix4(back);
+    to.copy(ray.ray.direction).transformDirection(back);
+    return [from.x, from.y, from.z, to.x, to.y, to.z, 1e9, -1];
+  });
+  for (let i = 0; i < N; i++) {
+    const j = i * 3;
+    for (const r of rays) {
+      const x = pos[j] - r[0];
+      const y = pos[j + 1] - r[1];
+      const z = pos[j + 2] - r[2];
+      const far = x * r[3] + y * r[4] + z * r[5];
+      if (far < r[6] && x * x + y * y + z * z - far * far < CLOSE) {
+        r[6] = far;
+        r[7] = i;
+      }
+    }
+  }
+  rays.forEach((r, k) => {
+    const f = p.line[k];
+    const j = r[7] * 3;
+    f.on = j >= 0;
+    if (!f.on) return;
+    f.ax = rest[j];
+    f.ay = rest[j + 1];
+    f.az = rest[j + 2];
+    f.dir = new T.Vector3(-rn[j], -rn[j + 1], -rn[j + 2]).normalize();
   });
 }
 function holdTool(p, dx, dy) {

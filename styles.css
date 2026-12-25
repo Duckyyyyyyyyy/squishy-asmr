@@ -438,6 +438,7 @@ h1 {
   color: var(--ink2);
 }
 #more {
+  white-space: nowrap;
   height: 36px;
   padding: 0 14px;
   border-radius: 18px;
@@ -706,8 +707,14 @@ h1 {
     height: 52px;
   }
 }
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 760px) {
-  #modes button span {
+@media (orientation: landscape) and (max-height: 540px) {
+  #modes svg {
+    display: none;
+  }
+  #modes button {
+    font-size: 12.5px;
+  }
+  #stage.waxing #hint {
     display: none;
   }
 }
@@ -720,8 +727,21 @@ h1 {
     font-size: 36px;
   }
 }
-@media (orientation: portrait) and (max-height: 620px) {
-  #note {
+@media (orientation: portrait) and (max-height: 700px) {
+  #note,
+  #stage.waxing #hint {
+    display: none;
+  }
+}
+/* the row of tools scrolls: always cut one in half at the edge, so it shows there are more */
+@media (max-width: 480px) {
+  #modes button {
+    flex-basis: calc(100% / 5.6);
+  }
+}
+/* the extra buttons need the room */
+@media (max-width: 400px) {
+  #count {
     display: none;
   }
 }

@@ -14,7 +14,7 @@ vec3 wxPores(vec3 p){p*=19.;vec3 c=floor(p),s=vec3(0.);for(int k=0;k<8;k++){vec3
 `;
 
 const WAX_VERTEX = `
-attribute vec3 aRest;attribute vec3 aN0;attribute float aWax;attribute float aFat;attribute vec4 aWc;
+attribute vec3 aRest;attribute vec3 aN0;attribute vec3 aGrow;attribute float aWax;attribute float aFat;attribute vec4 aWc;
 varying vec3 vRest;varying vec3 vN0;varying float vWax;varying vec4 vWc;
 `;
 
@@ -167,7 +167,7 @@ export function addWaxLayer(sh, hull = false) {
     (hull ? 'attribute vec3 aOut;attribute vec3 aHn;uniform float uHull;\n' : '') +
     sh.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvRest=aRest;transformed+=objectNormal*aFat;vN0=aN0;vWax=aWax;vWc=aWc;' +
+      '#include <begin_vertex>\nvRest=aRest;transformed+=(objectNormal+aGrow-aN0)*aFat;vN0=aN0;vWax=aWax;vWc=aWc;' +
         (hull ? 'if(uHull>.5&&aFat>0.){transformed+=aOut;vN0=aHn;vNormal=normalize(normalMatrix*(objectNormal+aHn-aN0));}' : ''),
     );
   let f = sh.fragmentShader;

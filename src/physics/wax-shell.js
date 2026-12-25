@@ -6,6 +6,7 @@
 // The more a sheet is worked the looser it gets, until it hangs off and drops.
 import * as T from '../lib/three.js';
 import { clamp, rnd, smooth } from '../lib/util.js';
+import { islands } from '../shapes/islands.js';
 import { crumb, shell } from '../render/particles.js';
 import { PIECES } from '../render/wax-glsl.js';
 import { sheetMat } from '../render/wax-sheet.js';
@@ -851,7 +852,20 @@ class WaxShell {
     mesh.renderOrder = 6;
     const dir = new T.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion);
     const at = () => sq.mesh.localToWorld(new T.Vector3(p[foot * 3], p[foot * 3 + 1], p[foot * 3 + 2]));
-    shell(mesh, dir, boost, hang ? { at, on: sq.group } : null);
+    const bits = islands(mesh.geometry);
+    if (!bits) {
+      shell(mesh, dir, boost, hang ? { at, on: sq.group } : null);
+      return;
+    }
+    mesh.geometry.dispose();
+    for (const { g, at: mid } of bits) {
+      const bit = new T.Mesh(g, mesh.material);
+      bit.quaternion.copy(mesh.quaternion);
+      bit.position.copy(mid.applyQuaternion(mesh.quaternion)).add(mesh.position);
+      bit.castShadow = bit.receiveShadow = true;
+      bit.renderOrder = 6;
+      shell(bit, dir, boost);
+    }
   }
 
   // Piece q as a solid sheet: the toy's triangles at rest, trimmed to the piece's edges, with a top, an underside and
@@ -884,9 +898,10 @@ class WaxShell {
       const ny = c[4] * l;
       const nz = c[5] * l;
       const o = top ? thick * c[c.length - 1] : 0;
-      const x = c[0] + nx * o - ox;
-      const y = c[1] + ny * o - oy;
-      const z = c[2] + nz * o - oz;
+      const e = c.length - 4;
+      const x = c[0] + c[e] * o - ox;
+      const y = c[1] + c[e + 1] * o - oy;
+      const z = c[2] + c[e + 2] * o - oz;
       P.push(M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z);
       Nn.push(
         (M[0] * nx + M[4] * ny + M[8] * nz) * side,
@@ -947,7 +962,8 @@ class WaxShell {
       if (clear && i >= clear.v0 && i < clear.v1) for (const e of [6, 7, 8, 11, 12, 13]) c[e] *= 1.3;
       if (sq.hull) for (let e = 0; e < 3; e++) c[e] += sq.hull.out[j + e];
       if (uv) c.push(uv[i * 2], uv[i * 2 + 1]);
-      c.push(Math.min(1, wax[i])); // thinner where little was painted on
+      const g = sq.hull ? sq.hull.n : sq.grow;
+      c.push(g[j], g[j + 1], g[j + 2], Math.min(1, wax[i])); // thinner where little was painted on
       corners.set(i, c);
       return c;
     };

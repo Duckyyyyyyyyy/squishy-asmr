@@ -8,7 +8,7 @@ import { giveStudioLight } from '../render/scene.js';
 import { addWaxLayer } from '../render/wax-glsl.js';
 import { sealedInside } from '../shapes/inside.js';
 import { makeHull } from '../shapes/hull.js';
-import { bodyNormals, mendNormals, weldNormals } from '../shapes/normals.js';
+import { bodyNormals, mendNormals, sharedNormals, weldNormals } from '../shapes/normals.js';
 import { Layers } from './layers.js';
 import { Pearls } from './pearls.js';
 import { WaxShell } from './wax-shell.js';
@@ -18,6 +18,9 @@ class Squishy {
   /** @type {any[]} */ furTargets;
   /** @type {any[]} */ earFur;
   /** @type {any[]} */ bubbles = [];
+  /** things that move by themselves on top of the soft body @type {(Layers | Pearls)[]} */
+  extras = [];
+  /** @type {Pearls | undefined} */ pearls;
   // the breeze over the tulips
   wind = 0;
   time = 0;
@@ -70,6 +73,9 @@ class Squishy {
     g.setAttribute('aFat', new T.BufferAttribute(new Float32Array(N), 1)); // how far the unbroken coat stands out
     g.setAttribute('aRest', new T.BufferAttribute(Float32Array.from(this.rest), 3));
     g.setAttribute('aN0', new T.BufferAttribute(Float32Array.from(g.attributes.normal.array), 3));
+    // the way the coat grows out of the toy
+    this.grow = sharedNormals(this.rest, g.attributes.aN0.array);
+    g.setAttribute('aGrow', new T.BufferAttribute(this.grow, 3));
     // what is sealed inside a see-through toy stays clean
     this.inside = def.sealed && def.parts ? sealedInside(g, def.parts) : null;
     /** which way the coat faces: with the skin, or, for a peel, all smooth */
@@ -220,8 +226,6 @@ class Squishy {
     this.inflate = 0;
     this.kBoost = 0;
     if (def.sea && def.parts) this.sea = new Sea(this);
-    /** things that move by themselves on top of the soft body @type {(Layers | Pearls)[]} */
-    this.extras = [];
     if (def.slide) this.extras.push(new Layers(this, def.slide));
     if (def.pearls && this.inside) this.extras.push((this.pearls = new Pearls(this)));
     this.awake = true;
@@ -377,7 +381,7 @@ class Squishy {
     out.comp += (comp / N) * dt;
     if (this.sea) this.sea.step(dt, P);
     let more = 0;
-    for (const x of this.extras) more = Math.max(more, x.step(dt, P));
+    for (const x of this.extras || []) more = Math.max(more, x.step(dt, P)); // (things in the sea borrow this step and have none)
     return motion / N + more;
   }
   // the facing of every point after the tilt and the whole-body squash

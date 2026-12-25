@@ -93,4 +93,38 @@ function bodyNormals(rest, rn, h = 0.11) {
   return out;
 }
 
-export { bodyNormals, weldNormals, mendNormals };
+// Points in the same place that face different ways (the front and the side of a raised letter) share one direction here,
+// so that a coat laid on the toy does not split open along such edges.
+function sharedNormals(rest, n) {
+  const N = rest.length / 3;
+  const home = Int32Array.from({ length: N }, (_, i) => i);
+  const root = (i) => {
+    while (home[i] !== i) i = home[i] = home[home[i]];
+    return i;
+  };
+  const SAME = 8e-4;
+  // two grids, half a cell apart, so no pair falls between
+  for (const off of [0, 0.5]) {
+    const at = new Map();
+    for (let i = 0; i < N; i++) {
+      const x = Math.floor(rest[i * 3] / SAME + off) + 8192;
+      const y = Math.floor(rest[i * 3 + 1] / SAME + off) + 8192;
+      const z = Math.floor(rest[i * 3 + 2] / SAME + off) + 8192;
+      const k = (x * 16384 + y) * 16384 + z;
+      const j = at.get(k);
+      if (j === undefined) at.set(k, i);
+      else home[root(i)] = root(j);
+    }
+  }
+  const sum = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) sum[root(i) * 3 + c] += n[i * 3 + c];
+  const out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = root(i) * 3;
+    const l = Math.hypot(sum[r], sum[r + 1], sum[r + 2]);
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = l > 0.1 ? sum[r + c] / l : n[i * 3 + c];
+  }
+  return out;
+}
+
+export { bodyNormals, weldNormals, mendNormals, sharedNormals };
