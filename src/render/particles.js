@@ -1,5 +1,5 @@
 import * as T from '../lib/three.js';
-import { clamp, rnd, tmpC } from '../lib/util.js';
+import { C, clamp, rnd, tmpC } from '../lib/util.js';
 import { scene, shadowMap } from './scene.js';
 
 // particles
@@ -198,9 +198,36 @@ function fly(list, mesh, dt, w, h, d) {
   }
   if (any) mesh.instanceMatrix.needsUpdate = true;
 }
+// lucky coins
+const COINS = 48;
+const coins = new T.InstancedMesh(
+  new T.CylinderGeometry(1, 1, 0.24, 20),
+  new T.MeshStandardMaterial({
+    color: C('#ffbe2e'),
+    metalness: 0.55,
+    roughness: 0.25,
+    emissive: C('#c98a10'),
+    emissiveIntensity: 0.35,
+  }),
+  COINS,
+);
+coins.instanceMatrix.setUsage(T.DynamicDrawUsage);
+coins.frustumCulled = false;
+scene.add(coins);
+const GS = Array.from({ length: COINS }, () => ({ life: 0 }));
+dummy.scale.setScalar(0);
+dummy.updateMatrix();
+for (let i = 0; i < COINS; i++) coins.setMatrixAt(i, dummy.matrix);
+let gNext = 0;
+/** @param {T.Vector3} pos @param {T.Vector3} vel */
+function coin(pos, vel) {
+  toss(GS[gNext], pos, vel, rnd(0.06, 0.085));
+  gNext = (gNext + 1) % COINS;
+}
 function updParts(dt) {
+  fly(GS, coins, dt, 1, 1, 1);
   fly(PS, parts, dt, 1, 0.8, 0.85);
   fly(CS, chips, dt, 1, 1, 1);
 }
 
-export { crumb, dummy, shell, spawn, updShells, updParts };
+export { coin, crumb, dummy, shell, spawn, updShells, updParts };

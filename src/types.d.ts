@@ -66,6 +66,15 @@ declare global {
     /** the height of the ground on a toy with grass that rustles, flowers that sway and petals that blow away */
     field?: number;
 
+    /** stacked: where one layer ends and the next begins, as parts of the height; the layers slide over each other */
+    slide?: number[];
+    /** round things in the solid part of a see-through toy that pop when poked */
+    pearls?: boolean;
+    /** honey comes out when it is squeezed */
+    ooze?: boolean;
+    /** gold coins inside */
+    coins?: boolean;
+
     /** a model file, and its width if it is longer than it is tall */
     glb?: string;
     wide?: number;
@@ -75,7 +84,15 @@ declare global {
     scan?: Record<string, any>;
 
     /** a coat it comes in, such as the peel of a fruit: what it is made of and its layers, the innermost first */
-    skin?: { k: string; layers: string[]; a?: number; metal?: number; glitter?: number };
+    skin?: {
+      k: string;
+      layers: string[];
+      a?: number;
+      metal?: number;
+      glitter?: number;
+      hull?: (x: number, y: number, z: number) => number;
+      cap?: { c: string; r: number };
+    };
     /** the code of a squishy somebody made */
     made?: string;
     /** not on the shelf */

@@ -9,6 +9,8 @@ float wxHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x
 float wxNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(wxHash(i),wxHash(i+vec3(1,0,0)),f.x),mix(wxHash(i+vec3(0,1,0)),wxHash(i+vec3(1,1,0)),f.x),f.y),
   mix(mix(wxHash(i+vec3(0,0,1)),wxHash(i+vec3(1,0,1)),f.x),mix(wxHash(i+vec3(0,1,1)),wxHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// the pores of a peel: the slope of small round pits
+vec3 wxPores(vec3 p){p*=19.;vec3 c=floor(p),s=vec3(0.);for(int k=0;k<8;k++){vec3 o=c+vec3(k&1,(k>>1)&1,(k>>2)&1)-.0;vec3 e=p-o-.5*vec3(wxHash(o),wxHash(o+3.),wxHash(o+5.));s+=e*exp(-dot(e,e)*14.);}return s*2.2;}
 `;
 
 const WAX_VERTEX = `
@@ -118,6 +120,7 @@ void waxLayer(vec3 eye){
  }
  // wax sets a little unevenly
  if(uCoat2.x>0.)wxN+=uCoat2.x*.5*(vec3(wxHash(floor(vRest*150.)),wxHash(floor(vRest*150.)+3.),wxHash(floor(vRest*150.)+5.))-.5);
+ if(uCoat2.w>0.)wxN+=uCoat2.w*wxPores(vRest);
  wxN+=.03*sin(vRest.yzx*11.+vRest.zxy*7.)+.014*sin(vRest.zxy*31.);
  wxTop*=w;wxCut*=w;wxShade=mix(1.,wxShade,w);
  wxM=max(wxTop,wxCut);
@@ -158,12 +161,14 @@ const WAX_COAT =
   'material.clearcoat=mix(material.clearcoat,uCoat.y*wxTop*(1.-.6*wxFrost),wxM);material.clearcoatRoughness=mix(material.clearcoatRoughness,.28,wxM);';
 
 /** Adds the wax layer to a toy's shader. @param {any} sh */
-export function addWaxLayer(sh) {
+export function addWaxLayer(sh, hull = false) {
   sh.vertexShader =
     WAX_VERTEX +
+    (hull ? 'attribute vec3 aOut;attribute vec3 aHn;uniform float uHull;\n' : '') +
     sh.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvRest=aRest;transformed+=objectNormal*aFat;vN0=aN0;vWax=aWax;vWc=aWc;',
+      '#include <begin_vertex>\nvRest=aRest;transformed+=objectNormal*aFat;vN0=aN0;vWax=aWax;vWc=aWc;' +
+        (hull ? 'if(uHull>.5&&aFat>0.){transformed+=aOut;vN0=aHn;vNormal=normalize(normalMatrix*(objectNormal+aHn-aN0));}' : ''),
     );
   let f = sh.fragmentShader;
   for (const [after, code] of [

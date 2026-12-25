@@ -486,6 +486,34 @@ const DSP = (() => {
       make.shard(o, sr, R, 0, 0.45, 1.5, 0.6, 0);
       return finish(o, sr, 0.85);
     },
+    // a chewy pearl gives way: a soft pop with a wet edge
+    pearl(sr, R) {
+      const o = new Float32Array(Math.ceil(0.12 * sr));
+      bubble(o, sr, 0.001, lu(R, 260, 400), 1, 1.3, 1.5);
+      bubble(o, sr, 0.016, lu(R, 700, 1300), 0.35, 0.4, 2.2);
+      tick(o, sr, 0, 0.002, 0.35, 'bp', 1500, 1, R);
+      return finish(o, sr, 0.85);
+    },
+    // coins sliding over each other in a paper pocket
+    jingle(sr, R) {
+      const o = new Float32Array(Math.ceil(0.55 * sr));
+      const n = 4 + Math.floor(R() * 4);
+      for (let i = 0; i < n; i++) {
+        const t = 0.26 * R() ** 1.4,
+          f = lu(R, 2300, 4300),
+          a = 0.3 + 0.7 * R();
+        for (const [k, b, d] of [
+          [1, 1, 0.09],
+          [1.53, 0.6, 0.06],
+          [2.37, 0.45, 0.04],
+          [3.11, 0.25, 0.025],
+        ])
+          mode(o, sr, t, f * k * U(R, 0.99, 1.01), d * U(R, 0.7, 1.3), a * b * 0.4);
+        tick(o, sr, t, 0.0008, a * 0.4, 'hp', 3000, 0.7, R);
+      }
+      for (let i = 0; i < 24; i++) tick(o, sr, 0.35 * R(), U(R, 0.0008, 0.003), 0.18 * R(), 'bp', lu(R, 1500, 5000), 1, R);
+      return finish(o, sr, 0.7);
+    },
     splash(sr, R) {
       const o = new Float32Array(Math.ceil(0.32 * sr));
       slosh(o, sr, 0, 0.2, 0.7, 800, 300, 2, R);

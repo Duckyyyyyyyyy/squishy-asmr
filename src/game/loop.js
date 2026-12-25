@@ -10,6 +10,7 @@ import { KINDS, WAX } from '../toys/waxes.js';
 import { drawMissing } from '../ui/portraits.js';
 import { fillRing } from '../ui/ring.js';
 import { burst, phaseName, updatePhase } from './phases.js';
+import { treats } from './treats.js';
 import { popBubble, updateBubbles } from './bubbles.js';
 import { choice, pointers, stageState as S } from './state.js';
 import { burstOpen, watchBag } from './bag.js';
@@ -55,6 +56,7 @@ function frame(now) {
   shake();
   moveToy(presses, dt);
   crackWax(presses, dt);
+  treats(S.cur, presses, events, dt);
   updParts(dt);
   updShells(dt);
   updPetals(dt);

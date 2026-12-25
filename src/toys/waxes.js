@@ -69,6 +69,7 @@ export const KINDS = {
     burst: 0.7,
     small: 0.2,
     grip: 0.45,
+    pores: 1,
     sound: 'glue',
   },
   eggshell: {

@@ -118,7 +118,8 @@ class WaxShell {
     this.kind = KINDS[w.k];
     const c = this.kind;
     this.uniforms.uCoat.value.set(c.rough, c.gloss, c.milk, c.frost);
-    this.uniforms.uCoat2.value.set(c.grain || 0, w.metal || 0, w.glitter || 0, 0);
+    this.uniforms.uCoat2.value.set(c.grain || 0, w.metal || 0, w.glitter || 0, c.pores || 0);
+    this.sq.wearHull(!!w.hull);
   }
   addLayer(colour) {
     if (this.layers.length < MOST_LAYERS) this.layers = [...this.layers, colour.clone()];
@@ -218,7 +219,7 @@ class WaxShell {
   measure(q) {
     const { mid, sq, inert } = this;
     const { rest, wax } = sq;
-    const n0 = sq.g.attributes.aN0.array;
+    const n0 = sq.coatN;
     const own = this.own[q];
     const m = q * 6;
     mid.fill(0, m, m + 6);
@@ -337,7 +338,7 @@ class WaxShell {
     const { sq, st, piece, strain } = this;
     const { N, rest, rn, wax } = sq;
     const nor = sq.g.attributes.normal.array;
-    const n0 = sq.g.attributes.aN0.array;
+    const n0 = sq.coatN;
     st.fill(0);
     const step = Math.max(1, Math.floor(N / 9000));
     for (const f of fingers) {
@@ -706,7 +707,7 @@ class WaxShell {
   place(q) {
     const { sq, mid, lift, salt, lean, size } = this;
     const { d, rest, rn } = sq;
-    const n0 = sq.g.attributes.aN0.array;
+    const n0 = sq.coatN;
     const mesh = this.sheets[q];
     const m = q * 6;
     const { D, w } = this.settle(q);
@@ -859,7 +860,7 @@ class WaxShell {
     const { sq, mid } = this;
     const { wax, wc, wa, rest, base } = sq;
     const ix = sq.g.index.array;
-    const n0 = sq.g.attributes.aN0.array;
+    const n0 = sq.coatN;
     const m = q * 6;
     const [ox, oy, oz] = [mid[m], mid[m + 1], mid[m + 2]];
     const dir = new T.Vector3(mid[m + 3], mid[m + 4], mid[m + 5]);
@@ -944,6 +945,7 @@ class WaxShell {
       c = [rest[j], rest[j + 1], rest[j + 2], n0[j], n0[j + 1], n0[j + 2], wc[j], wc[j + 1], wc[j + 2], deep - 0.0012, veil];
       c.push(base[j], base[j + 1], base[j + 2]);
       if (clear && i >= clear.v0 && i < clear.v1) for (const e of [6, 7, 8, 11, 12, 13]) c[e] *= 1.3;
+      if (sq.hull) for (let e = 0; e < 3; e++) c[e] += sq.hull.out[j + e];
       if (uv) c.push(uv[i * 2], uv[i * 2 + 1]);
       c.push(Math.min(1, wax[i])); // thinner where little was painted on
       corners.set(i, c);

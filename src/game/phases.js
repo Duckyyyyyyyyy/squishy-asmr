@@ -13,6 +13,7 @@ import { KINDS, WAX } from '../toys/waxes.js';
 import { clearBubbles, growBubbles } from './bubbles.js';
 import { tellLayers } from '../ui/toast.js';
 import { hideRing } from '../ui/ring.js';
+import { throwCoins } from './treats.js';
 import { count } from './score.js';
 import { choice, pointers, stageState as S } from './state.js';
 
@@ -199,6 +200,10 @@ export function burst() {
     const c = plain ? C(sq.def.sw[k % 2]) : tmpC.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]).clone();
     if (waxed && k % 3) sq.shell.crumbAt(i, rnd(1.2, 3), 1.8);
     else spawnFrom(sq, i, c, rnd(0.05, 0.13) * (SQ[choice.i].snd === 'snow' ? 0.6 : 1), 2.2);
+  }
+  if (sq.def.coins) {
+    throwCoins(sq, 28, 1.25);
+    A.jingle(1);
   }
   clearBubbles(sq);
   if (waxed) sq.shedAll(2, true);

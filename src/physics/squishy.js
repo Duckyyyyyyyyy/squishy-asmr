@@ -7,7 +7,10 @@ import { clearMat, swimMat } from '../render/materials.js';
 import { giveStudioLight } from '../render/scene.js';
 import { addWaxLayer } from '../render/wax-glsl.js';
 import { sealedInside } from '../shapes/inside.js';
+import { makeHull } from '../shapes/hull.js';
 import { bodyNormals, mendNormals, weldNormals } from '../shapes/normals.js';
+import { Layers } from './layers.js';
+import { Pearls } from './pearls.js';
 import { WaxShell } from './wax-shell.js';
 
 class Squishy {
@@ -69,6 +72,12 @@ class Squishy {
     g.setAttribute('aN0', new T.BufferAttribute(Float32Array.from(g.attributes.normal.array), 3));
     // what is sealed inside a see-through toy stays clean
     this.inside = def.sealed && def.parts ? sealedInside(g, def.parts) : null;
+    /** which way the coat faces: with the skin, or, for a peel, all smooth */
+    this.coatN = g.attributes.aN0.array;
+    /** @type {{ out: Float32Array, n: Float32Array } | null} */
+    this.hull = null;
+    this.uHull = { value: 0 };
+    if (def.skin?.hull) this.ownHull = makeHull(this.rest, g, def.skin.hull);
     this.shell = new WaxShell(this);
     if (def.face) {
       const U = def.face.uv(),
@@ -102,6 +111,7 @@ class Squishy {
     /** @type {Record<string, { value: any }>} */
     this.cu = {
       ...this.shell.uniforms,
+      uHull: this.uHull,
       uStill: { value: 1 }, // 0 under wax: flowers in a hard coat do not sway
       uBreeze: { value: new T.Vector3(0, 0, def.field ?? 0) }, // how windy, the time, and how high the ground is
     };
@@ -109,10 +119,12 @@ class Squishy {
     const face = !!this.cu.uFace;
     const coat = !!def.swell;
     mat.customProgramCacheKey = () =>
-      (coat ? 'sq-coat' : face ? 'sq-face' : def.wet ? 'sq-wet' : 'sq') + (def.field === undefined ? '' : '-field');
+      (coat ? 'sq-coat' : face ? 'sq-face' : def.wet ? 'sq-wet' : 'sq') +
+      (def.field === undefined ? '' : '-field') +
+      (def.skin?.hull ? '-hull' : '');
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.cu);
-      addWaxLayer(sh);
+      addWaxLayer(sh, !!def.skin?.hull);
       // flowers lean in the breeze: the higher above the ground, the more, in a wave that runs across the field
       if (def.field !== undefined)
         sh.vertexShader =
@@ -208,6 +220,10 @@ class Squishy {
     this.inflate = 0;
     this.kBoost = 0;
     if (def.sea && def.parts) this.sea = new Sea(this);
+    /** things that move by themselves on top of the soft body @type {(Layers | Pearls)[]} */
+    this.extras = [];
+    if (def.slide) this.extras.push(new Layers(this, def.slide));
+    if (def.pearls && this.inside) this.extras.push((this.pearls = new Pearls(this)));
     this.awake = true;
     this.waxDirty = false;
     giveStudioLight(this.group);
@@ -215,6 +231,7 @@ class Squishy {
   }
   reset() {
     if (this.sea) this.sea.reset();
+    for (const x of this.extras) x.reset();
     this.d.fill(0);
     this.v.fill(0);
     if (this.m) {
@@ -359,7 +376,9 @@ class Squishy {
     out.motion += (motion / N) * dt;
     out.comp += (comp / N) * dt;
     if (this.sea) this.sea.step(dt, P);
-    return motion / N;
+    let more = 0;
+    for (const x of this.extras) more = Math.max(more, x.step(dt, P));
+    return motion / N + more;
   }
   // the facing of every point after the tilt and the whole-body squash
   tilt() {
@@ -385,6 +404,7 @@ class Squishy {
   }
   refresh() {
     const g = this.g;
+    for (const x of this.extras) x.apply(g.attributes.position.array);
     g.attributes.position.needsUpdate = true;
     if (this.m) this.tilt();
     else {
@@ -455,6 +475,12 @@ class Squishy {
     aFat.needsUpdate = true;
     this.waxAvg = sum / N;
   }
+  // a peel is smooth and fills the furrows under it; wax follows them
+  wearHull(on) {
+    this.hull = (on && this.ownHull) || null;
+    this.coatN = this.hull ? this.hull.n : this.g.attributes.aN0.array;
+    this.uHull.value = this.hull ? 1 : 0;
+  }
   // the coat it is born with
   putOnSkin() {
     const { skin } = this.def;
@@ -463,6 +489,18 @@ class Squishy {
     this.shell.clear();
     this.shell.setKind(skin);
     for (const c of skin.layers) this.addCoat(new T.Color(c).convertSRGBToLinear(), skin.a ?? 1);
+    const { cap } = skin;
+    if (cap) {
+      // the green star where the stalk was
+      const c = new T.Color(cap.c).convertSRGBToLinear();
+      this.g.computeBoundingBox();
+      const top = this.g.boundingBox.max.y;
+      for (let i = 0; i < this.N; i++) {
+        const x = this.rest[i * 3];
+        const z = this.rest[i * 3 + 2];
+        if (this.rest[i * 3 + 1] > top * 0.5 && Math.hypot(x, z) < cap.r) this.wc.set([c.r, c.g, c.b], i * 3);
+      }
+    }
     this.paintWax();
   }
   // one more dip: the whole toy gets a layer

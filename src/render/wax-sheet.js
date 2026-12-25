@@ -72,7 +72,7 @@ export function sheetMat(toy, coat) {
         .replace(
           '#include <clearcoat_normal_fragment_maps>',
           `#include <clearcoat_normal_fragment_maps>
-          {vec3 w=.03*sin(vAt.yzx*11.+vAt.zxy*7.)+.014*sin(vAt.zxy*31.);normal=normalize(normal+w);clearcoatNormal=normalize(clearcoatNormal+w);}`,
+          {vec3 w=.03*sin(vAt.yzx*11.+vAt.zxy*7.)+.014*sin(vAt.zxy*31.);w-=uCoat2.w*wxPores(vAt)*(1.-step(vDeep,-.5));normal=normalize(normal+w);clearcoatNormal=normalize(clearcoatNormal+w);}`,
         )
         .replace(
           '#include <emissivemap_fragment>',

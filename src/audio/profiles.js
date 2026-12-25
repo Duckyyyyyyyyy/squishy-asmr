@@ -20,6 +20,8 @@ const G = {
   bubble: ['bubble', {}, 5],
   splash: ['splash', {}, 5],
   slice: ['slice', {}, 6],
+  pearl: ['pearl', {}, 6],
+  jingle: ['jingle', {}, 6],
 };
 const PR = {
   butter: {
@@ -274,6 +276,29 @@ PR.sea = {
   pop: ['burst', { kind: 'foam', lo: 700, hi: 2800 }, 3],
   body: 0.22,
   lvl: 1,
+};
+// dry leaves over dense rice
+PR.leaf = {
+  ...PR.cheese,
+  lp: 0,
+  ckRate: 1.05,
+  phrase: 0.6,
+  press: 'crinkle',
+  alt: 'crinkle',
+  stretch: 'crinkle',
+  strain: 'crinkle',
+  lvl: 0.9,
+};
+// a stiff paper pocket
+PR.lixi = { ...PR.star, phrase: 0.6, alt: 'crinkle', stretch: 'crinkle', strain: 'crinkle' };
+// thick and slow
+PR.honey = {
+  ...PR.taba,
+  ckRate: 0.7,
+  squish: ['squelch', { dur: 0.2, n: 14, lo: 180, hi: 800, xi: 0.2, visc: 2.6, body: 0.5, bf: 460 }],
+  release: ['peel', { lo: 380, hi: 800 }],
+  wobble: null,
+  stretch: 'release',
 };
 PR.cat = { ...PR.capy, purr: ['purr', {}, 3], body: 0.3 };
 

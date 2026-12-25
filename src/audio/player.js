@@ -465,6 +465,12 @@ const A = {
   bubble(r) {
     this.play('bubble', 0.9, 1.5 - r * 8);
   },
+  pearl(r) {
+    this.play('pearl', 1, 1.5 - r * 5);
+  },
+  jingle(a) {
+    this.play('jingle', a, rndc(0.92, 1.1));
+  },
   // what was in the blind bag
   reveal() {
     this.play('sugar', 0.9, 0.8);

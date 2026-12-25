@@ -26,6 +26,15 @@ import blackCat from './black-cat.js';
 import christmasButter from './christmas-butter.js';
 import bowButter from './bow-butter.js';
 import beachButter from './beach-butter.js';
+import mandarin from './mandarin.js';
+import boiledEgg from './boiled-egg.js';
+import milleCrepe from './mille-crepe.js';
+import burger from './burger.js';
+import honeycomb from './honeycomb.js';
+import bubbleTea from './bubble-tea.js';
+import banhChung from './banh-chung.js';
+import luckyEnvelope from './lucky-envelope.js';
+import maiFlower from './mai-flower.js';
 import mystery from './mystery.js';
 
 /** @type {Toy[]} */
@@ -57,5 +66,14 @@ export const SQ = [
   christmasButter,
   bowButter,
   beachButter,
+  mandarin,
+  boiledEgg,
+  milleCrepe,
+  burger,
+  honeycomb,
+  bubbleTea,
+  banhChung,
+  luckyEnvelope,
+  maiFlower,
   mystery, // not on the shelf; ones people make come after it
 ];
