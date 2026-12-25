@@ -148,7 +148,7 @@ function moveToy(presses, dt) {
 function crackWax(presses, dt) {
   const { cur } = S;
   const events = [];
-  cur.plates(dt, presses.length > 0, events);
+  cur.shell.frame(dt, presses, events);
   for (const [kind] of events) kind === 'crack' ? A.waxCrack(30) : A.waxBreak();
   cur.paintWax();
   // fur lies flat under wax

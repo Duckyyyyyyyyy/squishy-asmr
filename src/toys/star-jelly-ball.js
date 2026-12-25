@@ -19,6 +19,7 @@ export default {
   pop: 1.4,
   infl: 1,
   jelly: 0.52,
+  sealed: true,
   snd: 'taba',
   glb: 'models/star_jelly_ball.glb',
   wide: 1.62,

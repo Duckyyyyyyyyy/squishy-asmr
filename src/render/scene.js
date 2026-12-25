@@ -115,4 +115,4 @@ function giveStudioLight(root) {
   });
 }
 
-export { giveStudioLight, fitStage, scene, R, cam, holder, shadow, pot, cv, stage };
+export { shTex as shadowMap, giveStudioLight, fitStage, scene, R, cam, holder, shadow, pot, cv, stage };

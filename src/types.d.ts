@@ -46,6 +46,7 @@ declare global {
     opacity?: number;
     /** how solid the 'clear' part of a model looks: 0 is plain glass, about 0.4 is jelly */
     jelly?: number;
+    sealed?: boolean;
     /** speckle in the colour */
     grain?: number;
     /** which set of sounds in audio/profiles.js */

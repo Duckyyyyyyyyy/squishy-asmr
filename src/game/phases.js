@@ -33,7 +33,7 @@ const phases = {
   // the pot rises, the toy sinks in and comes up coated, the pot goes away
   dip: {
     enter(dip) {
-      dip.sounded = false;
+      dip.sounded = dip.melted = false;
       dip.col = C(WAX[choice.wax].c);
       dip.a = WAX[choice.wax].a;
       S.cur.dipped.fill(0);
@@ -58,6 +58,12 @@ const phases = {
         A.dip();
       }
       shadow.material.opacity = 1 - clamp((t < 1.2 ? t : 2.5 - t) * 3, 0, 1);
+      // hot wax melts what was there before: the coat is whole again, and will crack along new lines
+      if (t > 1.2 && !dip.melted) {
+        dip.melted = true;
+        S.cur.shell.cut();
+        S.cur.waxDirty = true;
+      }
       if (t > 0.45 && t < 1.5) coatBelowWax(dip);
       if (t > 2.5) go('play');
     },
@@ -135,7 +141,7 @@ export function burst() {
   const sq = S.cur;
   const waxed = sq.waxAvg > 0.05;
   const col = sq.g.attributes.color.array;
-  const plain = (sq.def.nmap || sq.def.swell) && !waxed;
+  const plain = sq.def.nmap || sq.def.swell;
   A.pop(waxed);
   try {
     navigator.vibrate?.(30);
@@ -143,9 +149,10 @@ export function burst() {
   for (let k = 0; k < 110; k++) {
     const i = Math.floor(Math.random() * sq.N);
     const c = plain ? C(sq.def.sw[k % 2]) : tmpC.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]).clone();
-    spawnFrom(sq, i, c, rnd(0.05, 0.13) * (SQ[choice.i].snd === 'snow' ? 0.6 : 1), 2.2);
+    if (waxed && k % 3) sq.shell.crumbAt(i, rnd(1.2, 3), 1.8);
+    else spawnFrom(sq, i, c, rnd(0.05, 0.13) * (SQ[choice.i].snd === 'snow' ? 0.6 : 1), 2.2);
   }
-  if (waxed) sq.shedAll(2);
+  if (waxed) sq.shedAll(2, true);
   S.popPressure = 0;
   S.popHeld = false;
   hideRing();
@@ -164,5 +171,5 @@ function spawnFrom(sq, i, col, size, boost) {
   sq.mesh.localToWorld(at);
   const out = new T.Vector3(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]).transformDirection(sq.mesh.matrixWorld);
   out.multiplyScalar(rnd(0.6, 1.6) * boost).add(new T.Vector3(rnd(-0.5, 0.5), rnd(0.4, 1.4) * boost, rnd(-0.5, 0.5)));
-  spawn(at, out, col, size, false);
+  spawn(at, out, col, size);
 }

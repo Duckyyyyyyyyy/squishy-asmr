@@ -26,7 +26,7 @@ Double-clicking `index.html` does not work: browsers only load separate code fil
 | `src/main.js` | Starts everything |
 | `src/toys/` | **One file per squishy**: its shape, colours, feel and text. `index.js` sets the order on the shelf. `parts/` holds the fruit, keycaps, tulips and so on |
 | `src/physics/` | How a squishy dents, stretches and springs back (`squishy.js`), and the water in the Beach butter (`sea.js`) |
-| `src/render/` | The stage and lights, materials, fur, cracks, confetti |
+| `src/render/` | The stage and lights, materials, fur, wax, confetti |
 | `src/shapes/` | Basic shapes and their shading |
 | `src/loaders/` | Reads the 3D files |
 | `src/audio/` | Sounds made in code (`dsp.js`), recorded sounds (`packs.js`), and which squishy uses which (`profiles.js`) |
@@ -89,7 +89,7 @@ GitHub Pages can serve the packed version too (optional, a smaller first downloa
 - **Squeeze**: press and hold. The dent deepens the longer you hold, and two fingers squash it between them.
 - **Poke**: small, deep fingertip dents.
 - **Stretch**: grab and pull, then let go.
-- **Wax**: paint wax on, or dip the whole squishy in a wax pot. The shell breaks in stages, one stage per squeeze: the first squeeze cracks it into big plates that stay on, the next splits those plates into small pieces, and after that each squeeze drops a few of the small pieces under your finger. Each crack has its own crunch.
+- **Wax**: paint wax on, or dip the whole squishy in a wax pot. The wax is a thin hard shell that cracks but does not bend. A squeeze sends jagged cracks racing out from your finger and splits the shell into big plates, and the plate under your finger shatters into shards that tilt with the dent. The next squeezes shatter more plates, and shards that are already loose drop off as solid chunks that tumble and settle, with crumbs. Each crack has its own crunch, and every dip cracks along new lines. The shell is worked out in `src/physics/wax-shell.js` and drawn in `src/render/wax-glsl.js`; the kink in the cuts (`warp` / `wxWarp`) has to be the same in both.
 - **Pop**: hold until the pressure ring fills and it bursts, then a fresh one grows back.
 
 Drag the background to turn the squishy. Double-tap the background to reset the view.

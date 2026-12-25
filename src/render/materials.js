@@ -19,7 +19,7 @@ function clearMat(mat, def) {
     // glassy: nearly invisible face on, brighter at the rim, and highlights stay solid; wax covers it
     // jelly: coloured all the way through, glowing where the light comes out again
     const thin = J ? `mix(${J.toFixed(3)},.9,rim)` : 'mix(.09,.8,rim)';
-    const glow = J ? 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(1.05-.35*rim),.45*(1.-clamp(vWax,0.,1.)))+hi*.25;' : '';
+    const glow = J ? 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*(1.05-.35*rim),(.45*(1.-wxM)))+hi*.25;' : '';
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <opaque_fragment>',
       `float rim=pow(1.-clamp(dot(normalize(vViewPosition),normalize(normal)),0.,1.),2.2);
@@ -27,7 +27,7 @@ function clearMat(mat, def) {
     ${glow}
     float al=clamp(max(${thin},smoothstep(.1,.9,hi)),0.,.95);
     // at the very edge the clear coat would go black; keep it as light as the skin itself
-    gl_FragColor=vec4(max(outgoingLight,diffuseColor.rgb*.8*rim),mix(al,.97,clamp(vWax*1.3,0.,1.)));`,
+    gl_FragColor=vec4(max(outgoingLight,diffuseColor.rgb*.8*rim),mix(al,.97,wxM));`,
     );
   };
   return m;

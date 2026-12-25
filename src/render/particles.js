@@ -1,6 +1,6 @@
 import * as T from '../lib/three.js';
-import { rnd, tmpC } from '../lib/util.js';
-import { scene } from './scene.js';
+import { clamp, rnd, tmpC } from '../lib/util.js';
+import { scene, shadowMap } from './scene.js';
 
 // particles
 const PMAX = 320,
@@ -18,92 +18,152 @@ for (let i = 0; i < PMAX; i++) {
   parts.setMatrixAt(i, dummy.matrix);
 }
 let pNext = 0;
-// big wax shell pieces that come off the squishy and fall
+// Solid pieces of wax that come off the squishy: each tips over as it lets go, tumbles, bounces and settles flat.
+const FLOOR = -0.86;
 const SHELLS = [];
-function shell(g, at, dir, boost) {
-  if (SHELLS.length >= 18) {
-    const o = SHELLS.shift();
-    scene.remove(o.m);
-    o.m.geometry.dispose();
-    o.m.material.dispose();
-  }
-  const m = new T.Mesh(
-    g,
-    new T.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.14,
-      clearcoat: 1,
-      clearcoatRoughness: 0.1,
-      transparent: true,
-      opacity: 0.92,
-      side: T.DoubleSide,
-    }),
-  );
+const chunkMat = (more) =>
+  new T.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.3,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.15,
+    side: T.DoubleSide,
+    envMap: scene.environment,
+    envMapIntensity: 0.45,
+    ...more,
+  });
+const SOLID = chunkMat({});
+const SHEER = chunkMat({ transparent: true, opacity: 0.6 });
+const blob = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const Y = new T.Vector3(0, 1, 0);
+const up = new T.Vector3();
+const axis = new T.Vector3();
+const spin = new T.Quaternion();
+function removeShell(k) {
+  const [o] = SHELLS.splice(k, 1);
+  scene.remove(o.m, o.sh);
+  o.m.geometry.dispose();
+  o.sh.material.dispose();
+}
+function shell(g, at, turn, dir, boost, sheer) {
+  if (SHELLS.length >= 48) removeShell(0);
+  const m = new T.Mesh(g, sheer ? SHEER : SOLID);
+  g.computeBoundingBox();
   m.position.copy(at);
-  scene.add(m);
-  const vel = dir
-    .clone()
-    .multiplyScalar(rnd(0.7, 1.3) * boost)
-    .add(new T.Vector3(rnd(-0.25, 0.25), rnd(0.5, 1.1) * boost, rnd(-0.25, 0.25)));
-  SHELLS.push({ m, v: vel, av: new T.Vector3(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)), life: rnd(2.4, 3), rest: false });
+  m.quaternion.copy(turn);
+  const sh = new T.Mesh(blob, new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false, opacity: 0 }));
+  scene.add(m, sh);
+  // away from the toy, never back through it
+  const out = new T.Vector3(at.x, 0, at.z).normalize();
+  const v = dir.clone().multiplyScalar(rnd(0.35, 0.7) * boost);
+  v.addScaledVector(out, rnd(0.25, 0.55) * boost);
+  v.y += rnd(0, 0.5) * boost * (0.4 + Math.max(0, dir.y));
+  // the top edge tips outwards first
+  const av = Y.clone()
+    .cross(out)
+    .multiplyScalar(rnd(1.5, 4.5) * boost);
+  av.add(new T.Vector3(rnd(-1.5, 1.5), rnd(-1.5, 1.5), rnd(-1.5, 1.5)));
+  const half = g.boundingBox.getSize(new T.Vector3()).multiplyScalar(0.5);
+  SHELLS.push({ m, sh, v, av, half, life: rnd(3.4, 5), rest: false });
 }
 function updShells(dt) {
   for (let k = SHELLS.length - 1; k >= 0; k--) {
     const o = SHELLS[k];
+    const { m, v, av, half } = o;
     o.life -= dt;
     if (o.life <= 0) {
-      scene.remove(o.m);
-      o.m.geometry.dispose();
-      o.m.material.dispose();
-      SHELLS.splice(k, 1);
+      removeShell(k);
       continue;
     }
-    if (!o.rest) {
-      o.v.y -= 6 * dt;
-      o.m.position.addScaledVector(o.v, dt);
-      o.m.rotation.x += o.av.x * dt;
-      o.m.rotation.y += o.av.y * dt;
-      o.m.rotation.z += o.av.z * dt;
-      if (o.m.position.y < -0.78) {
-        o.m.position.y = -0.78;
-        o.v.y *= -0.2;
-        o.v.x *= 0.5;
-        o.v.z *= 0.5;
-        o.av.multiplyScalar(0.4);
-        if (Math.abs(o.v.y) < 0.15) {
-          o.rest = true;
-        }
-      }
-    }
-    if (o.life < 0.5) {
-      o.m.material.opacity = (0.92 * o.life) / 0.5;
+    const size = Math.min(1, o.life / 0.4);
+    if (size < 1) m.scale.setScalar(size);
+    // its shadow gathers under it as it comes down
+    const high = clamp((m.position.y - FLOOR) / 0.8, 0, 1);
+    o.sh.position.set(m.position.x, FLOOR + 0.002, m.position.z);
+    o.sh.scale.set((half.x * 3 + 0.05 + high * 0.3) * size, 1, (half.z * 3 + 0.05 + high * 0.3) * size);
+    o.sh.material.opacity = (1 - high) ** 2;
+    if (o.rest) continue;
+    v.y -= 7.5 * dt;
+    m.position.addScaledVector(v, dt);
+    const turning = av.length();
+    if (turning > 1e-4) m.quaternion.premultiply(spin.setFromAxisAngle(axis.copy(av).divideScalar(turning), turning * dt));
+    // how far down it reaches, the way it is turned now
+    const e = new T.Matrix4().makeRotationFromQuaternion(m.quaternion).elements;
+    const low = Math.abs(e[1]) * half.x + Math.abs(e[5]) * half.y + Math.abs(e[9]) * half.z;
+    if (m.position.y - low > FLOOR) continue;
+    m.position.y = FLOOR + low;
+    if (v.y < 0) v.y *= -0.28;
+    v.x *= 0.7;
+    v.z *= 0.7;
+    // topples onto whichever side is nearer to flat
+    up.set(e[4], e[5], e[6]);
+    if (up.y < 0) up.negate();
+    axis.crossVectors(up, Y);
+    const tilt = Math.asin(Math.min(1, axis.length()));
+    av.multiplyScalar(0.72).addScaledVector(axis.normalize(), Math.min(tilt, 0.6) * 3.2);
+    if (tilt < 0.06 && v.length() < 0.35) {
+      m.quaternion.premultiply(spin.setFromAxisAngle(axis, tilt));
+      m.position.y = FLOOR + half.y;
+      o.rest = true;
     }
   }
 }
-function spawn(pos, vel, col, s, flat) {
-  const p = PS[pNext];
-  pNext = (pNext + 1) % PMAX;
+// crumbs: small crooked chips of wax
+const CMAX = 160;
+const chipShape = (() => {
+  const g = new T.CylinderGeometry(1, 0.86, 0.42, 5, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getZ(i), p.getX(i));
+    const r = Math.hypot(p.getX(i), p.getZ(i)) < 0.1 ? 1 : 0.8 + 0.35 * Math.sin(a * 2 + 1) + 0.2 * Math.sin(a * 3);
+    p.setXYZ(i, p.getX(i) * r * 1.25, p.getY(i) + 0.12 * Math.sin(a * 2), p.getZ(i) * r * 0.8);
+  }
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+})();
+const chips = new T.InstancedMesh(chipShape, new T.MeshStandardMaterial({ roughness: 0.45, side: T.DoubleSide }), CMAX);
+chips.instanceMatrix.setUsage(T.DynamicDrawUsage);
+chips.frustumCulled = false;
+scene.add(chips);
+const CS = Array.from({ length: CMAX }, () => ({ life: 0 }));
+let cNext = 0;
+for (let i = 0; i < CMAX; i++) {
+  chips.setColorAt(i, tmpC.setRGB(1, 1, 1));
+  chips.setMatrixAt(i, dummy.matrix);
+}
+/** @param {T.Vector3} pos @param {T.Vector3} vel @param {T.Color} col @param {number} s */
+function crumb(pos, vel, col, s) {
+  toss(CS[cNext], pos, vel, s);
+  chips.setColorAt(cNext, col);
+  chips.instanceColor.needsUpdate = true;
+  cNext = (cNext + 1) % CMAX;
+}
+function toss(p, pos, vel, s) {
   p.p = pos.clone();
   p.v = vel;
   p.life = rnd(1.6, 2.6);
   p.s = s;
-  p.flat = flat;
   p.r = new T.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6));
   p.av = new T.Vector3(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8));
-  parts.setColorAt(PS.indexOf(p), col);
-  parts.instanceColor.needsUpdate = true;
 }
-function updParts(dt) {
-  for (let i = 0; i < PMAX; i++) {
-    const p = PS[i];
-    if (p.life <= 0) {
-      continue;
-    }
+function spawn(pos, vel, col, s) {
+  toss(PS[pNext], pos, vel, s);
+  parts.setColorAt(pNext, col);
+  parts.instanceColor.needsUpdate = true;
+  pNext = (pNext + 1) % PMAX;
+}
+function fly(list, mesh, dt, w, h, d) {
+  let any = false;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (p.life <= 0) continue;
+    any = true;
     p.life -= dt;
     p.v.y -= 7 * dt;
     p.p.addScaledVector(p.v, dt);
-    if (p.p.y < -0.86) {
-      p.p.y = -0.86;
+    if (p.p.y < FLOOR) {
+      p.p.y = FLOOR;
       p.v.y *= -0.25;
       p.v.x *= 0.6;
       p.v.z *= 0.6;
@@ -115,11 +175,15 @@ function updParts(dt) {
     const k = p.life <= 0 ? 0 : Math.min(1, p.life / 0.5) * p.s;
     dummy.position.copy(p.p);
     dummy.rotation.copy(p.r);
-    dummy.scale.set(k, p.flat ? k * 0.25 : k * 0.8, k * 0.85);
+    dummy.scale.set(k * w, k * h, k * d);
     dummy.updateMatrix();
-    parts.setMatrixAt(i, dummy.matrix);
+    mesh.setMatrixAt(i, dummy.matrix);
   }
-  parts.instanceMatrix.needsUpdate = true;
+  if (any) mesh.instanceMatrix.needsUpdate = true;
+}
+function updParts(dt) {
+  fly(PS, parts, dt, 1, 0.8, 0.85);
+  fly(CS, chips, dt, 1, 1, 1);
 }
 
-export { dummy, shell, spawn, updShells, updParts };
+export { crumb, dummy, shell, spawn, updShells, updParts };

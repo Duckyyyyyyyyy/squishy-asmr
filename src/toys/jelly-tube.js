@@ -19,6 +19,7 @@ export default {
   pop: 1.5,
   infl: 0.9,
   jelly: 0.55,
+  sealed: true,
   snd: 'tube',
   glb: 'models/jelly_tube.glb',
   wide: 0.98,
