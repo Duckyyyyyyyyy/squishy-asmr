@@ -13,6 +13,7 @@ import { KINDS, WAX } from '../toys/waxes.js';
 import { clearBubbles, growBubbles } from './bubbles.js';
 import { tellLayers } from '../ui/toast.js';
 import { hideRing } from '../ui/ring.js';
+import { count } from './score.js';
 import { choice, pointers, stageState as S } from './state.js';
 
 const APPEAR = 0.7;
@@ -23,6 +24,17 @@ const phases = {
   // springs in with a little overshoot; it can already be touched
   appear: {
     touch: true,
+    enter() {
+      S.cur.putOnSkin();
+      if (S.golden !== choice.i) return;
+      // a rare find from a blind bag comes in gold
+      S.golden = -1;
+      const gold = WAX.find((w) => w.n === 'Gold');
+      S.cur.shell.layers = [];
+      S.cur.shell.clear();
+      S.cur.shell.setKind(gold);
+      for (let k = 0; k < 2; k++) S.cur.addCoat(C(gold.c), gold.a);
+    },
     update(t) {
       const k = Math.min(1, t / APPEAR);
       S.cur.group.scale.setScalar(k >= 1 ? 1 : Math.max(0.01, 1 + Math.exp(-6 * k) * Math.sin(16 * k - Math.PI / 2)));
@@ -168,6 +180,13 @@ export function releaseAll() {
 
 export function burst() {
   const sq = S.cur;
+  if (SQ[choice.i].mystery) {
+    S.popPressure = 0;
+    releaseAll();
+    S.openBag = true;
+    return;
+  }
+  count('popped', sq.def.name);
   const waxed = sq.waxAvg > 0.05;
   const col = sq.g.attributes.color.array;
   const plain = sq.def.nmap || sq.def.swell;

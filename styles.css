@@ -765,3 +765,318 @@ h1 {
 #go:disabled {
   opacity: 0.5;
 }
+
+/* the small round buttons next to the shelf's title */
+#extras {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+#extras button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tile);
+  box-shadow: var(--puff);
+  display: grid;
+  place-items: center;
+}
+#extras svg,
+.key svg,
+.dots svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the sheet that slides up */
+#panel {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(30 16 26/0);
+  transition: background-color 0.22s;
+}
+#panel.up {
+  background: rgb(30 16 26/0.38);
+}
+.sheet {
+  width: min(640px, 100%);
+  max-height: 86%;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-radius: 28px 28px 0 0;
+  box-shadow: var(--puff), var(--lift);
+  transform: translateY(102%);
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+#panel.up .sheet {
+  transform: none;
+}
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 8px 22px;
+}
+.sheet h2 {
+  margin: 0;
+  font: 400 30px/1 var(--puffy);
+}
+.sheet .shut {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--tile);
+  font: 700 24px/1 var(--ui);
+}
+.sheet .inside {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 2px 22px calc(env(safe-area-inset-bottom) + 16px);
+}
+.sheet h3 {
+  margin: 20px 0 8px;
+  font: 800 15px/1.2 var(--ui);
+}
+.sheet p {
+  margin: 4px 0 12px;
+  color: var(--ink2);
+}
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--tile);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--berry);
+}
+.key {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.special {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+.special li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.special li > i {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.special div {
+  flex: 1;
+  line-height: 1.2;
+}
+.special small {
+  color: var(--ink2);
+}
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.stamps button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border-radius: 20px;
+  background: var(--tile);
+  font: 700 12px/1.15 var(--ui);
+}
+.stamps .th {
+  position: relative;
+  width: 62px;
+  height: 62px;
+}
+.stamps .th canvas,
+.stamps .th .pic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url(assets/portraits.webp);
+}
+.stamps .th canvas {
+  background: none;
+}
+.stamps .nm {
+  min-height: 2.3em;
+  display: grid;
+  place-items: center;
+}
+.dots {
+  display: flex;
+  gap: 2px;
+}
+.dots svg {
+  width: 17px;
+  height: 17px;
+  opacity: 0.22;
+}
+.dots svg.got {
+  opacity: 1;
+  color: var(--berry);
+}
+
+/* the maker keeps the stage in view above it */
+body.making #panel,
+body.making #panel.up {
+  background: none;
+  pointer-events: none;
+}
+body.making .sheet {
+  pointer-events: auto;
+  max-height: 47%;
+}
+body.making #dock,
+body.making #hint,
+body.making #note {
+  visibility: hidden;
+}
+fieldset {
+  border: 0;
+  margin: 0 0 8px;
+  padding: 0;
+}
+legend {
+  padding: 0;
+  font: 800 13px/1.4 var(--ui);
+}
+.opts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 3px;
+}
+.opts::-webkit-scrollbar {
+  display: none;
+}
+.opts button {
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  background: var(--tile);
+  font: 700 14px/1 var(--ui);
+}
+.opts .dot {
+  width: 38px;
+  padding: 0;
+}
+.opts button[aria-pressed='true'] {
+  background-color: var(--ink);
+  color: var(--milk);
+}
+.opts .dot[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.making .acts {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom) * -1 - 16px);
+  margin-bottom: calc(env(safe-area-inset-bottom) * -1 - 16px);
+  padding: 8px 0 calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--panel);
+}
+.named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+  font: 800 13px/1 var(--ui);
+}
+.named input {
+  flex: 1;
+  height: 42px;
+  border: 0;
+  border-radius: 21px;
+  padding: 0 16px;
+  background: var(--milk);
+  color: var(--ink);
+  font: 700 16px/1 var(--ui);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acts button {
+  flex: 1 0 auto;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 23px;
+  background: var(--tile);
+  font: 800 15px/1 var(--ui);
+}
+.acts .main {
+  background: var(--berry);
+  color: var(--onberry);
+}
+
+/* relax mode: everything but the squishy goes away, and the light goes down */
+#awake {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 34px);
+  font: 700 14px/1 var(--ui);
+  color: #fff9;
+  background: rgb(20 10 24/0.42);
+  transition: background-color 40s linear;
+}
+#awake:active {
+  transform: none;
+}
+body.relax #awake {
+  display: flex;
+}
+body.relax.late #awake {
+  background: rgb(10 5 14/0.86);
+}
+body.relax :is(.top, #dock, #hint, #toast, #shelf) {
+  visibility: hidden;
+}

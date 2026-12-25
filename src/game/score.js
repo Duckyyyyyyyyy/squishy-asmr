@@ -26,5 +26,8 @@ export function count(what, name) {
   for (const f of listeners) f(what, name);
 }
 // a piece of coat snapped or dropped
-export const onCrack = (kind) => count(kind === 'fall' ? 'dropped' : 'cracked');
+export const onCrack = (kind, name) => {
+  count(kind === 'fall' ? 'dropped' : 'cracked');
+  if (kind === 'crack' && !score.waxed[name]) count('waxed', name);
+};
 score.dropped ??= 0;

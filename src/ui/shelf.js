@@ -8,6 +8,11 @@ import { SQ } from '../toys/index.js';
 import { KINDS, WAX } from '../toys/waxes.js';
 import { score } from '../game/score.js';
 import { toast } from './toast.js';
+import { fillBag } from '../game/bag.js';
+import { startRelax, stopRelax } from '../game/relax.js';
+import { openBook } from './book.js';
+import { openMaker } from './make.js';
+import { closePanel, openPanel } from './panel.js';
 import { HINTS, MODES, SOUND_ICON } from './text.js';
 import { portrait } from './portraits.js';
 
@@ -30,13 +35,25 @@ const KIND_LOOK = {
   sand: 'linear-gradient(135deg,#ecd29c,#c79a58)',
 };
 
-export function buildUI() {
-  $('#picks').innerHTML = SQ.map(
-    (d, i) =>
-      `<button class="pick" data-i="${i}" aria-pressed="false"><span class="th">${swatch(d.sw)}</span><span class="nm">${d.name}</span></button>`,
+// everything on the shelf, made ones included
+export function fillShelf() {
+  $('#picks').innerHTML = SQ.map((d, i) =>
+    d.hidden
+      ? ''
+      : `<button class="pick" data-i="${i}" aria-pressed="false"><span class="th">${swatch(d.sw)}</span><span class="nm"></span></button>`,
   ).join('');
-  SQ.forEach((d, i) => portrait(i, pickButton(i).querySelector('.th')));
-  $('#count').textContent = $('#howmany').textContent = SQ.length;
+  SQ.forEach((d, i) => {
+    if (d.hidden) return;
+    const b = pickButton(i);
+    b.querySelector('.nm').textContent = d.name;
+    portrait(i, b.querySelector('.th'));
+  });
+  $('#count').textContent = SQ.filter((d) => !d.hidden).length;
+  $('#howmany').textContent = SQ.filter((d) => !d.hidden && !d.made).length;
+}
+
+export function buildUI() {
+  fillShelf();
   $('#modes').innerHTML = MODES.map(
     ([k, label, paths]) =>
       `<button data-m="${k}" aria-pressed="false" aria-label="${label}">${svg(paths)}<span>${label}</span></button>`,
@@ -85,6 +102,19 @@ export function buildUI() {
       A.peel();
     }
   };
+  $('#extras').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (shelfOpen()) openShelf(false);
+    if (b.dataset.x === 'bag') {
+      select(fillBag());
+      setMode('squeeze');
+      toast('Crack it open!');
+    } else if (b.dataset.x === 'make') openMaker();
+    else if (b.dataset.x === 'book') openBook();
+    else openRelax();
+  };
+  $('#awake').onclick = stopRelax;
   $('#snd').onclick = () => {
     A.setOn(!A.on);
     syncUI();
@@ -93,6 +123,20 @@ export function buildUI() {
 
 const pickButton = (i) => $(`.pick[data-i="${i}"]`);
 const shelfOpen = () => $('#shelf').classList.contains('open');
+
+function openRelax() {
+  const box = openPanel(
+    'Relax',
+    `<p>Sit back. The game plays itself with slow squeezes and soft sounds, dims the screen, then fades out.</p>
+    <div class="acts">${[10, 20, 30, 60].map((m) => `<button data-min="${m}">${m} min</button>`).join('')}</div>`,
+  );
+  /** @type {HTMLElement} */ (box.querySelector('.acts')).onclick = (e) => {
+    const min = /** @type {HTMLElement} */ (e.target).dataset.min;
+    if (!min) return;
+    closePanel();
+    startRelax(+min);
+  };
+}
 
 function openShelf(on) {
   $('#shelf').classList.toggle('open', on);
@@ -103,7 +147,7 @@ function openShelf(on) {
 }
 
 export function markLoading(i, on) {
-  pickButton(i).classList.toggle('loading', on);
+  pickButton(i)?.classList.toggle('loading', on);
   $('#note').textContent = on ? `Loading ${SQ[i].name}…` : SQ[choice.i].note;
 }
 
@@ -112,6 +156,7 @@ export const clearHintUsed = () => hint.classList.remove('used');
 
 export function syncUI() {
   const d = SQ[choice.i];
+  if (!d) return;
   for (const b of all('.pick')) press(b, +b.dataset.i === choice.i);
   for (const b of all('#modes button')) press(b, b.dataset.m === choice.mode);
   showColours();
@@ -126,7 +171,7 @@ export function syncUI() {
   $('#note').textContent = d.note;
   document.documentElement.style.setProperty('--sq', d.sq);
   $('meta[name=theme-color]').content = d.sq;
-  keepInView(pickButton(choice.i));
+  if (!d.hidden) keepInView(pickButton(choice.i));
   keepInView($(`#modes [data-m=${choice.mode}]`), $('#modes'));
 }
 
@@ -151,7 +196,7 @@ function showColours() {
   $('#layers').title = `${choice.layers} layer${choice.layers > 1 ? 's' : ''} in one dip`;
 }
 function nextKind() {
-  const all_ = Object.keys(KINDS);
+  const all_ = Object.keys(KINDS).filter((k) => WAX.some((w) => w.k === k));
   const next = all_[(all_.indexOf(WAX[choice.wax].k) + 1) % all_.length];
   pickWax(WAX.findIndex((w) => w.k === next));
   toast(KINDS[next].n);

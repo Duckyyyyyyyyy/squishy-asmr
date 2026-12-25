@@ -8,18 +8,28 @@
 //   game/     what is going on now, and the loop that runs it
 import { A } from './audio/player.js';
 import { start } from './game/loop.js';
-import { restore, select } from './game/select.js';
+import { putMadeOnShelf, restore, select } from './game/select.js';
+import { keep, score } from './game/score.js';
+import { fromCode } from './toys/made.js';
 import { stageState } from './game/state.js';
+import { SQ } from './toys/index.js';
 import { fitStage } from './render/scene.js';
 import { listen } from './ui/input.js';
 import { buildUI } from './ui/shelf.js';
 
 const $ = (s) => document.querySelector(s);
 
+// a squishy somebody sent as a link
+const sent = /^#made=(.+)$/.exec(location.hash)?.[1];
+if (fromCode(sent) && !score.made.includes(sent)) {
+  score.made.push(sent);
+  keep();
+}
+putMadeOnShelf();
 buildUI();
 listen();
 restore((i) => {
-  select(i);
+  select(fromCode(sent) ? SQ.findIndex((d) => d.made === sent) : i);
   fitStage();
   start();
 });

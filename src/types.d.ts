@@ -74,6 +74,15 @@ declare global {
     /** a 3D scan */
     scan?: Record<string, any>;
 
+    /** a coat it comes in, such as the peel of a fruit: what it is made of and its layers, the innermost first */
+    skin?: { k: string; layers: string[]; a?: number; metal?: number; glitter?: number };
+    /** the code of a squishy somebody made */
+    made?: string;
+    /** not on the shelf */
+    hidden?: boolean;
+    /** a blind bag */
+    mystery?: boolean;
+
     /* filled in by the loaders */
     pending?: Promise<void>;
     ready?: boolean;

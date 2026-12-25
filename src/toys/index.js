@@ -26,6 +26,7 @@ import blackCat from './black-cat.js';
 import christmasButter from './christmas-butter.js';
 import bowButter from './bow-butter.js';
 import beachButter from './beach-butter.js';
+import mystery from './mystery.js';
 
 /** @type {Toy[]} */
 export const SQ = [
@@ -56,4 +57,5 @@ export const SQ = [
   christmasButter,
   bowButter,
   beachButter,
+  mystery, // not on the shelf; ones people make come after it
 ];

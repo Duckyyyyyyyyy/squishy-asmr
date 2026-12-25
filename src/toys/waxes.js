@@ -58,6 +58,31 @@ export const KINDS = {
     crumbles: true,
     sound: 'sand',
   },
+  // not on the tray: coats some squishies are born with
+  peel: {
+    n: 'Peel',
+    rough: 0.5,
+    gloss: 0.35,
+    milk: 0,
+    frost: 0.05,
+    tough: 0.7,
+    burst: 0.7,
+    small: 0.2,
+    grip: 0.45,
+    sound: 'glue',
+  },
+  eggshell: {
+    n: 'Shell',
+    rough: 0.6,
+    gloss: 0.12,
+    milk: 0,
+    frost: 0.25,
+    tough: 0.6,
+    burst: 1.6,
+    small: 0.07,
+    grip: 0.9,
+    sound: 'sugar',
+  },
 };
 
 // the colours on the tray: name, colour, how strongly one layer covers, kind. 'after' ones open once that many pieces

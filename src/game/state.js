@@ -10,6 +10,8 @@ export const stageState = {
   started: false, // sound and touch begin after the start button
   popPressure: 0, // 0 to 1; it bursts at 1
   popHeld: false,
+  golden: -1, // the toy that comes out of a blind bag in gold
+  openBag: false,
 };
 
 // fingers and mouse buttons that are down, by pointer id

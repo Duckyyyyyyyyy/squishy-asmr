@@ -33,3 +33,22 @@ export function usePictures(i) {
   recent.unshift(i);
   for (const old of recent.splice(KEEP)) for (const t of [SQ[old].map, SQ[old].nmap, SQ[old].orm]) t?.dispose();
 }
+
+// a squishy somebody made was changed or taken off the shelf
+export function forget(i, remove = false) {
+  const old = made[i];
+  if (old) {
+    old.shell.clear();
+    old.group.removeFromParent();
+    old.group.traverse((o) => {
+      if (!(/** @type {any} */ (o).isMesh)) return;
+      const m = /** @type {any} */ (o);
+      m.geometry.dispose();
+      for (const x of [m.material].flat()) x.dispose();
+    });
+  }
+  if (remove) made.splice(i, 1);
+  else delete made[i];
+  const at = recent.indexOf(i);
+  if (at >= 0) recent.splice(at, 1);
+}

@@ -42,11 +42,32 @@
       <section id="shelf" aria-label="Squishies">
         <div class="shead">
           <h2>Squishies <span id="count"></span></h2>
+          <div id="extras" role="toolbar" aria-label="More to do">
+            <button data-x="bag" aria-label="Blind bag" title="Blind bag">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 9h14l1 11H4zM8.5 9V7a3.5 3.5 0 0 1 7 0v2" />
+                <path d="M10.3 13a1.8 1.8 0 1 1 2.3 1.9c-.5.2-.6.5-.6 1M12 17.6v.1" />
+              </svg>
+            </button>
+            <button data-x="make" aria-label="Make your own" title="Make your own">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" /></svg>
+            </button>
+            <button data-x="book" aria-label="Collection book" title="Collection book">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13" />
+              </svg>
+            </button>
+            <button data-x="relax" aria-label="Relax mode" title="Relax mode">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9 10z" /></svg>
+            </button>
+          </div>
           <button id="more" aria-expanded="false" aria-controls="picks">See all</button>
         </div>
         <div id="picks" role="group" aria-label="Pick a squishy"></div>
       </section>
     </div>
+    <button id="awake">Tap to stop</button>
+    <div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
     <div id="start">
       <div class="intro">
         <h2>Squish Lab</h2>

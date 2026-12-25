@@ -1,6 +1,7 @@
 // Fingers and mouse: on the toy they press, poke, pull, wax or pop it; beside it they turn it.
 import { A } from '../audio/player.js';
 import { canTouch } from '../game/phases.js';
+import { count, score } from '../game/score.js';
 import { choice, pointers, stageState as S } from '../game/state.js';
 import * as T from '../lib/three.js';
 import { clamp } from '../lib/util.js';
@@ -108,6 +109,7 @@ function down(e) {
   }
   markHintUsed();
   const def = SQ[choice.i];
+  if (!score.seen[def.name]) count('seen', def.name);
   const { mode } = choice;
   let r = RADIUS[mode];
   if (mode === 'squeeze' || mode === 'pop') r *= def.reach || 1;

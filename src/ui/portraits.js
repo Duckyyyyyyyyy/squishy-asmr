@@ -13,11 +13,16 @@ const SIZE = 72; // on screen; twice that in the image
 /** toy number -> the canvas its picture goes in @type {Map<number, any>} */
 export const missing = new Map();
 
-export function portrait(i, holder) {
+/** @param {number} i @param {Element} holder @param {boolean} [copy] a second picture of the same toy, for the book */
+export function portrait(i, holder, copy = false) {
   const at = PORTRAITS.indexOf(SQ[i].name);
   if (at < 0) {
     holder.insertAdjacentHTML('beforeend', `<canvas width="${SIZE * 2}" height="${SIZE * 2}" aria-hidden="true"></canvas>`);
-    missing.set(i, holder.lastElementChild);
+    if (!copy) missing.set(i, holder.lastElementChild);
+    else {
+      const on = /** @type {HTMLCanvasElement} */ (document.querySelector(`.pick[data-i="${i}"] .th.ready canvas`));
+      if (on) /** @type {HTMLCanvasElement} */ (holder.lastElementChild).getContext('2d').drawImage(on, 0, 0);
+    }
     return;
   }
   const rows = Math.ceil(PORTRAITS.length / PORTRAIT_COLUMNS);

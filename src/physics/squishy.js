@@ -455,6 +455,16 @@ class Squishy {
     aFat.needsUpdate = true;
     this.waxAvg = sum / N;
   }
+  // the coat it is born with
+  putOnSkin() {
+    const { skin } = this.def;
+    if (!skin || this.waxAvg > 0.01) return;
+    this.shell.layers = [];
+    this.shell.clear();
+    this.shell.setKind(skin);
+    for (const c of skin.layers) this.addCoat(new T.Color(c).convertSRGBToLinear(), skin.a ?? 1);
+    this.paintWax();
+  }
   // one more dip: the whole toy gets a layer
   addCoat(col, alpha) {
     const { shell } = this,

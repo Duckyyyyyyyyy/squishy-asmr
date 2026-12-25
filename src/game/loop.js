@@ -12,6 +12,9 @@ import { fillRing } from '../ui/ring.js';
 import { burst, phaseName, updatePhase } from './phases.js';
 import { popBubble, updateBubbles } from './bubbles.js';
 import { choice, pointers, stageState as S } from './state.js';
+import { burstOpen, watchBag } from './bag.js';
+import { relaxFrame } from './relax.js';
+import { select } from './select.js';
 import { restTool } from '../render/tools.js';
 import { onCrack } from './score.js';
 import { cuts } from '../ui/input.js';
@@ -40,6 +43,13 @@ function frame(now) {
 
   turnToy(def, now, dt);
   const { presses, brush, pull } = readFingers(def, dt);
+  relaxFrame(dt);
+  watchBag(bringOut);
+  if (S.openBag) {
+    S.openBag = false;
+    burstOpen(bringOut);
+  }
+  if (!S.cur) return;
   const strain = Math.max(pull, buildPressure(def, dt));
   updatePhase(dt);
   shake();
@@ -53,6 +63,11 @@ function frame(now) {
   playSounds(presses, brush, pull, dt);
   drawMissing();
   R.render(scene, cam);
+}
+
+function bringOut(i, gold) {
+  if (gold) S.golden = i;
+  select(i);
 }
 
 function turnToy(def, now, dt) {
@@ -120,7 +135,7 @@ function readFingers(def, dt) {
     if (p.mode === 'stretch') pull = Math.max(pull, Math.hypot(p.tx, p.ty, p.tz) / 0.85);
     else {
       const [time, share] = SINK[p.mode] || [];
-      p.depth = p.mode === 'pop' ? 0.06 : def.depth * share * (1 - Math.exp(-p.t / time)) * p.force;
+      p.depth = p.mode === 'pop' ? 0.06 : def.depth * share * (1 - Math.exp(-p.t / (time * (p.slow || 1)))) * p.force;
       p.tx = p.dir.x * p.depth;
       p.ty = p.dir.y * p.depth;
       p.tz = p.dir.z * p.depth;
@@ -200,7 +215,7 @@ function crackWax(presses, dt) {
   for (const [kind, size] of heardNow) {
     if (kind === 'crack') A.waxCrack(size, cur.shell);
     else A.waxBreak(cur.shell);
-    onCrack(kind);
+    onCrack(kind, cur.def.name);
   }
   updateBubbles(cur, dt);
   restTool(

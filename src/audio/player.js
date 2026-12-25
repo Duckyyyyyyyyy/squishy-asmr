@@ -465,6 +465,19 @@ const A = {
   bubble(r) {
     this.play('bubble', 0.9, 1.5 - r * 8);
   },
+  // what was in the blind bag
+  reveal() {
+    this.play('sugar', 0.9, 0.8);
+    this.play('appear', 0.9, 1);
+    this.play('appear', 0.7, 1.35, 0.12);
+    this.play('appear', 0.7, 1.7, 0.24);
+  },
+  // relax mode: softer and duller, down to nothing; 0 is back to normal
+  calm(k) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.out.gain.setTargetAtTime(this.on ? (k ? 0.5 * k : 0.85) : 0, now, 0.4);
+  },
   splash() {
     this.play('splash', 0.35, rndc(0.9, 1.2));
   },

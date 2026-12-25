@@ -1,10 +1,12 @@
 import { A } from '../audio/player.js';
 import { PR } from '../audio/profiles.js';
 import { holder } from '../render/scene.js';
-import { getSq, loadToy, needsFile, usePictures } from '../toys/cache.js';
+import { forget, getSq, loadToy, needsFile, usePictures } from '../toys/cache.js';
+import { madeToy } from '../toys/made.js';
 import { SQ } from '../toys/index.js';
 import { MOST_LAYERS, WAX } from '../toys/waxes.js';
-import { clearHintUsed, markLoading, syncUI } from '../ui/shelf.js';
+import { clearHintUsed, fillShelf, markLoading, syncUI } from '../ui/shelf.js';
+import { keep, score } from './score.js';
 import { go, phaseName, releaseAll } from './phases.js';
 import { choice, stageState as S } from './state.js';
 
@@ -48,6 +50,53 @@ export function select(i) {
   save();
 }
 
+// Put a made squishy on the shelf. While someone is still making it there is only one, always last, that keeps changing.
+let trying = -1;
+export function addMade(code) {
+  const had = SQ.findIndex((d) => d.made === code);
+  if (had >= 0) return had;
+  const def = madeToy(code);
+  if (!def) return choice.i;
+  if (trying >= 0) {
+    if (choice.i === trying && S.cur) {
+      go('play');
+      S.cur = null;
+    }
+    forget(trying);
+    SQ[trying] = def;
+  } else trying = SQ.push(def) - 1;
+  fillShelf();
+  return trying;
+}
+// done making: keep it if it was kept
+export function dropMade() {
+  if (trying < 0) return;
+  const i = trying;
+  trying = -1;
+  if (!score.made.includes(SQ[i].made)) removeMade(i);
+}
+export function removeMade(i) {
+  if (!SQ[i]?.made) return;
+  score.made = score.made.filter((c) => c !== SQ[i].made);
+  keep();
+  if (choice.i === i) {
+    go('play');
+    S.cur = null;
+  }
+  forget(i, true);
+  SQ.splice(i, 1);
+  if (choice.i > i) choice.i--;
+  fillShelf();
+  if (!S.cur) select(0);
+  else syncUI();
+}
+export function putMadeOnShelf() {
+  for (const code of score.made) {
+    const def = SQ.some((d) => d.made === code) ? null : madeToy(code);
+    if (def) SQ.push(def);
+  }
+}
+
 export function setMode(mode) {
   releaseAll();
   if (mode !== choice.mode) clearHintUsed();
@@ -82,7 +131,8 @@ export function restore(begin) {
       choice.wax = WAX[d.wax] ? d.wax : 1;
       choice.layers = d.layers || 3;
     }
-    begin(d && d.i != null ? Math.min(d.i, SQ.length - 1) : 0);
+    const i = d && d.i != null ? Math.min(d.i, SQ.length - 1) : 0;
+    begin(SQ[i].hidden ? 0 : i);
   };
   if (hot?.ready) hot.ready(boot);
   else boot(hot?.data ?? {});
