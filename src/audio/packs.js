@@ -18,20 +18,6 @@ export const PACKS = {
     ],
     crackle: [6.10014, 0.04499, 40, 0.03],
   },
-  // wax being crushed and crackling
-  wax: {
-    url: 'sounds/wax-pack.mp3',
-    phrase: [
-      [0.08, 0.66671],
-      [0.82671, 0.36875],
-      [1.27546, 0.61333],
-      [1.9688, 0.52059],
-      [2.56939, 1.07587],
-      [3.72526, 0.75288],
-      [4.55814, 0.83442],
-    ],
-    crackle: [5.47256, 0.06195, 40, 0.047],
-  },
   // single key presses and releases cut from a typing clip, for the keyboard squishies
   key: {
     url: 'sounds/key-pack.mp3',

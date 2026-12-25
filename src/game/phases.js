@@ -9,12 +9,15 @@ import * as T from '../lib/three.js';
 import { spawn } from '../render/particles.js';
 import { holder, pot, shadow } from '../render/scene.js';
 import { SQ } from '../toys/index.js';
-import { WAX } from '../toys/waxes.js';
+import { KINDS, WAX } from '../toys/waxes.js';
+import { clearBubbles, growBubbles } from './bubbles.js';
+import { tellLayers } from '../ui/toast.js';
 import { hideRing } from '../ui/ring.js';
 import { choice, pointers, stageState as S } from './state.js';
 
 const APPEAR = 0.7;
 const GONE = 1.5;
+const BOB = 0.26; // seconds for each extra layer
 
 const phases = {
   // springs in with a little overshoot; it can already be touched
@@ -30,44 +33,70 @@ const phases = {
 
   play: { touch: true },
 
-  // the pot rises, the toy sinks in and comes up coated, the pot goes away
+  // the pot rises, the toy sinks in and comes up coated, bobbing once more for every extra layer; then the pot goes away
   dip: {
     enter(dip) {
+      const w = WAX[choice.wax];
       dip.sounded = dip.melted = false;
-      dip.col = C(WAX[choice.wax].c);
-      dip.a = WAX[choice.wax].a;
+      dip.w = w;
+      dip.col = C(w.c);
+      dip.left = choice.layers;
+      dip.bobs = Math.max(0, choice.layers - 1) * BOB;
       S.cur.dipped.fill(0);
+      clearBubbles(S.cur);
       pot.userData.liquid.color.copy(dip.col);
+      pot.userData.liquid.roughness = KINDS[w.k].rough;
       pot.visible = true;
     },
     update(t, dt, dip) {
+      const up = 1.4 + dip.bobs; // when it starts to come out
+      const away = up + 0.7;
       pot.position.y =
-        t < 0.45 ? -5 + 3.45 * ease(t / 0.45) : t < 2.1 ? -1.55 : -1.55 - 3.45 * ease(Math.min(1, (t - 2.1) / 0.4));
+        t < 0.45 ? -5 + 3.45 * ease(t / 0.45) : t < away ? -1.55 : -1.55 - 3.45 * ease(Math.min(1, (t - away) / 0.4));
       holder.position.y =
         t < 0.45
           ? 0
           : t < 1.15
             ? -1.95 * ease((t - 0.45) / 0.7)
-            : t < 1.4
-              ? -1.95
-              : t < 2.1
-                ? -1.95 + 1.95 * ease((t - 1.4) / 0.7)
+            : t < up
+              ? -1.95 + (t > 1.3 ? 0.7 * Math.abs(Math.sin(((t - 1.3) / BOB) * Math.PI)) : 0)
+              : t < away
+                ? -1.95 + 1.95 * ease((t - up) / 0.7)
                 : 0;
       if (t > 0.5 && !dip.sounded) {
         dip.sounded = true;
         A.dip();
       }
-      shadow.material.opacity = 1 - clamp((t < 1.2 ? t : 2.5 - t) * 3, 0, 1);
-      // hot wax melts what was there before: the coat is whole again
+      shadow.material.opacity = 1 - clamp((t < 1.2 ? t : away + 0.4 - t) * 3, 0, 1);
+      // a hot coat melts into what was there before: it is whole again, and one layer thicker
       if (t > 1.2 && !dip.melted) {
         dip.melted = true;
-        S.cur.shell.clear();
-        S.cur.waxDirty = true;
+        const { shell } = S.cur;
+        if (shell.kind !== KINDS[dip.w.k] || !(S.cur.waxAvg > 0.3)) shell.layers = [];
+        shell.clear();
+        shell.setKind(dip.w);
       }
-      if (t > 0.45 && t < 1.5) coatBelowWax(dip);
-      if (t > 2.5) go('play');
+      if (dip.melted && dip.left && t > 1.25 + (choice.layers - dip.left) * BOB) {
+        dip.left--;
+        S.cur.addCoat(dip.col, dip.w.a);
+        if (dip.left < choice.layers - 1) A.splash();
+        tellLayers(S.cur.shell.layers.length);
+      }
+      if (t > 0.45 && !dip.melted) coatBelowWax(dip);
+      if (t > away + 0.4) go('play');
     },
-    leave() {
+    leave(dip) {
+      // cut short: it still gets every layer it was promised
+      if (dip.w) {
+        if (!dip.melted) {
+          S.cur.shell.clear();
+          S.cur.shell.setKind(dip.w);
+          S.cur.shell.layers = [];
+        }
+        while (dip.left-- > 0) S.cur.addCoat(dip.col, dip.w.a);
+        S.cur.paintWax();
+        growBubbles(S.cur);
+      }
       pot.visible = false;
       holder.position.y = 0;
       shadow.material.opacity = 1;
@@ -95,7 +124,7 @@ export const phaseName = () => now.name;
 export const canTouch = () => !!phases[now.name].touch;
 
 export function go(name) {
-  phases[now.name].leave?.();
+  phases[now.name].leave?.(now.data);
   now.name = name;
   now.t = 0;
   now.data = {};
@@ -119,7 +148,7 @@ function coatBelowWax(dip) {
     const y = e[1] * p[i * 3] + e[5] * p[i * 3 + 1] + e[9] * p[i * 3 + 2] + e[13];
     if (y < level) {
       cur.dipped[i] = 1;
-      cur.addWax(i, 1, dip.col, dip.a);
+      cur.addWax(i, 1, dip.col, dip.w.a);
     }
   }
 }
@@ -152,6 +181,7 @@ export function burst() {
     if (waxed && k % 3) sq.shell.crumbAt(i, rnd(1.2, 3), 1.8);
     else spawnFrom(sq, i, c, rnd(0.05, 0.13) * (SQ[choice.i].snd === 'snow' ? 0.6 : 1), 2.2);
   }
+  clearBubbles(sq);
   if (waxed) sq.shedAll(2, true);
   S.popPressure = 0;
   S.popHeld = false;

@@ -7,8 +7,9 @@
 import * as T from '../lib/three.js';
 import { clamp, rnd, smooth } from '../lib/util.js';
 import { crumb, shell } from '../render/particles.js';
-import { PIECES, WAX_THICK } from '../render/wax-glsl.js';
+import { PIECES } from '../render/wax-glsl.js';
 import { sheetMat } from '../render/wax-sheet.js';
+import { KINDS, MOST_LAYERS } from '../toys/waxes.js';
 
 const ROWS = 6; // of the table the shader reads: four about each cut, two about each piece
 const THIN = 0.04; // less wax than this does not count
@@ -38,7 +39,14 @@ class WaxShell {
     const { N, rest } = sq;
     this.data = new Float32Array(PIECES * ROWS * 4);
     this.table = new T.DataTexture(this.data, PIECES, ROWS, T.RGBAFormat, T.FloatType);
-    this.uniforms = { uShards: { value: this.table }, uAny: { value: 0 } };
+    this.uniforms = {
+      uShards: { value: this.table },
+      uAny: { value: 0 },
+      uCoat: { value: new T.Vector4() }, // roughness, gloss, milkiness, how white it breaks
+      uCoat2: { value: new T.Vector4() }, // sandy grain, metal, glitter
+    };
+    this.layers = []; // one colour for each coat on it, the innermost first
+    this.setKind({ k: 'wax' });
     this.warped = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {
       warp(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2], W);
@@ -102,7 +110,29 @@ class WaxShell {
     this.left = 0;
     this.easy = 1;
     this.peeling = null;
+    this.press = 0;
     this.sent();
+  }
+  // what the coat is made of, from a colour on the tray
+  setKind(w) {
+    this.kind = KINDS[w.k];
+    const c = this.kind;
+    this.uniforms.uCoat.value.set(c.rough, c.gloss, c.milk, c.frost);
+    this.uniforms.uCoat2.value.set(c.grain || 0, w.metal || 0, w.glitter || 0, 0);
+  }
+  addLayer(colour) {
+    if (this.layers.length < MOST_LAYERS) this.layers = [...this.layers, colour.clone()];
+    else this.layers = [...this.layers.slice(1), colour.clone()];
+  }
+  get deep() {
+    return Math.max(1, this.layers.length);
+  }
+  // how thick the coat is, and how much harder it is to break than four coats of wax
+  get thick() {
+    return 0.007 + 0.0042 * this.deep;
+  }
+  get hard() {
+    return this.kind.tough * (0.55 + 0.11 * this.deep);
   }
   sent() {
     this.uniforms.uAny.value = 1;
@@ -227,7 +257,7 @@ class WaxShell {
       m,
     );
     this.stiff[q] = this.cuts ? 1 : 0.85;
-    this.grip[q] = rnd(0.6, 2.2);
+    this.grip[q] = rnd(0.6, 2.2) * this.kind.grip;
     this.salt[q] = Math.random();
     const up = new T.Vector3(mid[m + 3], mid[m + 4], mid[m + 5]);
     const lean = new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(up).normalize();
@@ -245,6 +275,7 @@ class WaxShell {
     this.sheets[q] = m;
     this.sq.group.add(m);
     this.data[(5 * PIECES + q) * 4] = 1;
+    this.sq.waxDirty = true;
     this.place(q);
   }
   undress(q) {
@@ -279,7 +310,7 @@ class WaxShell {
         f.wax = [f.ax, f.ay, f.az];
         this.press++;
         if (!this.cuts) this.measure(0);
-        this.left = this.cuts ? 6 : 8;
+        this.left = Math.max(2, Math.round((this.cuts ? 6 : 8) * this.kind.burst * (1.32 - 0.065 * this.deep)));
         this.falls = 0;
         // old cracks here run on
         for (let k = 0; k < this.cuts; k++) {
@@ -291,9 +322,11 @@ class WaxShell {
       const b = this.brittle(fingers);
       for (let q = 0; q < this.pieces; q++) this.strain[q] *= b;
       this.easy = b;
-      if (this.left > 0 && this.clock > this.nextSplit) this.snap(fingers, events);
+      // glue is a skin: it bends with the squishy, and only tears when it is pulled
+      const tears = !this.kind.film || fingers.some((f) => f.mode === 'stretch');
+      if (tears && this.left > 0 && this.clock > this.nextSplit) this.snap(fingers, events);
       // a small dent works less wax at once, so it works it harder
-      this.loosen(dt * clamp(0.52 / fingers[0].r, 1, 1.6), events);
+      this.loosen(dt * (clamp(0.52 / fingers[0].r, 1, 1.6) / (0.72 + 0.07 * this.deep)), events);
     }
     this.wasPressed = pressing;
     if (changed) this.sent();
@@ -344,8 +377,8 @@ class WaxShell {
     let worst = -1;
     let most = 0;
     for (let q = 0; q < this.pieces; q++) {
-      if (gone[q] || points[q] < 16 || size[q] < 0.09) continue;
-      const over = strain[q] / (0.1 + 0.012 / size[q]);
+      if (gone[q] || points[q] < 16 || size[q] < this.kind.small * (0.75 + 0.06 * this.deep)) continue;
+      const over = strain[q] / ((0.1 + 0.012 / size[q]) * this.hard * (this.cuts ? 1 : 1.35));
       if (over > 1 && over * Math.min(1, size[q] * 2) > most) {
         most = over * Math.min(1, size[q] * 2);
         worst = q;
@@ -447,6 +480,82 @@ class WaxShell {
       crumbs--;
     }
     return true;
+  }
+
+  // a knock from the spoon: the coat stars right there, whatever the toy does under it
+  strike(f, events) {
+    if (!(this.sq.waxAvg > 0.01)) return;
+    if (!this.cuts) this.measure(0);
+    const n = Math.max(2, Math.round((this.kind.film ? 0 : 5) * this.kind.burst * (1.3 - 0.06 * this.deep)));
+    let made = 0;
+    for (let k = 0; k < n; k++) {
+      const q = this.under(f);
+      if (q < 0 || this.gone[q] || this.size[q] < this.kind.small) break;
+      if (this.kind.film || !this.breakUp(q, f)) break;
+      made++;
+      this.lift[q] = Math.min(3, this.lift[q] + 0.35);
+    }
+    const q = this.under(f);
+    if (q >= 0 && !this.gone[q] && this.size[q] < 0.5 && this.lift[q] > this.grip[q] * 0.7) {
+      this.breakOff(q, 0.8, true);
+      events.push(['fall', q]);
+    }
+    if (made) events.push(['crack', 30]);
+  }
+  // which piece is at this spot
+  under(f) {
+    const { rest, wax } = this.sq;
+    let best = -1;
+    let near = 1e9;
+    for (let i = 0; i < this.sq.N; i++) {
+      if (wax[i] < THIN) continue;
+      const d = (rest[i * 3] - f.ax) ** 2 + (rest[i * 3 + 1] - f.ay) ** 2 + (rest[i * 3 + 2] - f.az) ** 2;
+      if (d < near) {
+        near = d;
+        best = this.piece[i];
+      }
+    }
+    return near < 0.02 ? best : -1;
+  }
+  // The knife: a clean straight cut from a to b (spots on the toy at rest), going in along dir. Cuts every piece it crosses.
+  slice(a, b, dir, events) {
+    const { sq, warped } = this;
+    if (!(sq.waxAvg > 0.01)) return;
+    if (!this.cuts) this.measure(0);
+    warp(a.x, a.y, a.z, W);
+    const A = new T.Vector3(W[0], W[1], W[2]);
+    warp(b.x, b.y, b.z, W);
+    const B = new T.Vector3(W[0], W[1], W[2]);
+    const along = B.clone().sub(A);
+    const long = along.length();
+    if (long < 0.02) return;
+    along.divideScalar(long);
+    const n = new T.Vector3(-dir.x, -dir.y, -dir.z);
+    const m = along.clone().cross(n).normalize();
+    const c = A.clone().addScaledVector(m, 9);
+    const cut = [c.x, c.y, c.z, 9, n.x, n.y, n.z, Math.min(A.dot(n), B.dot(n)) - 0.3];
+    const both = new Map();
+    const v = new T.Vector3();
+    for (let i = 0; i < sq.N; i++) {
+      if (sq.wax[i] < THIN) continue;
+      v.set(warped[i * 3], warped[i * 3 + 1], warped[i * 3 + 2]).sub(A);
+      const t = v.dot(along);
+      if (t < -0.05 || t > long + 0.05 || Math.abs(v.dot(n)) > 0.3 || Math.abs(v.dot(m)) > 0.12) continue;
+      const q = this.piece[i];
+      const s = both.get(q) || [0, 0];
+      s[v.dot(m) > 0 ? 0 : 1]++;
+      both.set(q, s);
+    }
+    let made = 0;
+    for (const [q, [x, y]] of both) {
+      if (this.gone[q] || x < 2 || y < 2) continue;
+      const r = this.split(q, cut, [a.x, a.y, a.z], 9);
+      if (r < 0) continue;
+      made++;
+      if (this.kind.film)
+        for (const k of [q, r]) if (this.size[k] < 0.7) this.lift[k] = Math.max(this.lift[k], this.grip[k] * 0.8);
+    }
+    if (made) events.push(['crack', 10]);
   }
 
   // how much more compact the two halves are than the whole, from 0 to 1
@@ -723,6 +832,15 @@ class WaxShell {
     this.sent();
     if (!mesh) return;
     this.sheets[q] = null;
+    if (this.kind.crumbles) {
+      // sand does not come off in sheets, it runs down in grains
+      const n = Math.min(26, 6 + Math.round(this.size[q] * 60));
+      for (let k = 0; k < n; k++) this.crumbAt(own[Math.floor(Math.random() * own.length)], 0.35, rnd(0.5, 1.3));
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      return;
+    }
     mesh.updateWorldMatrix(true, false);
     const world = mesh.matrixWorld.clone();
     mesh.removeFromParent();
@@ -755,6 +873,8 @@ class WaxShell {
     const Uv = [];
     const uv = sq.g.attributes.uv?.array;
     const Sh = [];
+    const Up = []; // which layer this is: 0 at the bottom of the sheet, 1 at its top
+    const { thick } = this;
     const At = [];
     // one corner: x y z, nx ny nz, the wax's r g b, how deep inside, how well it covers, the toy's r g b, u v
     const put = (c, top, side, deep) => {
@@ -762,7 +882,7 @@ class WaxShell {
       const nx = c[3] * l;
       const ny = c[4] * l;
       const nz = c[5] * l;
-      const o = top ? WAX_THICK : 0;
+      const o = top ? thick * c[c.length - 1] : 0;
       const x = c[0] + nx * o - ox;
       const y = c[1] + ny * o - oy;
       const z = c[2] + nz * o - oz;
@@ -776,6 +896,7 @@ class WaxShell {
       Co.push(c[11], c[12], c[13]);
       if (uv) Uv.push(c[14], c[15]);
       Sh.push(deep ?? c[9], c[10]);
+      Up.push(top ? 1 : 0);
       At.push(c[0], c[1], c[2]);
     };
     const thin = sq.N > 20000 && this.tris[q].length > 2500; // no underside on the finest models
@@ -824,6 +945,7 @@ class WaxShell {
       c.push(base[j], base[j + 1], base[j + 2]);
       if (clear && i >= clear.v0 && i < clear.v1) for (const e of [6, 7, 8, 11, 12, 13]) c[e] *= 1.3;
       if (uv) c.push(uv[i * 2], uv[i * 2 + 1]);
+      c.push(Math.min(1, wax[i])); // thinner where little was painted on
       corners.set(i, c);
       return c;
     };
@@ -859,8 +981,9 @@ class WaxShell {
     g.setAttribute('aWaxCol', new T.Float32BufferAttribute(Wc, 3));
     if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(Uv, 2));
     g.setAttribute('aSheet', new T.Float32BufferAttribute(Sh, 2));
+    g.setAttribute('aUp', new T.Float32BufferAttribute(Up, 1));
     g.setAttribute('aAt', new T.Float32BufferAttribute(At, 3));
-    const mesh = new T.Mesh(g, sheetMat(sq.mat));
+    const mesh = new T.Mesh(g, sheetMat(sq.mat, this));
     mesh.userData.turn = turn;
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
@@ -913,6 +1036,7 @@ class WaxShell {
     for (const q of peeling.list.splice(0, n)) this.breakOff(q, peeling.boost);
     if (peeling.list.length) return;
     sq.wax.fill(0);
+    this.layers = [];
     this.clear();
     sq.waxDirty = true;
   }

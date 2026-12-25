@@ -1,11 +1,13 @@
 // Everything round the stage: the shelf of toys, the tools, the wax tray, the names and hints.
 import { A } from '../audio/player.js';
 import { startDip } from '../game/phases.js';
-import { pickWax, select, setMode } from '../game/select.js';
+import { pickWax, select, setLayers, setMode } from '../game/select.js';
 import { choice, stageState as S } from '../game/state.js';
 import { stage } from '../render/scene.js';
 import { SQ } from '../toys/index.js';
-import { WAX } from '../toys/waxes.js';
+import { KINDS, WAX } from '../toys/waxes.js';
+import { score } from '../game/score.js';
+import { toast } from './toast.js';
 import { HINTS, MODES, SOUND_ICON } from './text.js';
 import { portrait } from './portraits.js';
 
@@ -20,6 +22,14 @@ const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</sv
 /** @param {string[]} colours */
 const swatch = ([a, b]) => `<i style="background:linear-gradient(135deg,${a} 58%,${b} 58%)"></i>`;
 
+const KIND_LOOK = {
+  wax: 'linear-gradient(135deg,#ff9fbe,#fff3f0)',
+  choc: 'linear-gradient(135deg,#8a5230,#3a1d12)',
+  sugar: 'linear-gradient(135deg,#ffd9a0,#e8862c)',
+  glue: 'linear-gradient(135deg,#ffffff,#bfe9f2)',
+  sand: 'linear-gradient(135deg,#ecd29c,#c79a58)',
+};
+
 export function buildUI() {
   $('#picks').innerHTML = SQ.map(
     (d, i) =>
@@ -32,11 +42,9 @@ export function buildUI() {
       `<button data-m="${k}" aria-pressed="false" aria-label="${label}">${svg(paths)}<span>${label}</span></button>`,
   ).join('');
   $('#waxbar').innerHTML =
-    WAX.map(
-      (w, i) =>
-        `<button class="wc" data-w="${i}" aria-label="${w.n} wax" aria-pressed="false" style="background:${w.c}"></button>`,
-    ).join('') +
-    '<span class="gap"></span><button class="act main" id="dip" aria-label="Dip in wax">Dip</button><button class="act" id="peel" aria-label="Peel the wax off">Peel</button>';
+    `<button id="kind" aria-label="Change what it is coated in"></button><div id="colours"></div>` +
+    `<div class="step" role="group" aria-label="Layers"><button id="less" aria-label="Fewer layers">&minus;</button><b id="layers" aria-live="polite"></b><button id="extra" aria-label="More layers">+</button></div>` +
+    `<button class="act main" id="dip">Dip</button><button class="act" id="peel" aria-label="Peel the coat off">Peel</button>`;
 
   $('#picks').onclick = (e) => {
     const b = e.target.closest('.pick');
@@ -45,7 +53,7 @@ export function buildUI() {
     if (shelfOpen()) openShelf(false);
   };
   // where the shelf still scrolls sideways, a mouse wheel scrolls it too
-  for (const row of [$('#picks'), $('#waxbar')])
+  for (const row of [$('#picks'), $('#colours'), $('#modes')])
     row.addEventListener(
       'wheel',
       (e) => {
@@ -63,9 +71,16 @@ export function buildUI() {
   $('#waxbar').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.w !== undefined) pickWax(+b.dataset.w);
+    if (b.dataset.w !== undefined) {
+      const w = WAX[+b.dataset.w];
+      const left = (w.after || 0) - score.cracked;
+      if (left > 0) toast(`${w.n} opens after ${left} more cracks`, 2.2);
+      else pickWax(+b.dataset.w);
+    } else if (b.id === 'kind') nextKind();
+    else if (b.id === 'less') setLayers(choice.layers - 1);
+    else if (b.id === 'extra') setLayers(choice.layers + 1);
     else if (b.id === 'dip') startDip();
-    else if (b.id === 'peel' && S.cur) {
+    else if (b.id === 'peel' && S.cur?.waxAvg > 0.01) {
       S.cur.shedAll(0.7);
       A.peel();
     }
@@ -99,7 +114,7 @@ export function syncUI() {
   const d = SQ[choice.i];
   for (const b of all('.pick')) press(b, +b.dataset.i === choice.i);
   for (const b of all('#modes button')) press(b, b.dataset.m === choice.mode);
-  for (const b of all('.wc')) press(b, +b.dataset.w === choice.wax);
+  showColours();
   $('#waxbar').hidden = choice.mode !== 'wax';
   stage.classList.toggle('waxing', choice.mode === 'wax');
   press($('#snd'), A.on);
@@ -112,10 +127,37 @@ export function syncUI() {
   document.documentElement.style.setProperty('--sq', d.sq);
   $('meta[name=theme-color]').content = d.sq;
   keepInView(pickButton(choice.i));
+  keepInView($(`#modes [data-m=${choice.mode}]`), $('#modes'));
 }
 
-function keepInView(b) {
-  const row = $('#picks');
+// the colours of one kind of coat; a padlock on the ones still to be opened
+let shownKind = '';
+let shownScore = -1;
+function showColours() {
+  const kind = WAX[choice.wax].k;
+  const open = WAX.filter((w) => (w.after || 0) <= score.cracked).length;
+  if (shownKind !== kind || shownScore !== open) {
+    shownKind = kind;
+    shownScore = open;
+    $('#kind').innerHTML = `<i style="background:${KIND_LOOK[kind]}"></i><span>${KINDS[kind].n}</span>`;
+    $('#colours').innerHTML = WAX.map((w, i) =>
+      w.k !== kind
+        ? ''
+        : `<button class="wc${(w.after || 0) > score.cracked ? ' shut' : ''}" data-w="${i}" aria-label="${w.n}" aria-pressed="false" style="background:${w.glitter || w.metal ? `linear-gradient(135deg,${w.c},#fff8 45%,${w.c} 60%)` : ''};background-color:${w.c}"></button>`,
+    ).join('');
+  }
+  for (const b of all('.wc')) press(b, +b.dataset.w === choice.wax);
+  $('#layers').textContent = `×${choice.layers}`;
+  $('#layers').title = `${choice.layers} layer${choice.layers > 1 ? 's' : ''} in one dip`;
+}
+function nextKind() {
+  const all_ = Object.keys(KINDS);
+  const next = all_[(all_.indexOf(WAX[choice.wax].k) + 1) % all_.length];
+  pickWax(WAX.findIndex((w) => w.k === next));
+  toast(KINDS[next].n);
+}
+
+function keepInView(b, row = $('#picks')) {
   const r = b.getBoundingClientRect();
   const q = row.getBoundingClientRect();
   if (row.scrollWidth > row.clientWidth + 2 && (r.left < q.left || r.right > q.right))

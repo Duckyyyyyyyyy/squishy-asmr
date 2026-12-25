@@ -457,26 +457,60 @@ const A = {
       }
     }
   },
-  waxBreak() {
+  // the spoon: a dull knock on foam, a clack on a hard coat, deeper the thicker it is
+  knock(shell) {
+    if (!shell) return this.hit('press', 0.7) ?? this.grain('thud', 0.8);
+    this.play('knock', shell.kind.crumbles ? 0.3 : 0.9, (shell.kind.sound === 'sugar' ? 1.7 : 1.15) - 0.03 * shell.deep);
+  },
+  bubble(r) {
+    this.play('bubble', 0.9, 1.5 - r * 8);
+  },
+  splash() {
+    this.play('splash', 0.35, rndc(0.9, 1.2));
+  },
+  slice() {
+    this.play('slice', 0.5, rndc(0.9, 1.15));
+  },
+  // the other coats have cracks of their own; true if it was one of them
+  coatCrack(amt, shell, drop) {
+    const k = shell?.kind.sound;
+    if (!k || k === 'wax') return false;
+    const a = Math.min(0.95, 0.35 + amt * 0.02);
+    const deep = 1.12 - 0.028 * shell.deep;
+    if (k === 'choc') {
+      this.play('choc', a, deep * rndc(0.92, 1.08));
+      if (amt > 20) this.play('choc', a * 0.7, deep * rndc(0.8, 0.95), 0.05);
+    } else if (k === 'sugar') {
+      for (let n = 0; n < (amt > 20 ? 3 : 2); n++)
+        this.play('sugar', a * (1 - n * 0.25), deep * rndc(0.9, 1.35), n * rndc(0.02, 0.06));
+    } else if (k === 'glue') this.play(drop ? 'peelsoft' : 'crinkle', a * 0.8, rndc(0.8, 1.1));
+    else this.play('sand', a * (drop ? 0.5 : 0.9), rndc(0.85, 1.15));
+    return true;
+  },
+  waxBreak(shell) {
+    if (this.coatCrack(14, shell, true)) return;
     const c = this.ctx;
     if (!c || !this.on) return;
     if (this.B['wax:crackle']) this.play('wax:crackle', rndc(0.55, 0.8), rndc(0.95, 1.12));
     else this.grain('crack', 0.7);
   },
   // the wax shell cracking as you squeeze: one recorded wax crunch at a time, plus single cracks
-  waxCrack(amt) {
+  waxCrack(amt, shell) {
+    if (this.coatCrack(amt, shell, false)) return;
+    const low = shell ? 1.1 - 0.027 * shell.deep : 1; // a thick coat breaks with a deeper crack
+    if (shell && shell.deep > 6 && amt > 12) this.play('knock', 0.5, 0.75 - 0.015 * shell.deep);
     const c = this.ctx;
     if (!c || !this.on) return;
     const a = Math.min(0.85, 0.4 + amt * 0.02);
     if (this.B['wax:phrase']) {
       const now = c.currentTime;
       if (!(this.waxUntil > now) && amt > 1.5) {
-        this.play('wax:phrase', a, rndc(0.96, 1.05));
+        this.play('wax:phrase', a, low * rndc(0.96, 1.05));
         this.waxUntil = now + 0.55;
       } else {
         const n = Math.min(3, Math.ceil(amt * 0.1));
         for (let k = 0; k < n; k++)
-          this.play('wax:crackle', a * (0.6 + 0.4 * Math.random()), rndc(0.94, 1.08), k * rndc(0.005, 0.03));
+          this.play('wax:crackle', a * (0.6 + 0.4 * Math.random()), low * rndc(0.94, 1.08), k * rndc(0.005, 0.03));
       }
       return;
     }

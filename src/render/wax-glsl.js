@@ -3,7 +3,6 @@
 // the toy, frosted wax that has lifted off it, a neighbour's edge riding over, or the bare toy where a piece has dropped.
 // The cuts form a tree (each one splits one piece in two), which src/physics/wax-shell.js grows as the wax breaks.
 export const PIECES = 128; // most pieces the shell can break into
-export const WAX_THICK = 0.02;
 
 export const WAX_NOISE = `
 float wxHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -13,12 +12,12 @@ float wxNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 `;
 
 const WAX_VERTEX = `
-attribute vec3 aRest;attribute vec3 aN0;attribute float aWax;attribute vec4 aWc;
+attribute vec3 aRest;attribute vec3 aN0;attribute float aWax;attribute float aFat;attribute vec4 aWc;
 varying vec3 vRest;varying vec3 vN0;varying float vWax;varying vec4 vWc;
 `;
 
 const WAX_FRAGMENT = `
-uniform highp sampler2D uShards;uniform float uAny;uniform mat3 normalMatrix;
+uniform highp sampler2D uShards;uniform float uAny;uniform vec4 uCoat;uniform vec4 uCoat2;uniform mat3 normalMatrix;
 varying vec3 vRest;varying vec3 vN0;varying float vWax;varying vec4 vWc;
 float wxTop=0.;  // the top of the wax shows here
 float wxM=0.;    // any wax shows here, top or broken side
@@ -26,6 +25,7 @@ float wxCut=0.;  // the broken side of a sheet
 float wxShade=1.;// shadow in a crack or beside a raised edge
 float wxPale=0.; // a bright broken edge
 float wxFrost=0.;// lifted off the toy: air behind it, so it turns white
+float wxSpark=0.; // a fleck of glitter
 float wxStiff=0.;// 1 on a piece that keeps its own flat facing
 vec3 wxN=vec3(0.,1.,0.),wxWall=vec3(0.),wxCol=vec3(1.);
 float wxNext=9.; // how far the second nearest crack is
@@ -81,7 +81,7 @@ void waxLayer(vec3 eye){
    float lit=.4+.6*clamp(dot(dir,vec3(.35,.8,.3))+.3,0.,1.);
    if(gone){
     if(!open_){
-     vec3 into=-eye;float side=dot(into,dir)*${WAX_THICK}/max(.28,dot(eye,n0));
+     vec3 into=-eye;float side=dot(into,dir)*.024/max(.28,dot(eye,n0));
      wxShade=1.-(.4+.35*lit)*exp(-d/(.016+.04*lit));
      if(side>d){wxCut=1.;wxWall=-dir;wxShade=mix(1.,.65,d/side);}
     }
@@ -117,6 +117,7 @@ void waxLayer(vec3 eye){
   wxFrost=clamp(wxFrost,0.,1.);
  }
  // wax sets a little unevenly
+ if(uCoat2.x>0.)wxN+=uCoat2.x*.5*(vec3(wxHash(floor(vRest*150.)),wxHash(floor(vRest*150.)+3.),wxHash(floor(vRest*150.)+5.))-.5);
  wxN+=.03*sin(vRest.yzx*11.+vRest.zxy*7.)+.014*sin(vRest.zxy*31.);
  wxTop*=w;wxCut*=w;wxShade=mix(1.,wxShade,w);
  wxM=max(wxTop,wxCut);
@@ -127,15 +128,17 @@ void waxLayer(vec3 eye){
 const WAX_COLOR = `
 waxLayer(normalize(vViewPosition*normalMatrix));
 if(wxTop+wxCut>0.||wxShade<1.){
- vec3 milk=mix(wxCol,vec3(.9),.12)*.88,white=mix(wxCol,vec3(.92),.55)*.92;
+ vec3 milk=mix(wxCol,vec3(.9),uCoat.z)*.88,white=mix(wxCol,vec3(.92),.55*uCoat.w)*.92;
+ float dust=uCoat2.x>0.?wxHash(floor(vRest*150.)):0.;milk*=1.-uCoat2.x*(.28*dust-.08);
  vec3 under=mix(diffuseColor.rgb,white,wxCut);
  vec3 top=mix(diffuseColor.rgb,mix(milk,white,wxFrost),mix(vWc.a,.93,wxFrost));
- top=mix(top,vec3(.93),wxPale);
+ top=mix(top,vec3(.93),wxPale*uCoat.w);
+ if(uCoat2.z>0.){vec3 cell=floor(vRest*70.);float h=wxHash(cell);wxSpark=step(.86,h)*uCoat2.z*wxTop;top=mix(top,mix(vec3(.95),.5+.5*cos(6.28*(wxHash(cell+7.)+vec3(0.,.33,.67))),.55),wxSpark*.75);}
  diffuseColor.rgb=mix(under,top,wxTop)*wxShade;
 }
 `;
-const WAX_ROUGH = 'roughnessFactor=mix(roughnessFactor,mix(.75,.4+.2*wxFrost,wxTop),wxM);';
-const WAX_METAL = 'metalnessFactor*=1.-wxM;';
+const WAX_ROUGH = 'roughnessFactor=mix(roughnessFactor,mix(.75,uCoat.x+.2*wxFrost,wxTop),wxM);';
+const WAX_METAL = 'metalnessFactor=mix(metalnessFactor,max(uCoat2.y,wxSpark*.6),wxM);';
 const WAX_NORMAL = `
 if(wxM>0.){
  vec3 g=normalize(vNormal);
@@ -152,13 +155,16 @@ if(wxM>0.){
 // light goes a little way into wax and comes out again, so its shaded side is never quite dark
 const WAX_GLOW = 'totalEmissiveRadiance+=wxCol*vWc.a*(.06*wxTop+.05*wxCut)*wxShade;';
 const WAX_COAT =
-  'material.clearcoat=mix(material.clearcoat,.32*wxTop*(1.-.6*wxFrost),wxM);material.clearcoatRoughness=mix(material.clearcoatRoughness,.28,wxM);';
+  'material.clearcoat=mix(material.clearcoat,uCoat.y*wxTop*(1.-.6*wxFrost),wxM);material.clearcoatRoughness=mix(material.clearcoatRoughness,.28,wxM);';
 
 /** Adds the wax layer to a toy's shader. @param {any} sh */
 export function addWaxLayer(sh) {
   sh.vertexShader =
     WAX_VERTEX +
-    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=aRest;vN0=aN0;vWax=aWax;vWc=aWc;');
+    sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvRest=aRest;transformed+=objectNormal*aFat;vN0=aN0;vWax=aWax;vWc=aWc;',
+    );
   let f = sh.fragmentShader;
   for (const [after, code] of [
     ['color_fragment', WAX_COLOR],

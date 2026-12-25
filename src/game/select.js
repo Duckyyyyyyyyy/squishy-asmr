@@ -3,6 +3,7 @@ import { PR } from '../audio/profiles.js';
 import { holder } from '../render/scene.js';
 import { getSq, loadToy, needsFile, usePictures } from '../toys/cache.js';
 import { SQ } from '../toys/index.js';
+import { MOST_LAYERS, WAX } from '../toys/waxes.js';
 import { clearHintUsed, markLoading, syncUI } from '../ui/shelf.js';
 import { go, phaseName, releaseAll } from './phases.js';
 import { choice, stageState as S } from './state.js';
@@ -51,7 +52,12 @@ export function setMode(mode) {
   releaseAll();
   if (mode !== choice.mode) clearHintUsed();
   choice.mode = mode;
-  if (mode === 'wax') A.want('wax');
+  syncUI();
+  save();
+}
+
+export function setLayers(n) {
+  choice.layers = Math.max(1, Math.min(MOST_LAYERS, n));
   syncUI();
   save();
 }
@@ -66,14 +72,15 @@ export function pickWax(i) {
 const hot = window.claude?.hot;
 export function save() {
   try {
-    hot?.snapshot?.(() => ({ i: choice.i, mode: choice.mode, wax: choice.wax }));
+    hot?.snapshot?.(() => ({ i: choice.i, mode: choice.mode, wax: choice.wax, layers: choice.layers }));
   } catch {}
 }
 export function restore(begin) {
   const boot = (d) => {
     if (d && d.i != null) {
       choice.mode = d.mode || 'squeeze';
-      choice.wax = d.wax ?? 1;
+      choice.wax = WAX[d.wax] ? d.wax : 1;
+      choice.layers = d.layers || 3;
     }
     begin(d && d.i != null ? Math.min(d.i, SQ.length - 1) : 0);
   };

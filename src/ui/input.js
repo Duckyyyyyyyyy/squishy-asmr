@@ -5,11 +5,15 @@ import { choice, pointers, stageState as S } from '../game/state.js';
 import * as T from '../lib/three.js';
 import { clamp } from '../lib/util.js';
 import { cam, cv } from '../render/scene.js';
+import { showTool } from '../render/tools.js';
 import { SQ } from '../toys/index.js';
 import { hideRing, placeRing, showRing } from './ring.js';
 import { markHintUsed } from './shelf.js';
 
-const RADIUS = { squeeze: 0.52, poke: 0.2, stretch: 0.52, wax: 0.3, pop: 0.3 };
+const RADIUS = { squeeze: 0.52, poke: 0.2, stretch: 0.52, wax: 0.3, pop: 0.3, tap: 0.19, roll: 0.3, slice: 0.12 };
+const PIN = [-2, -1, 0, 1, 2]; // where along the rolling pin it presses
+/** cuts made since the last picture */
+export const cuts = [];
 const TURN = 0.012; // radians for each pixel dragged
 const TILT = 0.01;
 const OVER = [-1.95, 1.25]; // how far it tilts: right over, to see and press its underside, and down to look at its top
@@ -69,6 +73,21 @@ function anchor(hit) {
   return { ax: l.x - dx / 3, ay: l.y - dy / 3, az: l.z - dz / 3, dir: n.normalize().negate() };
 }
 
+// the rolling pin lies across the screen; it presses wherever it touches the toy
+function layPin(e, p) {
+  const w = cv.getBoundingClientRect().height * 0.085;
+  PIN.forEach((k, i) => {
+    const f = p.line[i];
+    const hit = hitToy({ clientX: e.clientX + k * w, clientY: e.clientY });
+    f.on = !!hit;
+    if (hit) Object.assign(f, anchor(hit));
+  });
+}
+function holdTool(p, dx, dy) {
+  if (p.mode === 'tap' || p.mode === 'roll' || p.mode === 'slice')
+    showTool(p.mode, p.point, p.normal, p.mode === 'roll' ? 0.01 : 0.02, { x: dx, y: dy });
+}
+
 function limitYaw(def) {
   if (def.yawLim) S.yaw = clamp(S.yaw, def.yaw - def.yawLim, def.yaw + def.yawLim);
 }
@@ -115,12 +134,32 @@ function down(e) {
   };
   p.grass = def.field !== undefined && p.ay > def.field - 0.03 && (mode === 'squeeze' || mode === 'poke');
   pointers.set(e.pointerId, p);
+  p.normal = hit.face.normal.clone().transformDirection(S.cur.mesh.matrixWorld);
+  p.point = hit.point.clone();
+  if (mode === 'roll') {
+    p.line = PIN.map(() => ({
+      mode: 'roll',
+      on: false,
+      r: 0.3,
+      ir2: 1 / 0.09,
+      t: 0,
+      dir: p.dir.clone(),
+      tx: 0,
+      ty: 0,
+      tz: 0,
+      speed: 0,
+    }));
+    layPin(e, p);
+  }
+  if (mode === 'slice') p.cut = { x: p.ax, y: p.ay, z: p.az };
   if (mode === 'pop') {
     S.popHeld = true;
     placeRing(e, S.popPressure);
     showRing();
   }
-  if (mode !== 'wax') A.press(p.force, p.grass);
+  if (mode === 'slice') A.slice();
+  else if (mode !== 'wax' && mode !== 'tap') A.press(p.force, p.grass);
+  holdTool(p, 0, 0);
   if (p.grass && mode === 'squeeze') p.burst = 5;
 }
 
@@ -157,7 +196,9 @@ function move(e) {
   e.preventDefault();
   S.idle = 0;
   if (p.rot) return turn(e, p);
-  p.speed += Math.hypot(e.clientX - p.lx, e.clientY - p.ly);
+  const dx = e.clientX - p.lx;
+  const dy = e.clientY - p.ly;
+  p.speed += Math.hypot(dx, dy);
   p.lx = e.clientX;
   p.ly = e.clientY;
   if (p.mode === 'pop') return placeRing(e, S.popPressure);
@@ -174,6 +215,18 @@ function move(e) {
   p.az += (a.az - p.az) * k;
   p.dir.lerp(a.dir, k).normalize();
   p.hit = true;
+  p.normal.lerp(hit.face.normal.clone().transformDirection(S.cur.mesh.matrixWorld), 0.25).normalize();
+  p.point.copy(hit.point);
+  if (p.mode === 'roll') layPin(e, p);
+  if (p.mode === 'slice') {
+    const to = { x: a.ax, y: a.ay, z: a.az };
+    if (Math.hypot(to.x - p.cut.x, to.y - p.cut.y, to.z - p.cut.z) > 0.24) {
+      cuts.push({ a: p.cut, b: to, dir: a.dir });
+      p.cut = to;
+      A.slice();
+    }
+  }
+  holdTool(p, dx, dy);
 }
 
 function up(e) {
@@ -186,7 +239,11 @@ function up(e) {
     S.popHeld = false;
     hideRing();
     if (S.popPressure > 0.15) A.deflate(S.popPressure);
-  } else if (p.mode !== 'wax') A.release(p.mode === 'stretch' ? 0.08 : p.depth);
+  } else if (p.mode === 'slice') {
+    // the last bit of the cut
+    if (Math.hypot(p.ax - p.cut.x, p.ay - p.cut.y, p.az - p.cut.z) > 0.05)
+      cuts.push({ a: p.cut, b: { x: p.ax, y: p.ay, z: p.az }, dir: p.dir });
+  } else if (p.mode !== 'wax' && p.mode !== 'tap') A.release(p.mode === 'stretch' ? 0.08 : p.depth);
 }
 
 export function listen() {

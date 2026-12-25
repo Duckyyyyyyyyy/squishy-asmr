@@ -1,5 +1,5 @@
 // What the player has chosen, and what is on the stage right now.
-export const choice = { i: 0, mode: 'squeeze', wax: 1 };
+export const choice = { i: 0, mode: 'squeeze', wax: 1, layers: 3 };
 
 export const stageState = {
   cur: null, // the squishy being played with

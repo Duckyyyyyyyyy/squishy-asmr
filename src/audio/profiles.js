@@ -10,6 +10,16 @@ const G = {
   dip: ['dip', {}, 1],
   deflate: ['deflate', {}, 2],
   crinkle: ['crinkle'],
+  'wax:phrase': ['waxphrase', {}, 9],
+  'wax:crackle': ['waxcrk', {}, 24],
+  choc: ['choc'],
+  sugar: ['sugar', {}, 12],
+  sand: ['sand'],
+  peelsoft: ['peelsoft'],
+  knock: ['knock'],
+  bubble: ['bubble', {}, 5],
+  splash: ['splash', {}, 5],
+  slice: ['slice', {}, 6],
 };
 const PR = {
   butter: {

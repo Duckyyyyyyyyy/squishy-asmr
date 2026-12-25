@@ -14,6 +14,7 @@ class Squishy {
   // set by some toys while they are being made
   /** @type {any[]} */ furTargets;
   /** @type {any[]} */ earFur;
+  /** @type {any[]} */ bubbles = [];
   // the breeze over the tulips
   wind = 0;
   time = 0;
@@ -63,6 +64,7 @@ class Squishy {
     // the coat of wax: how much, and its colour and how well it covers
     g.setAttribute('aWax', new T.BufferAttribute(new Float32Array(N), 1));
     g.setAttribute('aWc', new T.BufferAttribute(new Float32Array(N * 4), 4));
+    g.setAttribute('aFat', new T.BufferAttribute(new Float32Array(N), 1)); // how far the unbroken coat stands out
     g.setAttribute('aRest', new T.BufferAttribute(Float32Array.from(this.rest), 3));
     g.setAttribute('aN0', new T.BufferAttribute(Float32Array.from(g.attributes.normal.array), 3));
     // what is sealed inside a see-through toy stays clean
@@ -221,6 +223,7 @@ class Squishy {
     }
     this.wax.fill(0);
     this.shell.peeling = null;
+    this.shell.layers = [];
     this.shell.clear();
     this.sq = this.sqv = 0;
     this.inflate = 0;
@@ -424,7 +427,9 @@ class Squishy {
     this.waxDirty = false;
     const { N, wax, wc, wa, shell } = this,
       { piece, points, gone } = shell,
-      { aWax, aWc } = this.g.attributes,
+      { aWax, aWc, aFat } = this.g.attributes,
+      fat = aFat.array,
+      { thick } = shell,
       amount = aWax.array,
       col = aWc.array;
     let sum = 0;
@@ -434,6 +439,7 @@ class Squishy {
         i3 = i * 3,
         i4 = i * 4;
       // where a shard fell off the wax stays in the picture and the shader cuts the hole, so its edge is clean
+      fat[i] = gone[piece[i]] || shell.sheets[piece[i]] ? 0 : thick * Math.min(1, w);
       if (gone[piece[i]] && w < 0.01) continue;
       amount[i] = Math.min(1, w);
       if (w < 0.01) continue;
@@ -446,7 +452,26 @@ class Squishy {
     }
     aWax.needsUpdate = true;
     aWc.needsUpdate = true;
+    aFat.needsUpdate = true;
     this.waxAvg = sum / N;
+  }
+  // one more dip: the whole toy gets a layer
+  addCoat(col, alpha) {
+    const { shell } = this,
+      first = !shell.layers.length;
+    shell.addLayer(col);
+    for (let i = 0; i < this.N; i++) {
+      if (this.inside && this.inside[i]) continue;
+      const i3 = i * 3,
+        // the new colour mostly hides the old one, as far as it covers at all
+        f = first ? 1 : 0.35 + 0.65 * alpha;
+      this.wc[i3] += (col.r - this.wc[i3]) * f;
+      this.wc[i3 + 1] += (col.g - this.wc[i3 + 1]) * f;
+      this.wc[i3 + 2] += (col.b - this.wc[i3 + 2]) * f;
+      this.wa[i] = Math.min(0.995, first ? alpha : 1 - (1 - this.wa[i]) * (1 - alpha * 0.8));
+      this.wax[i] = 1;
+    }
+    this.waxDirty = true;
   }
   addWax(i, amt, col, alpha) {
     if (this.inside && this.inside[i]) return;
@@ -459,7 +484,7 @@ class Squishy {
     this.wc[i3] += (col.r - this.wc[i3]) * f;
     this.wc[i3 + 1] += (col.g - this.wc[i3 + 1]) * f;
     this.wc[i3 + 2] += (col.b - this.wc[i3 + 2]) * f;
-    this.wa[i] += (alpha - this.wa[i]) * f;
+    this.wa[i] = Math.min(0.995, this.wa[i] + (alpha - this.wa[i]) * f);
     this.wax[i] = nw;
     this.waxDirty = true;
   }

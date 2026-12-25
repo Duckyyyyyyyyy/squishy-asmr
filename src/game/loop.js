@@ -6,11 +6,15 @@ import { updParts, updShells } from '../render/particles.js';
 import { cam, holder, R, scene, shadow } from '../render/scene.js';
 import { SQ } from '../toys/index.js';
 import { emitPetal, updPetals } from '../render/petals.js';
-import { WAX } from '../toys/waxes.js';
+import { KINDS, WAX } from '../toys/waxes.js';
 import { drawMissing } from '../ui/portraits.js';
 import { fillRing } from '../ui/ring.js';
 import { burst, phaseName, updatePhase } from './phases.js';
+import { popBubble, updateBubbles } from './bubbles.js';
 import { choice, pointers, stageState as S } from './state.js';
+import { restTool } from '../render/tools.js';
+import { onCrack } from './score.js';
+import { cuts } from '../ui/input.js';
 
 const STEP = 1 / 60; // the longest physics step; slower screens take several
 const SPIN_FADE = 6.3; // how quickly a spin dies away, per second
@@ -68,10 +72,13 @@ function turnToy(def, now, dt) {
   holder.rotation.set(S.pitch, S.yaw, 0);
 }
 
+const events = []; // knocks of the spoon this frame
 // how long each kind of press takes to sink in, and how deep it goes
-const SINK = { squeeze: [0.35, 1], poke: [0.15, 0.95] };
+const SINK = { squeeze: [0.35, 1], poke: [0.15, 0.95], roll: [0.2, 0.62] };
+const TAP = 0.24; // seconds for one knock of the spoon
 
 function readFingers(def, dt) {
+  events.length = 0;
   const presses = [];
   let brush = 0;
   let pull = 0;
@@ -80,6 +87,34 @@ function readFingers(def, dt) {
     p.t += dt;
     if (p.mode === 'wax') {
       if (p.hit !== false) brush = Math.max(brush, paint(p, dt));
+      continue;
+    }
+    if (p.mode === 'tap') {
+      // the spoon comes down hard, dents, and is off again
+      p.depth = 0.12 * Math.max(0, Math.sin(Math.min(1, p.t / TAP) * Math.PI)) * p.force;
+      if (!p.struck && p.t > TAP * 0.3) {
+        p.struck = true;
+        events.push(p);
+      }
+    } else if (p.mode === 'slice') p.depth = 0.05 * Math.min(1, p.t / 0.1);
+    if (p.mode === 'tap' || p.mode === 'slice') {
+      p.tx = p.dir.x * p.depth;
+      p.ty = p.dir.y * p.depth;
+      p.tz = p.dir.z * p.depth;
+      presses.push(p);
+      continue;
+    }
+    if (p.mode === 'roll') {
+      const depth = def.depth * SINK.roll[1] * (1 - Math.exp(-p.t / SINK.roll[0]));
+      p.depth = depth;
+      for (const f of p.line) {
+        if (!f.on) continue;
+        f.depth = depth;
+        f.tx = f.dir.x * depth;
+        f.ty = f.dir.y * depth;
+        f.tz = f.dir.z * depth;
+        presses.push(f);
+      }
       continue;
     }
     if (p.mode === 'stretch') pull = Math.max(pull, Math.hypot(p.tx, p.ty, p.tz) / 0.85);
@@ -99,7 +134,13 @@ function paint(p, dt) {
   const { cur } = S;
   const { c, a } = WAX[choice.wax];
   const col = C(c);
-  const { rest } = cur;
+  const { rest, shell } = cur;
+  // the first touch decides what the coat is made of
+  if (!shell.layers.length || (!(cur.waxAvg > 0.01) && shell.kind !== KINDS[WAX[choice.wax].k])) {
+    shell.layers = [];
+    shell.setKind(WAX[choice.wax]);
+    shell.addLayer(col);
+  }
   for (let i = 0; i < cur.N; i++) {
     const dx = rest[i * 3] - p.ax;
     const dy = rest[i * 3 + 1] - p.ay;
@@ -147,9 +188,27 @@ function moveToy(presses, dt) {
 
 function crackWax(presses, dt) {
   const { cur } = S;
-  const events = [];
-  cur.shell.frame(dt, presses, events);
-  for (const [kind, size] of events) kind === 'crack' ? A.waxCrack(size) : A.waxBreak();
+  const heardNow = [];
+  for (const p of events) {
+    const waxed = cur.waxAvg > 0.02;
+    A.knock(waxed ? cur.shell : null);
+    if (!popBubble(cur, p, heardNow)) cur.shell.strike({ ...p, r: 0.3 }, heardNow);
+  }
+  for (const p of presses) if (p.mode === 'poke' && p.t < 0.12 && !p.burst2 && popBubble(cur, p, heardNow)) p.burst2 = true;
+  for (const c of cuts.splice(0)) cur.shell.slice(c.a, c.b, c.dir, heardNow);
+  cur.shell.frame(dt, presses, heardNow);
+  for (const [kind, size] of heardNow) {
+    if (kind === 'crack') A.waxCrack(size, cur.shell);
+    else A.waxBreak(cur.shell);
+    onCrack(kind);
+  }
+  updateBubbles(cur, dt);
+  restTool(
+    dt,
+    [...pointers.values()].some(
+      (p) => p.on && p.sq && (p.mode === 'roll' || p.mode === 'slice' || (p.mode === 'tap' && p.t < 0.6)),
+    ),
+  );
   cur.paintWax();
   // fur lies flat under wax
   if (cur.shells) {

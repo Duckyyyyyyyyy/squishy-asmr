@@ -376,6 +376,135 @@ const DSP = (() => {
       for (let i = 0; i < 6; i++) mode(o, sr, 0.004 + R() * 0.02, lu(R, 2500, 7000), U(R, 0.002, 0.008), 0.3 * R());
       return finish(o, sr);
     },
+    // One break in a stiff plate: a click, the plate ringing for a moment, and a dull knock from what is under it.
+    // 'hi' is how bright it rings, 'len' for how long, 'low' how much knock.
+    shard(o, sr, R, t, a, hi, len, low) {
+      tick(o, sr, t, U(R, 0.0004, 0.0012), a * 0.9, 'hp', 2200, 0.7, R);
+      const n = 4 + Math.floor(R() * 5);
+      for (let i = 0; i < n; i++)
+        mode(o, sr, t + R() * 0.0015, lu(R, 900, 5200) * hi, U(R, 0.0015, 0.011) * len, a * (0.25 + 0.75 * R()) * 0.55);
+      if (low) mode(o, sr, t, U(R, 190, 380), U(R, 0.006, 0.014), a * low, U(R, 130, 180));
+    },
+    // a hand closing on waxed foam: a run of breaks that comes in bursts, with a dry rub between them
+    waxphrase(sr, R) {
+      const dur = U(R, 0.4, 0.85),
+        o = new Float32Array(Math.ceil((dur + 0.12) * sr));
+      let t = 0.004;
+      while (t < dur) {
+        const u = t / dur,
+          loud = Math.pow(R(), 1.7) * (1 - 0.55 * u) + 0.12;
+        make.shard(o, sr, R, t, loud, U(R, 0.75, 1.15), U(R, 0.7, 1.5), 0.5 * R());
+        // tiny splinters just after a big one
+        const m = Math.floor(R() * 5 * loud);
+        for (let i = 0; i < m; i++) make.shard(o, sr, R, t + U(R, 0.004, 0.03), loud * 0.3 * R(), U(R, 1.2, 1.9), 0.5, 0);
+        t += R() < 0.62 ? U(R, 0.006, 0.026) : U(R, 0.035, 0.11);
+      }
+      // the plates rubbing
+      const rub = new Float32Array(o.length);
+      let l = 0;
+      for (let i = 0; i < rub.length; i++) {
+        const v = i / sr / dur;
+        l += (R() * 2 - 1 - l) * 0.5;
+        rub[i] = v < 1 ? l * Math.sin(Math.PI * v) * (R() < 0.12 ? 1.6 : 0.5) : 0;
+      }
+      filt(rub, sr, 'bp', 2600, 0.8, 1700);
+      for (let i = 0; i < o.length; i++) o[i] += rub[i] * 0.1;
+      filt(o, sr, 'lp', 8200, 0.7);
+      return finish(o, sr, 0.9);
+    },
+    waxcrk(sr, R) {
+      const o = new Float32Array(Math.ceil(0.07 * sr));
+      make.shard(o, sr, R, 0, 1, U(R, 0.8, 1.4), U(R, 0.6, 1.3), 0.35 * R());
+      if (R() < 0.5) make.shard(o, sr, R, U(R, 0.006, 0.022), 0.4, 1.5, 0.6, 0);
+      return finish(o, sr, 0.85);
+    },
+    // chocolate: a clean dry snap with a woody body
+    choc(sr, R) {
+      const o = new Float32Array(Math.ceil(0.11 * sr));
+      make.shard(o, sr, R, 0, 1, U(R, 0.5, 0.7), 1.3, 1);
+      mode(o, sr, 0.0006, U(R, 520, 760), 0.012, 0.8);
+      make.shard(o, sr, R, U(R, 0.008, 0.02), 0.35, 0.8, 0.8, 0.2);
+      filt(o, sr, 'lp', 5200, 0.7);
+      return finish(o, sr, 0.9);
+    },
+    // hard sugar: thin glass, bright and tinkly
+    sugar(sr, R) {
+      const o = new Float32Array(Math.ceil(0.16 * sr));
+      const n = 3 + Math.floor(R() * 5);
+      for (let i = 0; i < n; i++)
+        make.shard(o, sr, R, i ? U(R, 0.002, 0.07) : 0, i ? 0.5 * R() : 1, U(R, 1.3, 1.9), U(R, 1.2, 2.6), 0);
+      for (let i = 0; i < 3; i++) mode(o, sr, R() * 0.02, lu(R, 3800, 8800), U(R, 0.01, 0.03), 0.16 * R());
+      return finish(o, sr, 0.8);
+    },
+    // a sheet of dry glue coming away: soft and stretchy, with a tacky edge
+    peelsoft(sr, R) {
+      const dur = U(R, 0.18, 0.4),
+        o = new Float32Array(Math.ceil((dur + 0.05) * sr));
+      let t = 0;
+      while (t < dur) {
+        tick(o, sr, t, U(R, 0.001, 0.004), 0.3 + 0.7 * R(), 'bp', lu(R, 700, 2600), 1.3, R);
+        t += U(R, 0.002, 0.009) * (1 + t / dur);
+      }
+      slosh(o, sr, 0, dur, 0.25, 500, 900, 1.5, R);
+      return finish(o, sr, 0.75);
+    },
+    // damp sand giving way
+    sand(sr, R) {
+      const dur = U(R, 0.12, 0.3),
+        o = new Float32Array(Math.ceil((dur + 0.03) * sr)),
+        n = 90 + Math.floor(R() * 90);
+      for (let i = 0; i < n; i++) {
+        const u = R();
+        tick(
+          o,
+          sr,
+          dur * u,
+          U(R, 0.0006, 0.003),
+          (0.1 + 0.9 * R() * R()) * Math.sin(Math.PI * Math.min(1, u + 0.25)),
+          'bp',
+          lu(R, 900, 5200),
+          0.8,
+          R,
+        );
+      }
+      return finish(o, sr, 0.7);
+    },
+    // the back of a spoon on a coat
+    knock(sr, R) {
+      const o = new Float32Array(Math.ceil(0.13 * sr));
+      mode(o, sr, 0, U(R, 330, 420), 0.016, 1, U(R, 280, 320));
+      mode(o, sr, 0, U(R, 900, 1200), 0.008, 0.5);
+      mode(o, sr, 0, U(R, 130, 160), 0.024, 0.6);
+      mode(o, sr, 0, U(R, 4200, 5600), 0.03, 0.07); // the spoon itself
+      tick(o, sr, 0, 0.001, 0.4, 'hp', 1800, 0.7, R);
+      return finish(o, sr, 0.85);
+    },
+    // an air bubble in the coat
+    bubble(sr, R) {
+      const o = new Float32Array(Math.ceil(0.1 * sr));
+      bubble(o, sr, 0.001, lu(R, 420, 640), 1, 1.1, 1.6);
+      make.shard(o, sr, R, 0, 0.45, 1.5, 0.6, 0);
+      return finish(o, sr, 0.85);
+    },
+    splash(sr, R) {
+      const o = new Float32Array(Math.ceil(0.32 * sr));
+      slosh(o, sr, 0, 0.2, 0.7, 800, 300, 2, R);
+      for (let i = 0; i < 7; i++) bubble(o, sr, 0.02 + 0.2 * R(), lu(R, 160, 460), 0.3 + 0.6 * R(), 0.3, 1.4);
+      filt(o, sr, 'lp', 2600, 0.7);
+      return finish(o, sr, 0.8);
+    },
+    // a blade drawn through
+    slice(sr, R) {
+      const dur = U(R, 0.09, 0.16),
+        o = new Float32Array(Math.ceil((dur + 0.03) * sr));
+      for (let i = 0; i < dur * sr; i++) {
+        const u = i / sr / dur;
+        o[i] = (R() * 2 - 1) * Math.sin(Math.PI * u) * 0.7;
+      }
+      filt(o, sr, 'bp', 2600, 1.1, 5200);
+      for (let i = 0; i < 6; i++) make.shard(o, sr, R, dur * R(), 0.35 * R(), 1.2, 0.5, 0);
+      return finish(o, sr, 0.7);
+    },
     // dabbing soft wax on with a brush
     dab(sr, R) {
       const o = new Float32Array(Math.ceil(0.06 * sr));
