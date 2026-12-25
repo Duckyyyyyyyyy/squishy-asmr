@@ -1,18 +1,21 @@
 // The thin shell a coat of wax makes, modelled on real squishies with four or five coats of wax.
-// It starts as one whole skin. When a press bends a piece more than wax can bend, that piece snaps in two along a long
-// curved cut: around the finger, straight out from it, or along an edge of the toy. A cut only runs through the piece
-// it broke, so new cracks stop at older ones, as they do in real wax. The pieces stay on the toy, stiff, a little
-// crooked and riding over each other; the more they are worked the looser they get, until they hang off and drop.
+// It starts as one whole, stiff skin. When a press bends a piece more than wax can bend, that piece snaps in two along a
+// long curved cut: around the finger or straight out from it. A cut only runs through the piece it broke, so new cracks
+// stop at older ones, as they do in real wax. Every broken piece becomes a sheet of its own (see wax-sheet.js): a stiff
+// plate that rides on the soft toy under it, tips into the dent, slides over its neighbours and shades what is below.
+// The more a sheet is worked the looser it gets, until it hangs off and drops.
 import * as T from '../lib/three.js';
 import { clamp, rnd, smooth } from '../lib/util.js';
 import { crumb, shell } from '../render/particles.js';
 import { PIECES, WAX_THICK } from '../render/wax-glsl.js';
+import { sheetMat } from '../render/wax-sheet.js';
 
 const ROWS = 6; // of the table the shader reads: four about each cut, two about each piece
 const THIN = 0.04; // less wax than this does not count
 const RACE = 4.5; // how fast a crack runs over the toy
+const GLIDE = 0.45; // how much of the toy's sideways movement a plate follows
 const DEEPEST = 15; // cuts within cuts; the shader follows no more than 16
-const TURNED = 0.2; // how the way a point faces counts as a distance (also in the shader)
+const BIGGEST = 6000; // triangles; a larger piece stays part of the toy's own mesh until it breaks smaller
 
 const tri = (x) => Math.abs(x - Math.floor(x) - 0.5) - 0.25;
 // takes the ruler-straightness out of the cuts; the same as wxWarp in the shader
@@ -23,6 +26,10 @@ function warp(x, y, z, o) {
   return o;
 }
 const W = [0, 0, 0];
+const V = new T.Vector3();
+const U = new T.Vector3();
+const SQUASH = new T.Matrix4();
+const SETTLED = { D: [0, 0, 0], w: [0, 0, 0] };
 
 class WaxShell {
   /** @param {import('./squishy.js').Squishy} sq */
@@ -48,10 +55,10 @@ class WaxShell {
     this.grip = new Float32Array(PIECES); // how loose it has to get before it drops
     this.salt = new Float32Array(PIECES);
     this.stiff = new Float32Array(PIECES);
+    this.sheets = new Array(PIECES).fill(null);
+    this.inert = new Float32Array(PIECES * 6); // how it resists turning, upside down
     this.lean = new Float32Array(PIECES * 3); // how crooked it sits
     this.mid = new Float32Array(PIECES * 6); // middle and facing
-    this.sum = new Float32Array(PIECES * 7);
-    this.turns = new Float32Array(PIECES * 3);
     this.strain = new Float32Array(PIECES);
     this.st = new Float32Array(PIECES * 5);
     this.reach = new Float32Array(PIECES); // how far each crack may run
@@ -65,7 +72,7 @@ class WaxShell {
       const b = ix[t + 1] * 3;
       long += Math.hypot(rest[a] - rest[b], rest[a + 1] - rest[b + 1], rest[a + 2] - rest[b + 2]) / some;
     }
-    this.soft = clamp(long * 2.6, 0.05, 0.15);
+    this.soft = clamp(long * 1.6, 0.04, 0.1);
     this.clock = 0;
     this.press = 0;
     this.wasPressed = false;
@@ -75,7 +82,9 @@ class WaxShell {
   // whole again, with no cracks
   clear() {
     const { data } = this;
+    for (let q = 0; q < PIECES; q++) this.undress(q);
     data.fill(0);
+    data[3 * PIECES * 4] = data[3 * PIECES * 4 + 1] = -1;
     this.cuts = 0;
     this.pieces = 1;
     this.piece.fill(0);
@@ -88,7 +97,7 @@ class WaxShell {
     this.path = [[]]; // the cuts around each piece, and which side of each it is on
     this.slot = [-1]; // where the shader's tree points at this piece
     this.size[0] = 9;
-    this.stiff[0] = 0;
+    this.stiff[0] = 0.85;
     this.nextSplit = this.lastFall = 0;
     this.left = 0;
     this.easy = 1;
@@ -96,7 +105,7 @@ class WaxShell {
     this.sent();
   }
   sent() {
-    this.uniforms.uAny.value = this.cuts;
+    this.uniforms.uAny.value = 1;
     this.table.needsUpdate = true;
   }
   // new wax where a piece had fallen off
@@ -108,14 +117,13 @@ class WaxShell {
     this.table.needsUpdate = true;
   }
 
-  // how far point i is outside a cut; below 0 is inside. A cut is a big ball, but only on the side facing the finger.
+  // How far point i is outside a cut; below 0 is inside. A cut is a big ball, but it only goes so deep behind the finger.
   outside(c, i) {
     const j = i * 3;
     const w = this.warped;
-    const n0 = this.sq.rn;
     return Math.max(
       Math.hypot(w[j] - c[0], w[j + 1] - c[1], w[j + 2] - c[2]) - c[3],
-      (c[7] - (n0[j] * c[4] + n0[j + 1] * c[5] + n0[j + 2] * c[6])) * TURNED,
+      c[7] - (w[j] * c[4] + w[j + 1] * c[5] + w[j + 2] * c[6]),
     );
   }
 
@@ -171,35 +179,82 @@ class WaxShell {
     this.measure(r);
     this.points[q] = a;
     this.points[r] = b;
+    this.dress(q);
+    this.dress(r);
     this.sent();
     return r;
   }
 
   measure(q) {
-    const { mid, sq } = this;
+    const { mid, sq, inert } = this;
+    const { rest, wax } = sq;
     const n0 = sq.g.attributes.aN0.array;
     const own = this.own[q];
     const m = q * 6;
     mid.fill(0, m, m + 6);
-    for (const i of own)
+    let n = 0;
+    for (const i of own) {
+      if (wax[i] < THIN) continue;
+      n++;
       for (let k = 0; k < 3; k++) {
-        mid[m + k] += sq.rest[i * 3 + k];
+        mid[m + k] += rest[i * 3 + k];
         mid[m + 3 + k] += n0[i * 3 + k];
       }
-    for (let k = 0; k < 3; k++) mid[m + k] /= own.length || 1;
+    }
+    n ||= 1;
+    for (let k = 0; k < 3; k++) mid[m + k] /= n;
     const l = Math.hypot(mid[m + 3], mid[m + 4], mid[m + 5]) || 1;
     for (let k = 3; k < 6; k++) mid[m + k] /= l;
-    let far = 0;
-    for (const i of own)
-      far += (sq.rest[i * 3] - mid[m]) ** 2 + (sq.rest[i * 3 + 1] - mid[m + 1]) ** 2 + (sq.rest[i * 3 + 2] - mid[m + 2]) ** 2;
-    this.size[q] = Math.sqrt(far / (own.length || 1)) * 1.4;
-    // small pieces are stiff; a very big one still gives with the toy
-    this.stiff[q] = 0.95 * (1 - smooth(0.3, 0.6, this.size[q]));
+    let [xx, yy, zz, xy, xz, yz] = [0, 0, 0, 0, 0, 0];
+    for (const i of own) {
+      if (wax[i] < THIN) continue;
+      const x = rest[i * 3] - mid[m];
+      const y = rest[i * 3 + 1] - mid[m + 1];
+      const z = rest[i * 3 + 2] - mid[m + 2];
+      xx += x * x;
+      yy += y * y;
+      zz += z * z;
+      xy += x * y;
+      xz += x * z;
+      yz += y * z;
+    }
+    this.size[q] = Math.sqrt((xx + yy + zz) / n) * 1.4;
+    const e = (xx + yy + zz) * 0.01 + 1e-6;
+    const [a, b, c, d, f, g] = [yy + zz + e, xx + zz + e, xx + yy + e, -xy, -xz, -yz];
+    const det = a * (b * c - g * g) - d * (d * c - g * f) + f * (d * g - b * f) || 1;
+    inert.set(
+      [b * c - g * g, a * c - f * f, a * b - d * d, f * g - d * c, d * g - f * b, d * f - a * g].map((v) => v / det),
+      m,
+    );
+    this.stiff[q] = this.cuts ? 1 : 0.85;
     this.grip[q] = rnd(0.6, 2.2);
     this.salt[q] = Math.random();
-    const n = new T.Vector3(mid[m + 3], mid[m + 4], mid[m + 5]);
-    const lean = new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(n).normalize();
-    lean.multiplyScalar(rnd(0.08, 0.24)).toArray(this.lean, q * 3);
+    const up = new T.Vector3(mid[m + 3], mid[m + 4], mid[m + 5]);
+    const lean = new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(up).normalize();
+    lean.multiplyScalar(rnd(0.04, 0.13)).toArray(this.lean, q * 3);
+  }
+
+  // make a broken piece into a sheet of its own; the toy's mesh then shows the bare squishy there
+  dress(q) {
+    this.undress(q);
+    if (this.gone[q] || this.points[q] < 4 || this.tris[q].length > BIGGEST) return;
+    const m = this.chunk(q);
+    if (!m) return;
+    m.matrixAutoUpdate = false;
+    m.renderOrder = 5;
+    this.sheets[q] = m;
+    this.sq.group.add(m);
+    this.data[(5 * PIECES + q) * 4] = 1;
+    this.place(q);
+  }
+  undress(q) {
+    const m = this.sheets[q];
+    if (!m) return;
+    this.sq.group.remove(m);
+    m.geometry.dispose();
+    m.material.dispose();
+    this.sheets[q] = null;
+    this.data[(5 * PIECES + q) * 4] = this.gone[q];
   }
 
   // called once a frame
@@ -223,6 +278,7 @@ class WaxShell {
         if (f.wax && Math.hypot(f.ax - f.wax[0], f.ay - f.wax[1], f.az - f.wax[2]) < 0.2) continue;
         f.wax = [f.ax, f.ay, f.az];
         this.press++;
+        if (!this.cuts) this.measure(0);
         this.left = this.cuts ? 6 : 8;
         this.falls = 0;
         // old cracks here run on
@@ -334,12 +390,13 @@ class WaxShell {
     const n = new T.Vector3(-f.dir.x, -f.dir.y, -f.dir.z);
     const across = () => new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(n).normalize();
     const curve = () => rnd(0.7, 3) * (Math.random() < 0.5 ? -1 : 1);
+    const deep = () => F.dot(n) - r * rnd(0.5, 0.95); // no deeper into the toy than this
     // a gently curved cut through a point, with m across it
     const line = (at, m) => {
       const R = curve();
       const c = at.clone().addScaledVector(m, R);
       // seen from inside the ball or outside, the cut is the same line
-      return [c.x, c.y, c.z, Math.abs(R), n.x, n.y, n.z, -0.15];
+      return [c.x, c.y, c.z, Math.abs(R), n.x, n.y, n.z, deep()];
     };
     let best = null;
     let most = 0;
@@ -348,23 +405,19 @@ class WaxShell {
       const at = new T.Vector3(warped[s], warped[s + 1], warped[s + 2]);
       let c;
       let like = 1;
-      const kind = k % 7;
+      const kind = k % 6;
       if (kind < 3) {
         // around the finger
         const o = F.clone().addScaledVector(across(), r * rnd(0.05, 0.45));
-        c = [o.x, o.y, o.z, r * rnd(0.42, 1.15), n.x, n.y, n.z, -0.15];
+        c = [o.x, o.y, o.z, r * rnd(0.42, 1.15), n.x, n.y, n.z, deep()];
         like = 1.15;
       } else if (kind < 5) {
         c = line(F.clone().addScaledVector(across(), rnd(0, 0.08)), across());
-      } else if (kind < 6) {
+      } else {
         // out from the finger, through this piece
         const m = at.clone().sub(F).cross(n).normalize();
         if (m.lengthSq() < 0.5) continue;
         c = line(at, m);
-      } else {
-        // along an edge of the toy, where the face turns away
-        c = [F.x, F.y, F.z, r * rnd(1.3, 1.9), n.x, n.y, n.z, rnd(0.35, 0.75)];
-        like = 0.9;
       }
       const g = this.gain(some, c) * like * rnd(0.75, 1.25);
       if (g > most) {
@@ -448,88 +501,218 @@ class WaxShell {
     crumb(at, out, c, size * rnd(0.007, 0.02) * (Math.random() < 0.15 ? 1.8 : 1));
   }
 
-  // Wax is stiff: a small piece moves as one flat plate instead of following the dent, and its facing goes with it.
+  // Wax is stiff: each piece moves as one plate, in the way that best follows the dent under it.
   stiffen() {
-    if (!this.cuts) return;
-    const { sq, sum, piece, data, gone, stiff, mid, turns: turn, lift, salt, lean } = this;
-    const { N, rest, rn, wax } = sq; // raised along the broad shape, so seams stay shut
+    const { sq, data, gone, stiff, mid, lift, salt } = this;
+    if (!(sq.waxAvg > 0.01)) return;
+    const { rest, rn, wax } = sq;
     const pos = sq.g.attributes.position.array;
-    const nor = sq.g.attributes.normal.array;
-    const n0 = sq.g.attributes.aN0.array;
-    sum.fill(0);
-    for (let i = 0; i < N; i++) {
-      if (wax[i] < THIN) continue;
-      const s = piece[i] * 7;
-      const j = i * 3;
-      sum[s] += pos[j] - rest[j];
-      sum[s + 1] += pos[j + 1] - rest[j + 1];
-      sum[s + 2] += pos[j + 2] - rest[j + 2];
-      sum[s + 3] += nor[j] - n0[j];
-      sum[s + 4] += nor[j + 1] - n0[j + 1];
-      sum[s + 5] += nor[j + 2] - n0[j + 2];
-      sum[s + 6]++;
-    }
+    const A = sq.axis;
+    const s = sq.sq;
+    const hold = 1 - Math.min(1, sq.inflate * 5); // blown up, the coat swells with the toy until it bursts
     for (let q = 0; q < this.pieces; q++) {
-      const s = q * 7;
-      const n = sum[s + 6] || 1;
-      for (let k = 0; k < 6; k++) sum[s + k] /= n;
-      const m = q * 6 + 3;
-      const [tx, ty, tz] = [clamp(sum[s + 3], -1, 1), clamp(sum[s + 4], -1, 1), clamp(sum[s + 5], -1, 1)];
-      turn[q * 3] = mid[m + 1] * tz - mid[m + 2] * ty;
-      turn[q * 3 + 1] = mid[m + 2] * tx - mid[m] * tz;
-      turn[q * 3 + 2] = mid[m] * ty - mid[m + 1] * tx;
-      const tip = Math.hypot(tx, ty, tz);
+      if (gone[q]) continue;
+      if (this.sheets[q]) {
+        this.place(q);
+        continue;
+      }
+      const { D, w } = this.settle(q);
+      const tip = Math.hypot(w[0], w[1], w[2]);
       const loose = Math.min(1, lift[q]);
-      const row = (4 * PIECES + q) * 4;
-      for (let k = 0; k < 3; k++)
-        data[row + k] = sum[s + 3 + k] + lean[q * 3 + k] * (0.45 + 0.55 * loose) * (1 - smooth(0.5, 0.8, this.size[q]));
-      // how high it stands: the higher of two neighbours slides over the other
-      data[row + 3] = 0.013 * salt[q] + 0.026 * (0.1 + 0.9 * salt[q]) * Math.min(1, loose * 0.7 + tip * 1.7);
-      const more = (5 * PIECES + q) * 4;
-      data[more + 1] = gone[q] ? 0 : Math.min(1, loose * 0.75 + (this.size[q] < 0.6 ? tip * 0.35 : 0));
-      data[more + 2] = stiff[q];
-    }
-    for (let i = 0; i < N; i++) {
-      const q = piece[i];
-      if (wax[i] < THIN || gone[q] || !stiff[q]) continue;
-      const k = stiff[q] * smooth(0, this.soft, this.edge[i]);
-      if (k <= 0) continue;
-      const j = i * 3;
-      const s = q * 7;
+      const up = this.cuts ? 0.013 * salt[q] + 0.026 * (0.1 + 0.9 * salt[q]) * Math.min(1, loose * 0.7 + tip * 1.7) : 0;
       const m = q * 6;
-      const x = rest[j] - mid[m];
-      const y = rest[j + 1] - mid[m + 1];
-      const z = rest[j + 2] - mid[m + 2];
-      const a = turn[q * 3];
-      const b = turn[q * 3 + 1];
-      const c = turn[q * 3 + 2];
-      const up = data[(4 * PIECES + q) * 4 + 3];
-      pos[j] += (rest[j] + sum[s] + b * z - c * y + rn[j] * up - pos[j]) * k;
-      pos[j + 1] += (rest[j + 1] + sum[s + 1] + c * x - a * z + rn[j + 1] * up - pos[j + 1]) * k;
-      pos[j + 2] += (rest[j + 2] + sum[s + 2] + a * y - b * x + rn[j + 2] * up - pos[j + 2]) * k;
+      const row = (4 * PIECES + q) * 4;
+      // how its facing has turned
+      data[row] = w[1] * mid[m + 5] - w[2] * mid[m + 4];
+      data[row + 1] = w[2] * mid[m + 3] - w[0] * mid[m + 5];
+      data[row + 2] = w[0] * mid[m + 4] - w[1] * mid[m + 3];
+      data[row + 3] = up;
+      data[row + PIECES * 4 + 1] = loose * 0.75;
+      data[row + PIECES * 4 + 2] = stiff[q] * hold;
+      for (const i of this.own[q]) {
+        if (wax[i] < THIN) continue;
+        const k = stiff[q] * hold * smooth(0, this.soft, this.edge[i]);
+        if (k <= 0) continue;
+        const j = i * 3;
+        const rx = rest[j] - mid[m];
+        const ry = rest[j + 1] - mid[m + 1];
+        const rz = rest[j + 2] - mid[m + 2];
+        let x = rest[j] + D[0] + w[1] * rz - w[2] * ry + rn[j] * up;
+        let y = rest[j + 1] + D[1] + w[2] * rx - w[0] * rz + rn[j + 1] * up;
+        let z = rest[j + 2] + D[2] + w[0] * ry - w[1] * rx + rn[j + 2] * up;
+        // the squash of the whole toy, as in Squishy.step
+        const a = (x * A.x + y * A.y + z * A.z) * s * 1.5;
+        x += x * s * 0.5 - A.x * a;
+        y += y * s * 0.5 - A.y * a;
+        z += z * s * 0.5 - A.z * a;
+        pos[j] += (x - pos[j]) * k;
+        pos[j + 1] += (y - pos[j + 1]) * k;
+        pos[j + 2] += (z - pos[j + 2]) * k;
+      }
     }
     this.table.needsUpdate = true;
   }
 
-  // Piece q comes off as a solid sheet. Hanging, it first swings out on its lower edge, still on the toy, then drops.
+  // where a stiff plate comes to rest on the dent: how far it moves (D) and how it turns (w)
+  settle(q) {
+    const { d, rest, wax } = this.sq;
+    const { mid, inert } = this;
+    const m = q * 6;
+    const own = this.own[q];
+    const step = Math.max(1, Math.floor(own.length / 1500));
+    let [n, dx, dy, dz, tx, ty, tz] = [0, 0, 0, 0, 0, 0, 0];
+    for (let k = 0; k < own.length; k += step) {
+      const i = own[k];
+      if (wax[i] < THIN) continue;
+      const j = i * 3;
+      const x = rest[j] - mid[m];
+      const y = rest[j + 1] - mid[m + 1];
+      const z = rest[j + 2] - mid[m + 2];
+      dx += d[j];
+      dy += d[j + 1];
+      dz += d[j + 2];
+      tx += y * d[j + 2] - z * d[j + 1];
+      ty += z * d[j] - x * d[j + 2];
+      tz += x * d[j + 1] - y * d[j];
+      n++;
+    }
+    const I = inert;
+    const out = SETTLED;
+    n ||= 1;
+    // It sinks into a dent freely, but it is stuck on: it hardly slides sideways, and it holds the swelling around a
+    // dent down instead of being carried out by it.
+    const [nx, ny, nz] = [mid[m + 3], mid[m + 4], mid[m + 5]];
+    const o = (dx * nx + dy * ny + dz * nz) / n;
+    const into = (o > 0 ? o * 0.2 : o) - o * GLIDE;
+    out.D[0] = (dx / n) * GLIDE + nx * into;
+    out.D[1] = (dy / n) * GLIDE + ny * into;
+    out.D[2] = (dz / n) * GLIDE + nz * into;
+    out.w[0] = clamp((I[m] * tx + I[m + 3] * ty + I[m + 4] * tz) * step, -1.2, 1.2);
+    out.w[1] = clamp((I[m + 3] * tx + I[m + 1] * ty + I[m + 5] * tz) * step, -1.2, 1.2);
+    out.w[2] = clamp((I[m + 4] * tx + I[m + 5] * ty + I[m + 2] * tz) * step, -1.2, 1.2);
+    return out;
+  }
+
+  // put a sheet where its plate has come to rest
+  place(q) {
+    const { sq, mid, lift, salt, lean, size } = this;
+    const { d, rest, rn } = sq;
+    const n0 = sq.g.attributes.aN0.array;
+    const mesh = this.sheets[q];
+    const m = q * 6;
+    const { D, w } = this.settle(q);
+    const [nx, ny, nz] = [mid[m + 3], mid[m + 4], mid[m + 5]];
+    // it sits a little crooked, more so the looser it is
+    const loose = Math.min(1, lift[q]);
+    const c = 0.35 + 1.1 * loose;
+    const l = q * 3;
+    const wx = w[0] + (ny * lean[l + 2] - nz * lean[l + 1]) * c;
+    const wy = w[1] + (nz * lean[l] - nx * lean[l + 2]) * c;
+    const wz = w[2] + (nx * lean[l + 1] - ny * lean[l]) * c;
+    // and it lies on top: raised until the toy no longer pokes through
+    let poke = 0;
+    if (size[q] < 0.55) {
+      const own = this.own[q];
+      const step = Math.max(1, Math.floor(own.length / 60));
+      for (let k = 0; k < own.length; k += step) {
+        const j = own[k] * 3;
+        if (n0[j] * nx + n0[j + 1] * ny + n0[j + 2] * nz < 0.6) continue;
+        const x = rest[j] - mid[m];
+        const y = rest[j + 1] - mid[m + 1];
+        const z = rest[j + 2] - mid[m + 2];
+        poke = Math.max(
+          poke,
+          (d[j] - D[0] - wy * z + wz * y) * nx +
+            (d[j + 1] - D[1] - wz * x + wx * z) * ny +
+            (d[j + 2] - D[2] - wx * y + wy * x) * nz,
+        );
+      }
+    }
+    const up = 0.001 + 0.007 * salt[q] + 0.022 * loose * salt[q] + Math.min(0.035, poke * 0.35);
+    const angle = Math.hypot(wx, wy, wz);
+    mesh.quaternion.identity();
+    if (angle > 1e-5) mesh.quaternion.setFromAxisAngle(V.set(wx / angle, wy / angle, wz / angle), angle);
+    mesh.quaternion.multiply(mesh.userData.turn);
+    mesh.position.set(mid[m] + D[0] + nx * up, mid[m + 1] + D[1] + ny * up, mid[m + 2] + D[2] + nz * up);
+    mesh.scale.setScalar(1);
+    mesh.matrix.compose(mesh.position, mesh.quaternion, mesh.scale);
+    // the squash of the whole toy, as in Squishy.step
+    const s = sq.sq;
+    if (Math.abs(s) > 1e-5) {
+      const A = sq.axis;
+      const e = 1 + s * 0.5;
+      const g = -s * 1.5;
+      SQUASH.set(
+        e + g * A.x * A.x,
+        g * A.x * A.y,
+        g * A.x * A.z,
+        0,
+        g * A.y * A.x,
+        e + g * A.y * A.y,
+        g * A.y * A.z,
+        0,
+        g * A.z * A.x,
+        g * A.z * A.y,
+        e + g * A.z * A.z,
+        0,
+        0,
+        0,
+        0,
+        1,
+      );
+      mesh.matrix.premultiply(SQUASH);
+    }
+    mesh.matrixWorldNeedsUpdate = true;
+    // the soft toy gives way under the plate: nothing of it stands above the wax
+    const pos = sq.g.attributes.position.array;
+    const A = sq.axis;
+    const hold = 1 - Math.min(1, sq.inflate * 5);
+    for (const i of this.own[q]) {
+      const j = i * 3;
+      const rx = rest[j] - mid[m];
+      const ry = rest[j + 1] - mid[m + 1];
+      const rz = rest[j + 2] - mid[m + 2];
+      let x = mid[m] + D[0] + nx * up + rx + wy * rz - wz * ry;
+      let y = mid[m + 1] + D[1] + ny * up + ry + wz * rx - wx * rz;
+      let z = mid[m + 2] + D[2] + nz * up + rz + wx * ry - wy * rx;
+      const a = (x * A.x + y * A.y + z * A.z) * s * 1.5;
+      x += x * s * 0.5 - A.x * a;
+      y += y * s * 0.5 - A.y * a;
+      z += z * s * 0.5 - A.z * a;
+      // the plate holds what it is stuck to; the toy may only sink away under it
+      const deep = Math.min(0, (pos[j] - x) * rn[j] + (pos[j + 1] - y) * rn[j + 1] + (pos[j + 2] - z) * rn[j + 2]);
+      pos[j] += (x + rn[j] * deep - pos[j]) * hold;
+      pos[j + 1] += (y + rn[j + 1] * deep - pos[j + 1]) * hold;
+      pos[j + 2] += (z + rn[j + 2] * deep - pos[j + 2]) * hold;
+    }
+    mesh.material.userData.frost.value = Math.min(1, loose * 0.75 + Math.min(0.35, poke * 5));
+  }
+
+  // Piece q comes off. Hanging, it first swings out on its lower edge, still on the toy, then drops.
   breakOff(q, boost, hang = false) {
     const { sq, data } = this;
-    const { wax, wa } = sq;
-    const made = this.chunk(q);
+    const { wax } = sq;
     const own = this.own[q];
     const e = sq.mesh.matrixWorld.elements;
     const p = sq.g.attributes.position.array;
-    let see = 0;
     let foot = own[0];
     let low = 1e9;
     for (const i of own) {
-      see += wa[i];
       const y = e[1] * p[i * 3] + e[5] * p[i * 3 + 1] + e[9] * p[i * 3 + 2];
       if (y < low && wax[i] >= THIN) {
         low = y;
         foot = i;
       }
     }
+    if (!this.sheets[q]) {
+      const m = this.chunk(q);
+      if (m) {
+        this.sheets[q] = m;
+        sq.group.add(m);
+        this.place(q);
+      }
+    }
+    const mesh = this.sheets[q];
     for (let k = 0, n = hang ? 3 : 1; k < n; k++) this.crumbAt(own[Math.floor(Math.random() * own.length)], boost);
     for (const i of own) wax[i] = 0;
     this.gone[q] = 1;
@@ -538,89 +721,96 @@ class WaxShell {
     for (const [, , k] of this.path[q]) this.reach[k] = data[(2 * PIECES + k) * 4 + 3] = 9;
     sq.waxDirty = true;
     this.sent();
-    if (!made) return;
+    if (!mesh) return;
+    this.sheets[q] = null;
+    mesh.updateWorldMatrix(true, false);
+    const world = mesh.matrixWorld.clone();
+    mesh.removeFromParent();
+    mesh.matrixAutoUpdate = true;
+    world.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.scale.setScalar(1);
+    mesh.renderOrder = 6;
+    const dir = new T.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion);
     const at = () => sq.mesh.localToWorld(new T.Vector3(p[foot * 3], p[foot * 3 + 1], p[foot * 3 + 2]));
-    shell(made.g, made.at, made.turn, made.dir, boost, see / own.length < 0.6, hang ? { at, on: sq.group } : null);
+    shell(mesh, dir, boost, hang ? { at, on: sq.group } : null);
   }
 
-  // the piece's triangles, trimmed to its edges, with a top, an underside and broken sides
+  // Piece q as a solid sheet: the toy's triangles at rest, trimmed to the piece's edges, with a top, an underside and
+  // broken sides. It stands on its own axes, with 'up' the way the piece faces.
   chunk(q) {
-    const { sq } = this;
-    const { wax, wc } = sq;
+    const { sq, mid } = this;
+    const { wax, wc, wa, rest, base } = sq;
     const ix = sq.g.index.array;
-    const pos = sq.g.attributes.position.array;
-    const nor = sq.g.attributes.normal.array;
-    // its middle and the way it faces
-    const at = new T.Vector3();
-    const dir = new T.Vector3();
-    let n = 0;
-    for (const i of this.own[q]) {
-      if (wax[i] < THIN) continue;
-      at.x += pos[i * 3];
-      at.y += pos[i * 3 + 1];
-      at.z += pos[i * 3 + 2];
-      dir.x += nor[i * 3];
-      dir.y += nor[i * 3 + 1];
-      dir.z += nor[i * 3 + 2];
-      n++;
-    }
-    if (n < 3) return null;
-    at.divideScalar(n);
-    if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0);
-    dir.normalize();
-    // stood on its own axes, with 'up' the way the piece faced
-    const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+    const n0 = sq.g.attributes.aN0.array;
+    const m = q * 6;
+    const [ox, oy, oz] = [mid[m], mid[m + 1], mid[m + 2]];
+    const dir = new T.Vector3(mid[m + 3], mid[m + 4], mid[m + 5]);
+    if (dir.lengthSq() < 0.5) dir.set(0, 1, 0);
+    const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
     const M = new T.Matrix4().makeRotationFromQuaternion(turn.clone().invert()).elements;
     const P = [];
     const Nn = [];
     const Co = [];
-    // one corner: c is x y z, nx ny nz, r g b
-    const put = (c, down, side, pale) => {
+    const Wc = [];
+    const Uv = [];
+    const uv = sq.g.attributes.uv?.array;
+    const Sh = [];
+    const At = [];
+    // one corner: x y z, nx ny nz, the wax's r g b, how deep inside, how well it covers, the toy's r g b, u v
+    const put = (c, top, side, deep) => {
       const l = 1 / (Math.sqrt(c[3] * c[3] + c[4] * c[4] + c[5] * c[5]) || 1);
       const nx = c[3] * l;
       const ny = c[4] * l;
       const nz = c[5] * l;
-      const o = 0.004 - down * WAX_THICK;
-      const x = c[0] + nx * o - at.x;
-      const y = c[1] + ny * o - at.y;
-      const z = c[2] + nz * o - at.z;
+      const o = top ? WAX_THICK : 0;
+      const x = c[0] + nx * o - ox;
+      const y = c[1] + ny * o - oy;
+      const z = c[2] + nz * o - oz;
       P.push(M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z);
       Nn.push(
         (M[0] * nx + M[4] * ny + M[8] * nz) * side,
         (M[1] * nx + M[5] * ny + M[9] * nz) * side,
         (M[2] * nx + M[6] * ny + M[10] * nz) * side,
       );
-      for (let k = 6; k < 9; k++) Co.push((c[k] + (0.9 - c[k]) * pale) * 0.88);
+      Wc.push(c[6], c[7], c[8]);
+      Co.push(c[11], c[12], c[13]);
+      if (uv) Uv.push(c[14], c[15]);
+      Sh.push(deep ?? c[9], c[10]);
+      At.push(c[0], c[1], c[2]);
     };
-    const heavy = sq.N > 20000; // the underside of a finely modelled sheet is hardly seen
+    const thin = sq.N > 20000 && this.tris[q].length > 2500; // no underside on the finest models
     const face = (a, b, c) => {
-      put(a, 0, 1, 0.3);
-      put(b, 0, 1, 0.3);
-      put(c, 0, 1, 0.3);
-      if (heavy) return;
-      put(a, 1, -1, 0.42);
-      put(c, 1, -1, 0.42);
-      put(b, 1, -1, 0.42);
+      put(a, 1, 1);
+      put(b, 1, 1);
+      put(c, 1, 1);
+      if (thin) return;
+      put(a, 0, -1);
+      put(c, 0, -1);
+      put(b, 0, -1);
     };
-    // a broken side is flat: all six corners face the way the two triangles do
-    const wall = (a, b) => {
-      const s = P.length;
-      put(a, 0, 1, 0.55);
-      put(a, 1, 1, 0.55);
-      put(b, 0, 1, 0.55);
-      put(b, 0, 1, 0.55);
-      put(a, 1, 1, 0.55);
-      put(b, 1, 1, 0.55);
-      const [ux, uy, uz] = [P[s + 3] - P[s], P[s + 4] - P[s + 1], P[s + 5] - P[s + 2]];
-      const [vx, vy, vz] = [P[s + 6] - P[s], P[s + 7] - P[s + 1], P[s + 8] - P[s + 2]];
-      const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-      const l = 1 / (Math.hypot(x, y, z) || 1);
+    // a broken side is flat, and faces away from the piece
+    const wall = (a, b, inner) => {
+      const out = V.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(U.set(a[3], a[4], a[5]));
+      if (out.x * (inner[0] - a[0]) + out.y * (inner[1] - a[1]) + out.z * (inner[2] - a[2]) > 0) {
+        [a, b] = [b, a];
+        out.negate();
+      }
+      const s = Nn.length;
+      put(a, 0, 1, -1);
+      put(b, 0, 1, -1);
+      put(b, 1, 1, -1);
+      put(a, 0, 1, -1);
+      put(b, 1, 1, -1);
+      put(a, 1, 1, -1);
+      out.normalize();
       for (let k = s; k < s + 18; k += 3) {
-        Nn[k] = x * l;
-        Nn[k + 1] = y * l;
-        Nn[k + 2] = z * l;
+        Nn[k] = M[0] * out.x + M[4] * out.y + M[8] * out.z;
+        Nn[k + 1] = M[1] * out.x + M[5] * out.y + M[9] * out.z;
+        Nn[k + 2] = M[2] * out.x + M[6] * out.y + M[10] * out.z;
       }
     };
+    // the clear part of a see-through toy is lit more brightly than the rest, and its wax with it
+    const clear = sq.def.parts?.find((o) => o.name === 'clear');
     const corners = new Map();
     const corner = (i) => {
       let c = corners.get(i);
@@ -629,7 +819,11 @@ class WaxShell {
       let deep = 9;
       if (wax[i] < THIN && this.piece[i] === q) deep = -0.02;
       else for (const [cut, side] of this.path[q]) deep = Math.min(deep, this.outside(cut, i) * side);
-      c = [pos[j], pos[j + 1], pos[j + 2], nor[j], nor[j + 1], nor[j + 2], wc[j], wc[j + 1], wc[j + 2], deep];
+      const veil = 1 - (1 - wa[i]) ** (0.3 + 0.65 * Math.min(wax[i], 2.5));
+      c = [rest[j], rest[j + 1], rest[j + 2], n0[j], n0[j + 1], n0[j + 2], wc[j], wc[j + 1], wc[j + 2], deep - 0.0012, veil];
+      c.push(base[j], base[j + 1], base[j + 2]);
+      if (clear && i >= clear.v0 && i < clear.v1) for (const e of [6, 7, 8, 11, 12, 13]) c[e] *= 1.3;
+      if (uv) c.push(uv[i * 2], uv[i * 2 + 1]);
       corners.set(i, c);
       return c;
     };
@@ -641,32 +835,35 @@ class WaxShell {
       }
       const poly = [];
       const cut = [];
+      let inner = null;
       for (let k = 0; k < 3; k++) {
         const a = T3[k];
         const b = T3[(k + 1) % 3];
-        if (a[9] >= 0) poly.push(a);
+        if (a[9] >= 0) poly.push((inner = a));
         if (a[9] >= 0 === b[9] >= 0) continue;
         const s = a[9] / (a[9] - b[9]);
         const mine = a[9] >= 0 ? a : b; // the colour of the wax on this side
-        const c = a.map((v, e) => (e < 6 ? v + (b[e] - v) * s : mine[e]));
+        const c = a.map((v, e) => (e < 6 || e > 10 ? v + (b[e] - v) * s : mine[e]));
+        c[9] = 0;
         poly.push(c);
         cut.push(c);
       }
       for (let k = 2; k < poly.length; k++) face(poly[0], poly[k - 1], poly[k]);
-      if (cut.length === 2) wall(cut[0], cut[1]);
+      if (cut.length === 2) wall(cut[0], cut[1], inner);
     }
     if (P.length < 36) return null;
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(Co, 3));
-    const { matrixWorld } = sq.mesh;
-    return {
-      g,
-      at: at.applyMatrix4(matrixWorld),
-      dir: dir.transformDirection(matrixWorld),
-      turn: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(matrixWorld)).multiply(turn),
-    };
+    g.setAttribute('aWaxCol', new T.Float32BufferAttribute(Wc, 3));
+    if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(Uv, 2));
+    g.setAttribute('aSheet', new T.Float32BufferAttribute(Sh, 2));
+    g.setAttribute('aAt', new T.Float32BufferAttribute(At, 3));
+    const mesh = new T.Mesh(g, sheetMat(sq.mat));
+    mesh.userData.turn = turn;
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
   }
 
   // Everything off. Peeled by hand, cracks first race over the whole toy and then the sheets go in a quick ripple, a few

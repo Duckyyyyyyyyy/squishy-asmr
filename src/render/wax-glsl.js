@@ -5,14 +5,21 @@
 export const PIECES = 128; // most pieces the shell can break into
 export const WAX_THICK = 0.02;
 
+export const WAX_NOISE = `
+float wxHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float wxNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(wxHash(i),wxHash(i+vec3(1,0,0)),f.x),mix(wxHash(i+vec3(0,1,0)),wxHash(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(wxHash(i+vec3(0,0,1)),wxHash(i+vec3(1,0,1)),f.x),mix(wxHash(i+vec3(0,1,1)),wxHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`;
+
 const WAX_VERTEX = `
-attribute vec3 aRest;attribute vec3 aN0;attribute vec3 aSide;attribute float aWax;attribute vec4 aWc;
-varying vec3 vRest;varying vec3 vN0;varying vec3 vSide;varying float vWax;varying vec4 vWc;
+attribute vec3 aRest;attribute vec3 aN0;attribute float aWax;attribute vec4 aWc;
+varying vec3 vRest;varying vec3 vN0;varying float vWax;varying vec4 vWc;
 `;
 
 const WAX_FRAGMENT = `
 uniform highp sampler2D uShards;uniform float uAny;uniform mat3 normalMatrix;
-varying vec3 vRest;varying vec3 vN0;varying vec3 vSide;varying float vWax;varying vec4 vWc;
+varying vec3 vRest;varying vec3 vN0;varying float vWax;varying vec4 vWc;
 float wxTop=0.;  // the top of the wax shows here
 float wxM=0.;    // any wax shows here, top or broken side
 float wxCut=0.;  // the broken side of a sheet
@@ -26,17 +33,13 @@ vec4 shard(int x,int y){return texelFetch(uShards,ivec2(x,y),0);}
 // the same bend as in wax-shell.js
 vec3 wxTri(vec3 x){return abs(fract(x)-.5)-.25;}
 vec3 wxWarp(vec3 p){return p+.05*wxTri(p.yzx*1.9+vec3(.1,.7,.4))+.006*wxTri(p.yzx*17.+vec3(.6,.1,.5));}
-float wxHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float wxNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
- return mix(mix(mix(wxHash(i),wxHash(i+vec3(1,0,0)),f.x),mix(wxHash(i+vec3(0,1,0)),wxHash(i+vec3(1,1,0)),f.x),f.y),
-  mix(mix(wxHash(i+vec3(0,0,1)),wxHash(i+vec3(1,0,1)),f.x),mix(wxHash(i+vec3(0,1,1)),wxHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
-// Walk down the cuts to the piece this spot is in. Also finds the nearest crack that has run this far: how far off it is,
+${WAX_NOISE}// Walk down the cuts to the piece this spot is in. Also finds the nearest crack that has run this far: how far off it is,
 // which cut it is, which way it lies and how open it is. 'flip' takes the other side of one cut, to find the neighbour.
-int wxFind(vec3 q,vec3 n,int flip,out float near,out int at,out vec3 dir,out float run){
+int wxFind(vec3 q,int flip,out float near,out int at,out vec3 dir,out float run){
  int k=0;near=wxNext=9.;at=-1;dir=vec3(0.);run=0.;
  for(int i=0;i<16;i++){
   vec4 s=shard(k,0),f=shard(k,1);
-  vec3 e=q-s.xyz;float l=length(e),a=l-s.w,b=(f.w-dot(n,f.xyz))*.2,o=max(a,b);
+  vec3 e=q-s.xyz;float l=length(e),a=l-s.w,b=f.w-dot(q,f.xyz),o=max(a,b);
   bool inside=o<0.;
   if(k==flip)inside=!inside;
   else if(abs(o)<wxNext){vec4 h=shard(k,2);float r=smoothstep(0.,.25,h.w-distance(vRest,h.xyz));
@@ -57,7 +60,7 @@ void waxLayer(vec3 eye){
  wxTop=1.;
  if(uAny>.5){
   vec3 q=wxWarp(vRest),n0=wxN,dir,skip;float d,run,x1,x2;int at,x3;
-  int me=wxFind(q,vSide,-1,d,at,dir,run);
+  int me=wxFind(q,-1,d,at,dir,run);
   vec4 A=shard(me,4),A2=shard(me,5);
   bool gone=A2.x>.5;
   // most of the lifting is at a piece's edges; its middle stays stuck longest
@@ -68,7 +71,7 @@ void waxLayer(vec3 eye){
    // in the corner between two cracks both fade, so neither is cut off short
    float room=smoothstep(0.,.03,wxNext-d);
    dir=normalize(dir-n0*dot(dir,n0));
-   int you=wxFind(q+dir*(d+.003),vSide,at,x1,x3,skip,x2);
+   int you=wxFind(q+dir*(d+.003),at,x1,x3,skip,x2);
    vec4 B=shard(you,4),B2=shard(you,5);
    bool open_=B2.x>.5;
    float bite=wxNoise(vRest*30.),grit=wxNoise(vRest*110.);
@@ -155,10 +158,7 @@ const WAX_COAT =
 export function addWaxLayer(sh) {
   sh.vertexShader =
     WAX_VERTEX +
-    sh.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nvRest=aRest;vN0=aN0;vSide=aSide;vWax=aWax;vWc=aWc;',
-    );
+    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=aRest;vN0=aN0;vWax=aWax;vWc=aWc;');
   let f = sh.fragmentShader;
   for (const [after, code] of [
     ['color_fragment', WAX_COLOR],

@@ -21,19 +21,6 @@ let pNext = 0;
 // Solid pieces of wax that come off the squishy: each tips over as it lets go, tumbles, bounces and settles flat.
 const FLOOR = -0.86;
 const SHELLS = [];
-const chunkMat = (more) =>
-  new T.MeshPhysicalMaterial({
-    vertexColors: true,
-    roughness: 0.45,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.3,
-    side: T.DoubleSide,
-    envMap: scene.environment,
-    envMapIntensity: 0.45,
-    ...more,
-  });
-const SOLID = chunkMat({});
-const SHEER = chunkMat({ transparent: true, opacity: 0.9 });
 const blob = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const Y = new T.Vector3(0, 1, 0);
 const up = new T.Vector3();
@@ -43,19 +30,20 @@ function removeShell(k) {
   const [o] = SHELLS.splice(k, 1);
   scene.remove(o.m, o.sh);
   o.m.geometry.dispose();
+  o.m.material.dispose();
   o.sh.material.dispose();
 }
 /**
- * @param {T.BufferGeometry} g @param {T.Vector3} at @param {T.Quaternion} turn @param {T.Vector3} dir
- * @param {number} boost @param {boolean} sheer
+ * Let go of a sheet of wax. It is given where it is now, in the world, standing on its own axes.
+ * @param {T.Mesh} m @param {T.Vector3} dir the way it faces @param {number} boost
  * @param {{ at: () => T.Vector3, on: T.Object3D } | null} [foot] where it still holds on to the toy for a moment
  */
-function shell(g, at, turn, dir, boost, sheer, foot = null) {
+function shell(m, dir, boost, foot = null) {
   if (SHELLS.length >= 48) removeShell(0);
-  const m = new T.Mesh(g, sheer ? SHEER : SOLID);
+  const g = m.geometry;
+  const at = m.position;
+  const turn = m.quaternion;
   g.computeBoundingBox();
-  m.position.copy(at);
-  m.quaternion.copy(turn);
   const sh = new T.Mesh(blob, new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false, opacity: 0 }));
   scene.add(m, sh);
   // away from the toy, never back through it
@@ -88,6 +76,8 @@ function updShells(dt) {
     const o = SHELLS[k];
     const { m, v, av, half } = o;
     o.life -= dt;
+    const frost = m.material.userData.frost;
+    frost.value = Math.min(1, frost.value + dt * 3); // off the toy, wax is white all through
     if (o.life <= 0) {
       removeShell(k);
       continue;

@@ -179,6 +179,7 @@ function blowTulips(presses, dt) {
   const was = cur.wind || 0;
   cur.wind = was + (wind - was) * Math.min(1, dt * (wind > was ? 6 : 0.9));
   cur.time = (cur.time || 0) + dt;
+  cur.cu.uStill.value = 1 - clamp((cur.waxAvg || 0) * 3, 0, 1);
   cur.cu.uBreeze.value.set(cur.wind, cur.time, cur.def.field);
 }
 

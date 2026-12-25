@@ -44,6 +44,16 @@ const cam = new T.PerspectiveCamera(35, 1, 0.1, 50);
 scene.add(new T.HemisphereLight(0xffffff, 0x9c8670, 0.35 * Math.PI));
 const key = new T.DirectionalLight(0xffffff, 1.1 * Math.PI);
 key.position.set(2.5, 4, 3);
+// only loose sheets of wax cast shadows, on the toy and on each other
+R.shadowMap.enabled = true;
+R.shadowMap.type = T.PCFShadowMap;
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.intensity = 0.62;
+key.shadow.radius = 2.5;
+key.shadow.bias = -0.0014;
+key.shadow.normalBias = 0.004;
+Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 2, far: 9 });
 scene.add(key);
 const rim = new T.DirectionalLight(0xfff0e0, 0.5 * Math.PI);
 rim.position.set(-3, 2, -3);

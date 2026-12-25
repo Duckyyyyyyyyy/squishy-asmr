@@ -64,7 +64,6 @@ class Squishy {
     g.setAttribute('aWc', new T.BufferAttribute(new Float32Array(N * 4), 4));
     g.setAttribute('aRest', new T.BufferAttribute(Float32Array.from(this.rest), 3));
     g.setAttribute('aN0', new T.BufferAttribute(Float32Array.from(g.attributes.normal.array), 3));
-    g.setAttribute('aSide', new T.BufferAttribute(Float32Array.from(this.rn), 3)); // the toy's broad shape, no detail
     // what is sealed inside a see-through toy stays clean
     this.inside = def.sealed && def.parts ? sealedInside(g, def.parts) : null;
     this.shell = new WaxShell(this);
@@ -100,6 +99,7 @@ class Squishy {
     /** @type {Record<string, { value: any }>} */
     this.cu = {
       ...this.shell.uniforms,
+      uStill: { value: 1 }, // 0 under wax: flowers in a hard coat do not sway
       uBreeze: { value: new T.Vector3(0, 0, def.field ?? 0) }, // how windy, the time, and how high the ground is
     };
     if (def.face && this.faceTex) this.cu.uFace = { value: this.faceTex };
@@ -113,11 +113,11 @@ class Squishy {
       // flowers lean in the breeze: the higher above the ground, the more, in a wave that runs across the field
       if (def.field !== undefined)
         sh.vertexShader =
-          'uniform vec3 uBreeze;\n' +
+          'uniform vec3 uBreeze;uniform float uStill;\n' +
           sh.vertexShader.replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
-            float up=max(0.,aRest.y-uBreeze.z),ph=aRest.x*3.1+aRest.z*4.3;
+            float up=uStill*max(0.,aRest.y-uBreeze.z),ph=aRest.x*3.1+aRest.z*4.3;
             transformed.x+=up*(sin(uBreeze.y*2.1+ph)*(.05+uBreeze.x*.3)+uBreeze.x*.28);
             transformed.z+=up*cos(uBreeze.y*1.7+ph*1.3)*(.035+uBreeze.x*.18);`,
           );
@@ -180,6 +180,7 @@ class Squishy {
     this.mesh = new T.Mesh(g, def.parts ? [mat, clearMat(mat, def), swimMat(mat, def)] : mat);
     this.group = new T.Group();
     this.group.add(this.mesh);
+    this.mesh.receiveShadow = true; // of loose sheets of wax
     this.decor = [];
     if (def.decor) def.decor(this);
     if (def.fur) {
