@@ -64,6 +64,7 @@ class Squishy {
     g.setAttribute('aWc', new T.BufferAttribute(new Float32Array(N * 4), 4));
     g.setAttribute('aRest', new T.BufferAttribute(Float32Array.from(this.rest), 3));
     g.setAttribute('aN0', new T.BufferAttribute(Float32Array.from(g.attributes.normal.array), 3));
+    g.setAttribute('aSide', new T.BufferAttribute(Float32Array.from(this.rn), 3)); // the toy's broad shape, no detail
     // what is sealed inside a see-through toy stays clean
     this.inside = def.sealed && def.parts ? sealedInside(g, def.parts) : null;
     this.shell = new WaxShell(this);
@@ -225,7 +226,7 @@ class Squishy {
     this.awake = true;
   }
   step(dt, P, out) {
-    const { N, rest, rn, d, v, wax } = this,
+    const { N, rest, rn, d, v } = this,
       def = this.def;
     let bulge = 0,
       sqT = 0;
@@ -266,8 +267,6 @@ class Squishy {
       axx = A.x,
       axy = A.y,
       axz = A.z;
-    const thr = 0.034,
-      { plate, shard, stressP, stressS } = this.shell || {}; // the sea borrows this step and has no wax
     let motion = 0,
       comp = 0;
     const { m, mv, n0 } = this;
@@ -335,14 +334,6 @@ class Squishy {
         ez = (d[i3 + 2] += vz * dt);
       motion += Math.abs(vx) + Math.abs(vy) + Math.abs(vz);
       comp -= vx * nx + vy * ny + vz * nz;
-      if (wax[i] > 0.04) {
-        const t = thr + 0.012 * Math.min(wax[i], 3);
-        const m2 = ex * ex + ey * ey + ez * ez;
-        if ((w > 0.02 && m2 > t * t) || m2 > t * t * 12) {
-          stressP[plate[i]] += 1;
-          stressS[shard[i]] += 1;
-        }
-      }
       let x = rx + ex,
         y = ry + ey,
         z = rz + ez;
@@ -430,30 +421,26 @@ class Squishy {
     if (!this.waxDirty) return;
     this.waxDirty = false;
     const { N, wax, wc, wa, shell } = this,
-      { plate, shard, points, pointsS, gone } = shell,
+      { piece, points, gone } = shell,
       { aWax, aWc } = this.g.attributes,
       amount = aWax.array,
       col = aWc.array;
     let sum = 0;
     points.fill(0);
-    pointsS.fill(0);
     for (let i = 0; i < N; i++) {
       const w = wax[i],
         i3 = i * 3,
         i4 = i * 4;
       // where a shard fell off the wax stays in the picture and the shader cuts the hole, so its edge is clean
-      if (gone[shard[i]] && w < 0.01) continue;
+      if (gone[piece[i]] && w < 0.01) continue;
       amount[i] = Math.min(1, w);
       if (w < 0.01) continue;
       sum += amount[i];
-      if (w > 0.04) {
-        points[plate[i]]++;
-        pointsS[shard[i]]++;
-      }
+      if (w > 0.04) points[piece[i]]++;
       col[i4] = wc[i3];
       col[i4 + 1] = wc[i3 + 1];
       col[i4 + 2] = wc[i3 + 2];
-      col[i4 + 3] = 1 - (1 - wa[i]) ** (0.6 + 1.1 * Math.min(w, 2));
+      col[i4 + 3] = 1 - (1 - wa[i]) ** (0.3 + 0.65 * Math.min(w, 2.5));
     }
     aWax.needsUpdate = true;
     aWc.needsUpdate = true;
@@ -461,7 +448,7 @@ class Squishy {
   }
   addWax(i, amt, col, alpha) {
     if (this.inside && this.inside[i]) return;
-    const q = this.shell.shard[i];
+    const q = this.shell.piece[i];
     if (this.shell.gone[q]) this.shell.heal(q);
     const w = this.wax[i],
       nw = Math.min(3, w + amt),

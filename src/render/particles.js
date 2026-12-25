@@ -24,16 +24,16 @@ const SHELLS = [];
 const chunkMat = (more) =>
   new T.MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.3,
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.15,
+    roughness: 0.45,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.3,
     side: T.DoubleSide,
     envMap: scene.environment,
     envMapIntensity: 0.45,
     ...more,
   });
 const SOLID = chunkMat({});
-const SHEER = chunkMat({ transparent: true, opacity: 0.6 });
+const SHEER = chunkMat({ transparent: true, opacity: 0.9 });
 const blob = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const Y = new T.Vector3(0, 1, 0);
 const up = new T.Vector3();
@@ -45,7 +45,12 @@ function removeShell(k) {
   o.m.geometry.dispose();
   o.sh.material.dispose();
 }
-function shell(g, at, turn, dir, boost, sheer) {
+/**
+ * @param {T.BufferGeometry} g @param {T.Vector3} at @param {T.Quaternion} turn @param {T.Vector3} dir
+ * @param {number} boost @param {boolean} sheer
+ * @param {{ at: () => T.Vector3, on: T.Object3D } | null} [foot] where it still holds on to the toy for a moment
+ */
+function shell(g, at, turn, dir, boost, sheer, foot = null) {
   if (SHELLS.length >= 48) removeShell(0);
   const m = new T.Mesh(g, sheer ? SHEER : SOLID);
   g.computeBoundingBox();
@@ -64,7 +69,19 @@ function shell(g, at, turn, dir, boost, sheer) {
     .multiplyScalar(rnd(1.5, 4.5) * boost);
   av.add(new T.Vector3(rnd(-1.5, 1.5), rnd(-1.5, 1.5), rnd(-1.5, 1.5)));
   const half = g.boundingBox.getSize(new T.Vector3()).multiplyScalar(0.5);
-  SHELLS.push({ m, sh, v, av, half, life: rnd(3.4, 5), rest: false });
+  const o = { m, sh, v, av, half, life: rnd(3.4, 5), rest: false, hang: null };
+  if (foot) {
+    // a sheet facing up lifts towards the front; the others swing out from the top
+    const over = Y.clone().cross(dir.y > 0.8 || dir.y < -0.8 ? out : dir);
+    const most = rnd(0.35, 0.95);
+    const time = rnd(0.25, 0.8);
+    o.hang = { ...foot, t: 0, time, most, over: over.normalize(), arm: at.clone().sub(foot.at()), turn: turn.clone() };
+    v.copy(dir)
+      .multiplyScalar(0.25 * boost)
+      .addScaledVector(out, 0.25);
+    av.copy(o.hang.over).multiplyScalar(rnd(1.2, 2.6));
+  }
+  SHELLS.push(o);
 }
 function updShells(dt) {
   for (let k = SHELLS.length - 1; k >= 0; k--) {
@@ -83,6 +100,16 @@ function updShells(dt) {
     o.sh.scale.set((half.x * 3 + 0.05 + high * 0.3) * size, 1, (half.z * 3 + 0.05 + high * 0.3) * size);
     o.sh.material.opacity = (1 - high) ** 2;
     if (o.rest) continue;
+    if (o.hang) {
+      const h = o.hang;
+      h.t += dt;
+      const k = Math.min(1, h.t / h.time);
+      spin.setFromAxisAngle(h.over, h.most * k * k * (1 + 0.15 * Math.sin(h.t * 26) * (1 - k)));
+      m.quaternion.multiplyQuaternions(spin, h.turn);
+      m.position.copy(h.arm).applyQuaternion(spin).add(h.at());
+      if (k < 1 && h.on.visible) continue;
+      o.hang = null;
+    }
     v.y -= 7.5 * dt;
     m.position.addScaledVector(v, dt);
     const turning = av.length();

@@ -149,7 +149,7 @@ function crackWax(presses, dt) {
   const { cur } = S;
   const events = [];
   cur.shell.frame(dt, presses, events);
-  for (const [kind] of events) kind === 'crack' ? A.waxCrack(30) : A.waxBreak();
+  for (const [kind, size] of events) kind === 'crack' ? A.waxCrack(size) : A.waxBreak();
   cur.paintWax();
   // fur lies flat under wax
   if (cur.shells) {

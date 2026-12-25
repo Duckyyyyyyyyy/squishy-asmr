@@ -58,10 +58,10 @@ const phases = {
         A.dip();
       }
       shadow.material.opacity = 1 - clamp((t < 1.2 ? t : 2.5 - t) * 3, 0, 1);
-      // hot wax melts what was there before: the coat is whole again, and will crack along new lines
+      // hot wax melts what was there before: the coat is whole again
       if (t > 1.2 && !dip.melted) {
         dip.melted = true;
-        S.cur.shell.cut();
+        S.cur.shell.clear();
         S.cur.waxDirty = true;
       }
       if (t > 0.45 && t < 1.5) coatBelowWax(dip);
