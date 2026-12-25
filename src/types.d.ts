@@ -17,6 +17,8 @@ declare global {
     pitch: number;
     /** how far it can be turned either way, if not all round */
     yawLim?: number;
+    /** open underneath: it does not turn over */
+    hollow?: boolean;
 
     /** springiness: low rises slowly like foam, high snaps back like jelly */
     k: number;

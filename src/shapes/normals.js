@@ -19,6 +19,34 @@ function weldNormals(g) {
     n[b + 2] = acc[a + 2] / l;
   }
 }
+// A few points sit where the surface folds back on itself, so the ways they face cancel out and they would be drawn black.
+// They take the facing of the points around them.
+function mendNormals(g) {
+  const n = g.attributes.normal.array;
+  const ix = g.index?.array;
+  if (!ix) return;
+  const lost = new Set();
+  for (let i = 0; i < n.length / 3; i++) if (!(Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) > 0.5)) lost.add(i);
+  for (let pass = 0; pass < 4 && lost.size; pass++) {
+    const sum = new Map();
+    for (let t = 0; t < ix.length; t += 3)
+      for (let k = 0; k < 3; k++) {
+        const i = ix[t + k];
+        if (!lost.has(i)) continue;
+        const s = sum.get(i) || [0, 0, 0];
+        for (const j of [ix[t + ((k + 1) % 3)], ix[t + ((k + 2) % 3)]])
+          if (!lost.has(j)) for (let c = 0; c < 3; c++) s[c] += n[j * 3 + c];
+        sum.set(i, s);
+      }
+    for (const [i, s] of sum) {
+      const l = Math.hypot(...s);
+      if (l < 0.1) continue;
+      for (let c = 0; c < 3; c++) n[i * 3 + c] = s[c] / l;
+      lost.delete(i);
+    }
+  }
+  for (const i of lost) n[i * 3 + 1] = 1;
+}
 // Which way each point swells. Averaging over the neighbourhood makes glasses, lashes and pockets ride
 // along with the body under them instead of puffing up on their own.
 function bodyNormals(rest, rn, h = 0.11) {
@@ -65,4 +93,4 @@ function bodyNormals(rest, rn, h = 0.11) {
   return out;
 }
 
-export { bodyNormals, weldNormals };
+export { bodyNormals, weldNormals, mendNormals };

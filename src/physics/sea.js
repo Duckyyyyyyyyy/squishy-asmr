@@ -290,7 +290,7 @@ class Sea {
   }
   // how the hand moves the whole toy: tipping it, and spinning it
   carry(yawV, pitch, dt) {
-    this.tz = clamp(Math.tan(pitch) * 0.8, -0.5, 0.6);
+    this.tz = clamp(Math.tan(clamp(pitch, -1.2, 1.2)) * 0.8, -0.5, 0.6);
     this.tx = clamp(yawV * 2.6, -0.3, 0.3);
   }
   step(dt, P) {

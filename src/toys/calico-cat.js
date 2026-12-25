@@ -23,6 +23,7 @@ export default {
     tex: 'models/calico-cat.jpg',
     yaw: 0,
     pitch: 0.32,
+    hollow: true,
     note: 'Your own cat, curled up asleep in her bed, straight from your 3D scan. She purrs loudly while you play with her.',
   },
   fur: { n: 20, len: 0.042, den: 230, comb: '-0.45,-0.55,0.0', w: (p, n) => catFurW(p, n) },

@@ -76,6 +76,7 @@ function loadScan(def) {
         yaw: S.yaw,
         pitch: S.pitch,
         yawLim: S.yawLim,
+        hollow: S.hollow,
         note: S.note,
         scanned: true,
       });

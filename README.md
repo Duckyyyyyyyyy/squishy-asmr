@@ -92,7 +92,7 @@ GitHub Pages can serve the packed version too (optional, a smaller first downloa
 - **Wax**: paint wax on, or dip the whole squishy in a wax pot. It behaves like four or five coats of real wax: a thin, stiff, milky shell. A press snaps it along long curved cracks around and out from your finger; new cracks stop at older ones. Every broken piece is a real sheet with its own thickness: it stays flat while the soft squishy sinks away under it, tips into the dent, laps over its neighbours and casts a shadow on what is below. Keep working them and they break smaller, turn white, hang off like flaps and drop. Every squeeze breaks it differently, and dipping again makes it whole. The breaking and the movement of the sheets are in `src/physics/wax-shell.js` (each crack splits one piece in two, so the pieces form a tree), the look of a sheet in `src/render/wax-sheet.js`, and the unbroken coat in `src/render/wax-glsl.js`; `warp`/`outside` in the first and `wxWarp`/`wxFind` in the last have to stay the same.
 - **Pop**: hold until the pressure ring fills and it bursts, then a fresh one grows back.
 
-Drag the background to turn the squishy. Double-tap the background to reset the view.
+Drag the background to turn the squishy. Drag up to turn it right over and press or wax its underside. Double-tap the background to reset the view.
 
 ## Screens
 

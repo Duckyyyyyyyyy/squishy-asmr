@@ -11,7 +11,9 @@ import { markHintUsed } from './shelf.js';
 
 const RADIUS = { squeeze: 0.52, poke: 0.2, stretch: 0.52, wax: 0.3, pop: 0.3 };
 const TURN = 0.012; // radians for each pixel dragged
-const TILT = 0.008;
+const TILT = 0.01;
+const OVER = [-1.95, 1.25]; // how far it tilts: right over, to see and press its underside, and down to look at its top
+const NEAR = 24; // pixels: a tap that only just misses the toy still counts
 
 const ray = new T.Raycaster();
 const ndc = new T.Vector2();
@@ -28,6 +30,24 @@ function hitToy(e) {
   setRay(e);
   cur.g.computeBoundingSphere();
   return ray.intersectObject(cur.mesh, false)[0] || null;
+}
+
+// For a press: a fingertip is wide, and loose wax stands out past the edge of the toy. So when the spot itself is empty,
+// look a little further in, towards the middle of the toy.
+function pressToy(e) {
+  const hit = hitToy(e);
+  const { cur } = S;
+  if (hit || !cur || !cur.group.visible) return hit;
+  const r = cv.getBoundingClientRect();
+  const mid = cur.mesh.localToWorld(cur.g.boundingSphere.center.clone()).project(cam);
+  const dx = r.left + ((mid.x + 1) / 2) * r.width - e.clientX;
+  const dy = r.top + ((1 - mid.y) / 2) * r.height - e.clientY;
+  const l = Math.hypot(dx, dy) || 1;
+  for (const by of [NEAR / 2, NEAR]) {
+    const near = hitToy({ clientX: e.clientX + (dx / l) * by, clientY: e.clientY + (dy / l) * by });
+    if (near) return near;
+  }
+  return null;
 }
 
 // where on the resting shape a hit is, and which way is in
@@ -61,7 +81,7 @@ function down(e) {
     cv.setPointerCapture(e.pointerId);
   } catch {}
   S.idle = 0;
-  const hit = canTouch() ? hitToy(e) : null;
+  const hit = canTouch() ? pressToy(e) : null;
   if (!hit) {
     S.spin = 0;
     pointers.set(e.pointerId, { rot: true, x: e.clientX, y: e.clientY, time: e.timeStamp });
@@ -111,7 +131,9 @@ function turn(e, p) {
   S.spin += (by / secs - S.spin) * Math.min(1, secs / 0.025);
   S.yaw += by;
   limitYaw(SQ[choice.i]);
-  S.pitch = clamp(S.pitch + (e.clientY - p.y) * TILT, -0.4, 0.95);
+  // a toy scanned from life has nothing underneath, so it does not turn over
+  const [low, high] = SQ[choice.i].hollow ? [-0.4, 0.95] : OVER;
+  S.pitch = clamp(S.pitch + (e.clientY - p.y) * TILT, low, high);
   p.x = e.clientX;
   p.y = e.clientY;
   p.time = e.timeStamp;

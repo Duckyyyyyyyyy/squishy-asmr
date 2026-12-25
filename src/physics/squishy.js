@@ -7,7 +7,7 @@ import { clearMat, swimMat } from '../render/materials.js';
 import { giveStudioLight } from '../render/scene.js';
 import { addWaxLayer } from '../render/wax-glsl.js';
 import { sealedInside } from '../shapes/inside.js';
-import { bodyNormals, weldNormals } from '../shapes/normals.js';
+import { bodyNormals, mendNormals, weldNormals } from '../shapes/normals.js';
 import { WaxShell } from './wax-shell.js';
 
 class Squishy {
@@ -26,6 +26,7 @@ class Squishy {
     const extra = def.post ? def.post(g) : {};
     g.computeVertexNormals();
     if (g.userData.weld) weldNormals(g);
+    mendNormals(g);
     g.computeBoundingSphere();
     const N = (this.N = g.attributes.position.count);
     this.rest = Float32Array.from(g.attributes.position.array);
