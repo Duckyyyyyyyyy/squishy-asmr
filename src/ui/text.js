@@ -3,9 +3,9 @@ export const HINTS = {
   squeeze: 'Press and hold to squeeze. Two fingers squash it between them. Drag the background to turn it.',
   poke: 'Tap for little dents. Hold to sink a fingertip in.',
   stretch: 'Grab it and pull, then let go and watch it snap back.',
-  tap: 'Tap with the spoon. It stars a hard coat right where it lands.',
+  tap: 'Knock on a coat to crack it like an egg. No coat yet? Dip it with Coat first.',
   roll: 'Press the rolling pin on and roll it over.',
-  slice: 'Draw a line to cut the coat, then squeeze it open.',
+  slice: 'Draw a line to cut a coat, then squeeze it open. No coat yet? Dip it with Coat first.',
   wax: 'Pick a coat and how many layers, then dip it, or paint it on with your finger.',
   pop: 'Press and hold on the squishy until it pops.',
 };

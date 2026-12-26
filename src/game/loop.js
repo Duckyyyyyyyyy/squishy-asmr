@@ -12,7 +12,8 @@ import { fillRing } from '../ui/ring.js';
 import { burst, phaseName, updatePhase } from './phases.js';
 import { treats } from './treats.js';
 import { popBubble, updateBubbles } from './bubbles.js';
-import { choice, pointers, stageState as S } from './state.js';
+import { choice, pointers, stageState as S, TAP } from './state.js';
+import { toast } from '../ui/toast.js';
 import { burstOpen, watchBag } from './bag.js';
 import { relaxFrame } from './relax.js';
 import { select } from './select.js';
@@ -92,23 +93,27 @@ function turnToy(def, now, dt) {
 const events = []; // knocks of the spoon this frame
 // how long each kind of press takes to sink in, and how deep it goes
 const SINK = { squeeze: [0.35, 1], poke: [0.15, 0.95], roll: [0.2, 0.62] };
-const TAP = 0.24; // seconds for one knock of the spoon
 
 function readFingers(def, dt) {
   events.length = 0;
   const presses = [];
   let brush = 0;
   let pull = 0;
-  for (const p of pointers.values()) {
+  for (const [id, p] of pointers) {
     if (!p.sq || !p.on) continue;
     p.t += dt;
+    // a knock that went on after the finger had left
+    if (id === p && (p.t > TAP + 0.1 || p.sq !== S.cur)) {
+      pointers.delete(id);
+      continue;
+    }
     if (p.mode === 'wax') {
       if (p.hit !== false) brush = Math.max(brush, paint(p, dt));
       continue;
     }
     if (p.mode === 'tap') {
       // the spoon comes down hard, dents, and is off again
-      p.depth = 0.12 * Math.max(0, Math.sin(Math.min(1, p.t / TAP) * Math.PI)) * p.force;
+      p.depth = (p.sq.waxAvg > 0.02 ? 0.12 : 0.26) * Math.max(0, Math.sin(Math.min(1, p.t / TAP) * Math.PI)) * p.force;
       if (!p.struck && p.t > TAP * 0.3) {
         p.struck = true;
         events.push(p);
@@ -203,15 +208,31 @@ function moveToy(presses, dt) {
   cur.awake = !!cur.sea || presses.length > 0 || cur.inflate > 0 || moving > 0.0004 || Math.abs(cur.sq) > 0.0005;
 }
 
+// some tools need a coat, or one that is hard; say so, once for each squishy
+let told = '';
+function tellWhy(tool) {
+  const { cur } = S;
+  const bare = !(cur.waxAvg > 0.02);
+  if (!bare && !(tool === 'tap' && cur.shell.kind.film)) return;
+  const now = `${cur.def.name} ${tool} ${bare}`;
+  if (now === told) return;
+  told = now;
+  if (!bare) toast('Glue is too soft to crack. Stretch it to tear it', 3.2);
+  else toast(tool === 'tap' ? 'Nothing to crack yet. Tap Coat, then dip it' : 'Nothing to cut yet. Tap Coat, then dip it', 3.2);
+}
+
 function crackWax(presses, dt) {
   const { cur } = S;
   const heardNow = [];
   for (const p of events) {
     const waxed = cur.waxAvg > 0.02;
     A.knock(waxed ? cur.shell : null);
+    if (!waxed) cur.sqv += 1.1; // bare foam wobbles
+    if (!cur.pearls) tellWhy('tap');
     if (!popBubble(cur, p, heardNow)) cur.shell.strike({ ...p, r: 0.3 }, heardNow);
   }
   for (const p of presses) if (p.mode === 'poke' && p.t < 0.12 && !p.burst2 && popBubble(cur, p, heardNow)) p.burst2 = true;
+  if (cuts.length) tellWhy('slice');
   for (const c of cuts.splice(0)) cur.shell.slice(c.a, c.b, c.dir, heardNow);
   cur.shell.frame(dt, presses, heardNow);
   for (const [kind, size] of heardNow) {

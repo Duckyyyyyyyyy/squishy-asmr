@@ -15,7 +15,7 @@ export function treats(sq, presses, knocks, dt) {
   }
   const { def, pearls } = sq;
   if (pearls) {
-    for (const p of presses) if (p.mode === 'poke' && p.t > 0.05 && !p.tried) popPearl(sq, p);
+    for (const p of presses) if (p.mode === 'poke' && !p.tried) popPearl(sq, p);
     for (const p of knocks) popPearl(sq, p);
   }
   if (def.ooze) {

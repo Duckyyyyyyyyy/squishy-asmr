@@ -2,7 +2,7 @@
 import { A } from '../audio/player.js';
 import { canTouch } from '../game/phases.js';
 import { count, score } from '../game/score.js';
-import { choice, pointers, stageState as S } from '../game/state.js';
+import { choice, pointers, stageState as S, TAP } from '../game/state.js';
 import * as T from '../lib/three.js';
 import { clamp } from '../lib/util.js';
 import { cam, cv } from '../render/scene.js';
@@ -267,6 +267,11 @@ function up(e) {
   if (!p) return;
   pointers.delete(e.pointerId);
   if (!p.sq) return;
+  if (p.mode === 'tap' && e.type !== 'pointercancel') {
+    // a quick tap lifts long before the spoon has landed: let the knock play out
+    if (p.t < TAP) pointers.set(p, p);
+    return;
+  }
   p.on = false;
   if (p.mode === 'pop') {
     S.popHeld = false;
@@ -276,7 +281,7 @@ function up(e) {
     // the last bit of the cut
     if (Math.hypot(p.ax - p.cut.x, p.ay - p.cut.y, p.az - p.cut.z) > 0.05)
       cuts.push({ a: p.cut, b: { x: p.ax, y: p.ay, z: p.az }, dir: p.dir });
-  } else if (p.mode !== 'wax' && p.mode !== 'tap') A.release(p.mode === 'stretch' ? 0.08 : p.depth);
+  } else if (p.mode !== 'wax') A.release(p.mode === 'stretch' ? 0.08 : p.depth);
 }
 
 export function listen() {

@@ -16,3 +16,6 @@ export const stageState = {
 
 // fingers and mouse buttons that are down, by pointer id
 export const pointers = new Map();
+
+/** seconds for one knock of the spoon */
+export const TAP = 0.24;
