@@ -84,6 +84,7 @@ const A = {
     });
     this.load('thud', G.thud);
     this.load('appear', G.appear);
+    this.load('plump', G.plump);
     this.profile(this.P);
     const rest = Object.keys(G),
       step = () => {
@@ -544,14 +545,14 @@ const A = {
       this.play(this.B['key:release'] ? 'key:release' : this.slot('up'), 0.5, rndc(0.97, 1.03));
       return;
     }
-    this.play('appear', 0.6, rndc(0.95, 1.05));
+    this.play(this.P.jelly ? 'appear' : 'plump', 0.6, rndc(0.95, 1.05));
   },
   deflate(p) {
     if (this.P.keyboard) {
       this.play(this.B['key:release'] ? 'key:release' : this.slot('up'), 0.5, rndc(0.96, 1.04));
       return;
     }
-    this.play('deflate', 0.3 + 0.5 * p, rndc(0.9, 1.1));
+    this.play(this.P.jelly ? 'deflate' : 'hush', 0.3 + 0.5 * p, rndc(0.9, 1.1));
   },
   peel() {
     if (this.B['wax:phrase']) {

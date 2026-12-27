@@ -150,6 +150,64 @@ const DSP = (() => {
       filt(o, sr, 'hp', 70, 0.7);
       return finish(o, sr);
     },
+    // Pressing into something solid and tacky: dough, mochi, fruit. Air and skin rubbing, with small sticky slips in it.
+    // Only noise in here: a clear note, even a short one, is what the ear takes for a bubble.
+    knead(sr, R, p) {
+      const dur = U(R, p.dur * 0.8, p.dur * 1.25),
+        o = new Float32Array(Math.ceil((dur + 0.05) * sr)),
+        n0 = Math.floor(dur * sr);
+      for (let i = 0; i < n0; i++) {
+        const t = i / n0;
+        o[i] = (R() * 2 - 1) * Math.min(1, t * 9) * Math.pow(1 - t, 1.5);
+      }
+      const f = lu(R, p.bf * 0.8, p.bf * 1.25);
+      filt(o, sr, 'bp', f * 1.25, 0.45, f * 0.75);
+      let m = 0;
+      for (let i = 0; i < n0; i++) m = Math.max(m, Math.abs(o[i]));
+      for (let i = 0; i < n0; i++) o[i] *= p.body / m;
+      // it sticks, slips, sticks again: little groups of clicks
+      const groups = 2 + Math.floor(R() * 3);
+      const at = Array.from({ length: groups }, () => dur * Math.pow(R(), 1.2) * 0.9);
+      const n = Math.round(p.n * U(R, 0.7, 1.3));
+      for (let i = 0; i < n; i++)
+        tick(
+          o,
+          sr,
+          at[i % groups] + 0.022 * R(),
+          U(R, 0.0006, 0.0026),
+          (0.12 + Math.pow(R(), 2.5)) * 2.2,
+          'bp',
+          lu(R, p.lo, p.hi),
+          0.9,
+          R,
+        );
+      filt(o, sr, 'lp', p.lp || 5000, 0.7);
+      filt(o, sr, 'hp', 90, 0.7);
+      return finish(o, sr, 0.85);
+    },
+    // a tacky skin coming off a finger: a run of clicks that gets quicker, then lets go
+    unstick(sr, R, p) {
+      const dur = U(R, 0.05, 0.12) * (p.slow || 1),
+        o = new Float32Array(Math.ceil((dur + 0.05) * sr)),
+        n = 6 + Math.floor(R() * 7);
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.6 * R()) / n;
+        tick(
+          o,
+          sr,
+          dur * (1 - Math.pow(1 - u, 1.7)),
+          U(R, 0.0004, 0.0016),
+          (0.2 + 0.8 * u) * (0.35 + R()),
+          'bp',
+          lu(R, p.lo || 1300, p.hi || 4500),
+          1,
+          R,
+        );
+      }
+      for (let i = 0; i < 4; i++) tick(o, sr, dur + 0.004 * R(), 0.004, 0.9, 'bp', lu(R, 700, 1900), 0.6, R);
+      filt(o, sr, 'lp', 6500, 0.7);
+      return finish(o, sr, 0.85);
+    },
     // sticky surface letting go of a finger: a small suction pop
     suck(sr, R, p) {
       const o = new Float32Array(Math.ceil(0.09 * sr));
@@ -260,7 +318,6 @@ const DSP = (() => {
           R,
         );
       }
-      if (p.wet) for (let i = 0; i < p.wet; i++) bubble(o, sr, dur * R(), lu(R, 600, 1600), 0.5 * R(), 0.2, 2.5);
       filt(o, sr, 'lp', p.lp || 5500, 0.7);
       filt(o, sr, 'hp', 60, 0.7);
       return finish(o, sr, 0.85);
@@ -303,7 +360,6 @@ const DSP = (() => {
     fizz(sr, R, p) {
       const o = new Float32Array(Math.ceil(0.02 * sr));
       tick(o, sr, 0, U(R, 0.0003, 0.001), 1, 'bp', lu(R, p.lo || 1500, p.hi || 3800), 1, R);
-      if (!p.dry && R() < 0.4) bubble(o, sr, 0, lu(R, 1400, 2800), 0.4, 0.2, 3);
       return finish(o, sr, 0.8);
     },
     // packed snow or flour: a crunch with a little creak in it
@@ -533,20 +589,44 @@ const DSP = (() => {
       for (let i = 0; i < 6; i++) make.shard(o, sr, R, dur * R(), 0.35 * R(), 1.2, 0.5, 0);
       return finish(o, sr, 0.7);
     },
-    // dabbing soft wax on with a brush
+    // dabbing soft wax on with a brush: bristles and a tacky touch
     dab(sr, R) {
-      const o = new Float32Array(Math.ceil(0.06 * sr));
-      bubble(o, sr, 0, lu(R, 500, 1100), 1, 0.3, 2.6);
-      filt(o, sr, 'lp', 3500, 0.7);
+      const o = new Float32Array(Math.ceil(0.08 * sr));
+      for (let i = 0; i < 6; i++) tick(o, sr, 0.03 * R(), U(R, 0.004, 0.012), 0.5 + 0.5 * R(), 'bp', lu(R, 500, 1500), 0.5, R);
+      for (let i = 0; i < 8; i++) tick(o, sr, 0.04 * R(), U(R, 0.0005, 0.0015), 0.5 * R(), 'bp', lu(R, 1800, 4500), 1, R);
+      filt(o, sr, 'lp', 4500, 0.7);
       return finish(o, sr, 0.6);
     },
-    // the squishy growing back
+    // a jelly growing back, and what comes out of a blind bag
     appear(sr, R) {
       const o = new Float32Array(Math.ceil(0.3 * sr));
       bubble(o, sr, 0, U(R, 200, 240), 1, 1.4, 1.2);
       bubble(o, sr, 0.07, U(R, 330, 380), 0.6, 1.2, 1.4);
       filt(o, sr, 'lp', 3000, 0.7);
       return finish(o, sr, 0.7);
+    },
+    // a soft solid squishy set down on the table
+    plump(sr, R) {
+      const o = new Float32Array(Math.ceil(0.2 * sr));
+      mode(o, sr, 0, U(R, 105, 125), 0.022, 0.4, U(R, 60, 70));
+      for (let i = 0; i < 9; i++) tick(o, sr, 0.01 * R(), U(R, 0.006, 0.014), 0.8, 'bp', lu(R, 450, 1500), 0.5, R);
+      for (let i = 0; i < 18; i++)
+        tick(o, sr, 0.01 + 0.13 * R() * R(), U(R, 0.0004, 0.0016), 1.1 * R(), 'bp', lu(R, 1200, 4200), 1, R);
+      filt(o, sr, 'lp', 4500, 0.7);
+      return finish(o, sr, 0.75);
+    },
+    // air let out of foam: a breath that sinks
+    hush(sr, R) {
+      const dur = U(R, 0.26, 0.38),
+        o = new Float32Array(Math.ceil((dur + 0.02) * sr)),
+        n = Math.floor(dur * sr);
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        o[i] = (R() * 2 - 1) * Math.min(1, t * 14) * Math.pow(1 - t, 1.8);
+      }
+      filt(o, sr, 'bp', U(R, 2200, 2800), 0.5, U(R, 650, 850));
+      for (let i = 0; i < 14; i++) tick(o, sr, dur * R(), 0.001, 0.12 * R(), 'bp', lu(R, 1200, 3500), 1, R);
+      return finish(o, sr, 0.6);
     },
     // hot wax: a slow thick glug
     dip(sr, R) {
@@ -590,6 +670,20 @@ const DSP = (() => {
         slosh(o, sr, 0, 0.3, 1, 800, 220, 2.5, R);
         for (let i = 0; i < 60; i++)
           bubble(o, sr, 0.36 * Math.pow(R(), 1.6), lu(R, p.lo || 160, p.hi || 900), 0.3 + 0.7 * R() * R(), 0.35, 1.8);
+      }
+      if (p.kind === 'dough') {
+        for (let i = 0; i < 130; i++)
+          tick(
+            o,
+            sr,
+            0.003 + 0.28 * Math.pow(R(), 1.8),
+            U(R, 0.0006, 0.0035),
+            (0.12 + Math.pow(R(), 2.5)) * 3,
+            'bp',
+            lu(R, p.lo || 700, p.hi || 3400),
+            0.8,
+            R,
+          );
       }
       if (p.kind === 'snow') {
         for (let i = 0; i < 90; i++) {
