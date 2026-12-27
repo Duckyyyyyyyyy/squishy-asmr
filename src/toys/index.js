@@ -26,6 +26,10 @@ import blackCat from './black-cat.js';
 import christmasButter from './christmas-butter.js';
 import bowButter from './bow-butter.js';
 import beachButter from './beach-butter.js';
+import onsenButter from './onsen-butter.js';
+import moonButter from './moon-butter.js';
+import matchaButter from './matcha-butter.js';
+import gardenButter from './garden-butter.js';
 import mandarin from './mandarin.js';
 import boiledEgg from './boiled-egg.js';
 import milleCrepe from './mille-crepe.js';
@@ -66,6 +70,10 @@ export const SQ = [
   christmasButter,
   bowButter,
   beachButter,
+  onsenButter,
+  moonButter,
+  matchaButter,
+  gardenButter,
   mandarin,
   boiledEgg,
   milleCrepe,

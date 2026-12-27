@@ -4,6 +4,8 @@ import * as T from '../lib/three.js';
 import { C, rnd } from '../lib/util.js';
 import { clearHoney, oozeHoney, updHoney } from '../render/honey.js';
 import { coin, spawn } from '../render/particles.js';
+import { emitPetal } from '../render/petals.js';
+import { clearWisps, updWisps, wisp } from '../render/wisps.js';
 
 let owner = null;
 
@@ -12,6 +14,7 @@ export function treats(sq, presses, knocks, dt) {
   if (owner !== sq) {
     owner = sq;
     clearHoney();
+    clearWisps();
   }
   const { def, pearls } = sq;
   if (pearls) {
@@ -22,6 +25,19 @@ export function treats(sq, presses, knocks, dt) {
     oozeHoney(sq, presses, dt);
     updHoney(dt);
   }
+  if (def.wisps) {
+    // steam rises all the time and puffs when squeezed; stars jump out from under the finger
+    const steam = def.wisps === 'steam';
+    due += dt * (steam && sq.group.visible && !(sq.waxAvg > 0.3) ? 4.5 : 0);
+    for (const p of presses) due += pushed(p) * (steam ? 6 : 15);
+    for (; due >= 1; due--) wisp(def.wisps, onTop(sq, steam ? 0 : 0.06));
+    updWisps(dt);
+  }
+  if (def.petals)
+    for (const p of presses) {
+      p.petal = (p.petal || 0) + pushed(p) * 9;
+      for (; p.petal >= 1; p.petal--) emitPetal(onTop(sq, 0.04), C(def.petals[Math.floor(Math.random() * def.petals.length)]));
+    }
   if (def.coins)
     for (const p of presses) {
       if (p.mode !== 'squeeze' || p.t < 0.12 || p.tried) continue;
@@ -29,6 +45,27 @@ export function treats(sq, presses, knocks, dt) {
       A.jingle(0.7);
       if (Math.random() < 0.4) throwCoins(sq, 1, 1); // now and then one hops out of the top
     }
+}
+
+let due = 0;
+// how much deeper this press went since the last picture, 0 to 1 over a whole squeeze
+function pushed(p) {
+  if (p.mode === 'pop' || p.mode === 'slice') return 0;
+  const now = p.mode === 'stretch' ? Math.hypot(p.tx, p.ty, p.tz) * 0.5 : p.depth;
+  const by = Math.max(0, now - (p.was || 0));
+  p.was = Math.max(p.was || 0, now);
+  return by * 4;
+}
+// a random place on the upper side of the toy, in the world
+function onTop(sq, lift) {
+  const p = sq.g.attributes.position.array;
+  const n = sq.g.attributes.normal.array;
+  let i = 0;
+  for (let k = 0; k < 30; k++) {
+    i = Math.floor(Math.random() * sq.N) * 3;
+    if (n[i + 1] > 0.7) break;
+  }
+  return sq.mesh.localToWorld(new T.Vector3(p[i], p[i + 1] + lift, p[i + 2]));
 }
 
 function popPearl(sq, p) {

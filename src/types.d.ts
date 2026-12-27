@@ -72,6 +72,10 @@ declare global {
     pearls?: boolean;
     /** honey comes out when it is squeezed */
     ooze?: boolean;
+    /** what floats up from it */
+    wisps?: 'steam' | 'stars';
+    /** petals fly off it when it is pressed, in these colours */
+    petals?: string[];
     /** gold coins inside */
     coins?: boolean;
 
