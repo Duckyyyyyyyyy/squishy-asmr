@@ -19,7 +19,7 @@ export default {
   pop: 1.4,
   infl: 0.7,
   wet: true,
-  snd: 'mochi',
+  snd: 'custard',
   glb: 'models/creme_brulee.glb',
   wide: 1.62,
   skin: {

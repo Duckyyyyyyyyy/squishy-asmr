@@ -461,6 +461,7 @@ const A = {
   // the spoon: a dull knock on foam, a clack on a hard coat, deeper the thicker it is
   knock(shell) {
     if (!shell) return this.hit('press', 0.7) ?? this.grain('thud', 0.8);
+    if (shell.kind.sound === 'caramel') return this.play('tok', 0.6, rndc(0.93, 1.07));
     this.play('knock', shell.kind.crumbles ? 0.3 : 0.9, (shell.kind.sound === 'sugar' ? 1.7 : 1.15) - 0.03 * shell.deep);
   },
   bubble(r) {
@@ -503,6 +504,17 @@ const A = {
     } else if (k === 'sugar') {
       for (let n = 0; n < (amt > 20 ? 3 : 2); n++)
         this.play('sugar', a * (1 - n * 0.25), deep * rndc(0.9, 1.35), n * rndc(0.02, 0.06));
+    } else if (k === 'caramel') {
+      // whole breaks keep their distance; what falls in between is a small piece, so it never turns into a hiss
+      const now = this.ctx?.currentTime || 0;
+      if (!drop && amt > 1.5 && !(this.sugarUntil > now)) {
+        this.play('caramel', Math.min(1, a + 0.35), rndc(0.9, 1.1));
+        this.sugarUntil = now + rndc(0.16, 0.3);
+        this.bitUntil = now + 0.05;
+      } else if (!(this.bitUntil > now)) {
+        this.play('caramelbit', a * rndc(0.4, 1.1), rndc(0.88, 1.15));
+        this.bitUntil = now + rndc(0.03, 0.09);
+      }
     } else if (k === 'glue') this.play(drop ? 'peelsoft' : 'crinkle', a * 0.8, rndc(0.8, 1.1));
     else this.play('sand', a * (drop ? 0.5 : 0.9), rndc(0.85, 1.15));
     return true;

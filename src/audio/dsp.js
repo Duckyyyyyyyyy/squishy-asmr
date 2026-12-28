@@ -492,6 +492,75 @@ const DSP = (() => {
       for (let i = 0; i < 3; i++) mode(o, sr, R() * 0.02, lu(R, 3800, 8800), U(R, 0.01, 0.03), 0.16 * R());
       return finish(o, sr, 0.8);
     },
+    // One break in burnt sugar on custard. The custard under it stops any ring, so it is all noise and gone in about
+    // 15 ms: a sharp edge around 2 to 7 kHz, a short grainy tail, and a little of the soft thump below.
+    chip(o, sr, R, t, a, low) {
+      const f = lu(R, 2300, 6200);
+      tick(o, sr, t, U(R, 0.004, 0.009), a * 1.5, 'bp', f, 0.55, R);
+      tick(o, sr, t, U(R, 0.018, 0.034), a * 0.4, 'bp', f * U(R, 0.6, 0.9), 0.5, R);
+      tick(o, sr, t, 0.0007, a * 0.5, 'hp', 5000, 0.7, R);
+      if (low) tick(o, sr, t, U(R, 0.016, 0.026), a * low * 2.6, 'bp', U(R, 110, 190), 0.7, R);
+    },
+    // the burnt sugar top of a creme brulee giving way: one good snap, then a few smaller ones in uneven steps
+    caramel(sr, R) {
+      const o = new Float32Array(Math.ceil(0.42 * sr));
+      make.chip(o, sr, R, 0.001, 1, U(R, 0.5, 1));
+      let t = 0.001;
+      const n = 2 + Math.floor(R() * 5);
+      for (let i = 0; i < n; i++) {
+        t += R() < 0.6 ? U(R, 0.012, 0.04) : U(R, 0.05, 0.11);
+        if (t > 0.36) break;
+        make.chip(o, sr, R, t, U(R, 0.12, 0.6), 0.5 * R());
+      }
+      return finish(o, sr, 0.9);
+    },
+    // a single small piece of it
+    caramelbit(sr, R) {
+      const o = new Float32Array(Math.ceil(0.07 * sr));
+      make.chip(o, sr, R, 0.001, 1, 0.4 * R());
+      if (R() < 0.4) make.chip(o, sr, R, U(R, 0.01, 0.028), 0.35, 0);
+      return finish(o, sr, 0.8);
+    },
+    // a spoon tapping it: a short hollow "tok", low because the custard is what moves
+    tok(sr, R) {
+      const o = new Float32Array(Math.ceil(0.08 * sr));
+      mode(o, sr, 0, U(R, 165, 215), 0.0045, 0.4, U(R, 120, 150));
+      tick(o, sr, 0, 0.026, 0.9, 'bp', U(R, 200, 280), 0.8, R);
+      tick(o, sr, 0, U(R, 0.01, 0.016), 0.9, 'bp', U(R, 1300, 2500), 0.6, R);
+      tick(o, sr, 0, 0.004, 0.3, 'bp', U(R, 3200, 4400), 0.7, R);
+      filt(o, sr, 'lp', 6500, 0.7);
+      return finish(o, sr, 0.85);
+    },
+    // a spoon or finger sinking into set custard: a low soft push, and a few tiny wet parts letting go. No rubbing.
+    custard(sr, R, p) {
+      const dur = U(R, 0.8, 1.25) * (p.dur || 0.15),
+        o = new Float32Array(Math.ceil((dur + 0.06) * sr)),
+        n0 = Math.floor(dur * sr);
+      for (let i = 0; i < n0; i++) {
+        const u = i / n0;
+        o[i] = (R() * 2 - 1) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.6)), 1.5);
+      }
+      filt(o, sr, 'bp', U(R, 150, 210), 0.6, U(R, 95, 130));
+      filt(o, sr, 'lp', 420, 0.7);
+      let m = 1e-6;
+      for (let i = 0; i < n0; i++) m = Math.max(m, Math.abs(o[i]));
+      for (let i = 0; i < n0; i++) o[i] /= m;
+      const n = 2 + Math.floor(R() * (p.n || 5));
+      for (let i = 0; i < n; i++)
+        tick(
+          o,
+          sr,
+          dur * (0.1 + 0.9 * R()),
+          U(R, 0.002, 0.007),
+          (0.25 + 0.75 * R() * R()) * 8.5,
+          'bp',
+          lu(R, 1700, 5200),
+          0.8,
+          R,
+        );
+      filt(o, sr, 'lp', 7500, 0.7);
+      return finish(o, sr, p.peak || 0.6);
+    },
     // a sheet of dry glue coming away: soft and stretchy, with a tacky edge
     peelsoft(sr, R) {
       const dur = U(R, 0.18, 0.4),

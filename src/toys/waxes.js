@@ -83,7 +83,7 @@ export const KINDS = {
     burst: 0.9,
     small: 0.05,
     grip: 1.1,
-    sound: 'sugar',
+    sound: 'caramel',
   },
   eggshell: {
     n: 'Shell',

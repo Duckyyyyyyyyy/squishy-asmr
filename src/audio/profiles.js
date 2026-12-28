@@ -16,6 +16,9 @@ const G = {
   'wax:crackle': ['waxcrk', {}, 24],
   choc: ['choc'],
   sugar: ['sugar', {}, 12],
+  caramel: ['caramel', {}, 14],
+  caramelbit: ['caramelbit', {}, 16],
+  tok: ['tok'],
   sand: ['sand'],
   peelsoft: ['peelsoft'],
   knock: ['knock'],
@@ -306,6 +309,21 @@ PR.honey = {
   release: ['unstick', { lo: 600, hi: 2200, slow: 2.4 }],
   pop: ['burst', { kind: 'dough', lo: 380, hi: 2000 }, 3],
   body: 0.4,
+};
+// set custard: low and soft, with none of the sticky crackle of a foam squishy, which sounds like scraping a plate here
+PR.custard = {
+  ck: 0.22,
+  crk: ['crackle', { lo: 1500, hi: 3400, suck: 0 }, 16],
+  ckRise: 0,
+  squish: ['custard', { dur: 0.17, n: 5 }, 10],
+  release: ['custard', { dur: 0.1, n: 8, peak: 0.35 }, 6],
+  stretch: 'squish',
+  strain: 'squish',
+  pop: ['burst', { kind: 'dough', lo: 260, hi: 2000 }, 3],
+  step: 0.05,
+  gap: 0.1,
+  body: 0.8,
+  lvl: 1,
 };
 // a bag of water
 PR.water = { ...PR.taba, alt: 'splash', phrase: 0.2, ck: 0.3 };
