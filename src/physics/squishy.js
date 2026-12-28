@@ -11,6 +11,7 @@ import { makeHull } from '../shapes/hull.js';
 import { bodyNormals, mendNormals, sharedNormals, weldNormals } from '../shapes/normals.js';
 import { Layers } from './layers.js';
 import { Pearls } from './pearls.js';
+import { Swim } from './swim.js';
 import { WaxShell } from './wax-shell.js';
 
 class Squishy {
@@ -18,7 +19,7 @@ class Squishy {
   /** @type {any[]} */ furTargets;
   /** @type {any[]} */ earFur;
   /** @type {any[]} */ bubbles = [];
-  /** things that move by themselves on top of the soft body @type {(Layers | Pearls)[]} */
+  /** things that move by themselves on top of the soft body @type {(Layers | Pearls | Swim)[]} */
   extras = [];
   /** @type {Pearls | undefined} */ pearls;
   // the breeze over the tulips
@@ -227,6 +228,7 @@ class Squishy {
     this.kBoost = 0;
     if (def.sea && def.parts) this.sea = new Sea(this);
     if (def.slide) this.extras.push(new Layers(this, def.slide));
+    if (def.swim && def.parts) this.extras.push(new Swim(this, def.swim));
     if (def.pearls && this.inside) this.extras.push((this.pearls = new Pearls(this)));
     this.awake = true;
     this.waxDirty = false;
@@ -493,6 +495,7 @@ class Squishy {
     this.shell.clear();
     this.shell.setKind(skin);
     for (const c of skin.layers) this.addCoat(new T.Color(c).convertSRGBToLinear(), skin.a ?? 1);
+    if (skin.on) this.onlyWhere(skin);
     const { cap } = skin;
     if (cap) {
       // the green star where the stalk was
@@ -506,6 +509,31 @@ class Squishy {
       }
     }
     this.paintWax();
+  }
+  // a coat on one part only, like the burnt sugar on a creme brulee: brown in patches, and nothing anywhere else
+  /** @param {NonNullable<Toy['skin']>} skin */
+  onlyWhere({ on, wide, burnt }) {
+    this.g.computeBoundingBox();
+    const { min, max } = this.g.boundingBox;
+    const mm = wide / (max.x - min.x);
+    const dark = burnt && new T.Color(burnt).convertSRGBToLinear();
+    const cx = (min.x + max.x) / 2;
+    const cz = (min.z + max.z) / 2;
+    for (let i = 0; i < this.N; i++) {
+      const x = (this.rest[i * 3] - cx) * mm;
+      const z = (this.rest[i * 3 + 2] - cz) * mm;
+      if (!on(Math.hypot(x, z), (this.rest[i * 3 + 1] - min.y) * mm, z)) {
+        this.wax[i] = 0;
+        this.wa[i] = 0;
+        continue;
+      }
+      if (!dark) continue;
+      const spot = Math.sin(x * 0.21 + 2 * Math.sin(z * 0.13)) + Math.sin(z * 0.27 + 1.7 * Math.sin(x * 0.11 + 2));
+      const f = Math.min(0.85, Math.max(0, spot * 0.55));
+      this.wc[i * 3] += (dark.r - this.wc[i * 3]) * f;
+      this.wc[i * 3 + 1] += (dark.g - this.wc[i * 3 + 1]) * f;
+      this.wc[i * 3 + 2] += (dark.b - this.wc[i * 3 + 2]) * f;
+    }
   }
   // one more dip: the whole toy gets a layer
   addCoat(col, alpha) {

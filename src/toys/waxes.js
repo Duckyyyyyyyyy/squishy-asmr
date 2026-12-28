@@ -72,6 +72,19 @@ export const KINDS = {
     pores: 1,
     sound: 'glue',
   },
+  // burnt sugar on a pudding: clear, hard and brittle
+  caramel: {
+    n: 'Caramel',
+    rough: 0.06,
+    gloss: 1,
+    milk: 0,
+    frost: 0.12,
+    tough: 0.55,
+    burst: 0.9,
+    small: 0.05,
+    grip: 1.1,
+    sound: 'sugar',
+  },
   eggshell: {
     n: 'Shell',
     rough: 0.6,

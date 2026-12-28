@@ -307,6 +307,8 @@ PR.honey = {
   pop: ['burst', { kind: 'dough', lo: 380, hi: 2000 }, 3],
   body: 0.4,
 };
+// a bag of water
+PR.water = { ...PR.taba, alt: 'splash', phrase: 0.2, ck: 0.3 };
 PR.cat = { ...PR.capy, purr: ['purr', {}, 3], body: 0.3 };
 
 export { G, PR };

@@ -73,7 +73,11 @@ declare global {
     /** honey comes out when it is squeezed */
     ooze?: boolean;
     /** what floats up from it */
-    wisps?: 'steam' | 'stars';
+    wisps?: 'steam' | 'stars' | 'hearts' | 'zzz';
+    /** where they come from, as parts of the width, height and depth; else anywhere on top */
+    wispsAt?: number[];
+    /** fish inside a clear toy */
+    swim?: { tall: number; fish: { at: number[]; size: number; to: number }[] };
     /** petals fly off it when it is pressed, in these colours */
     petals?: string[];
     /** gold coins inside */
@@ -89,6 +93,11 @@ declare global {
 
     /** a coat it comes in, such as the peel of a fruit: what it is made of and its layers, the innermost first */
     skin?: {
+      /** only here: how far from the middle, how high above the foot and how far to the front, in millimetres of a toy this 'wide' */
+      on?: (r: number, h: number, z: number) => boolean;
+      wide?: number;
+      /** darker patches */
+      burnt?: string;
       k: string;
       layers: string[];
       a?: number;

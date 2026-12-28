@@ -53,6 +53,46 @@ const LOOK = {
     up: [0.25, 0.7],
     wide: 0.45,
   },
+  hearts: {
+    draw: (g) => {
+      g.fillStyle = '#ff5f86';
+      g.beginPath();
+      g.moveTo(32, 56);
+      g.bezierCurveTo(-8, 28, 12, 2, 32, 20);
+      g.bezierCurveTo(52, 2, 72, 28, 32, 56);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,.75)';
+      g.beginPath();
+      g.ellipse(20, 21, 5, 3.4, -0.7, 0, 7);
+      g.fill();
+    },
+    life: [1, 1.8],
+    size: [0.08, 0.14],
+    grow: 0,
+    clear: 1,
+    up: [0.35, 0.7],
+    wide: 0.3,
+  },
+  zzz: {
+    draw: (g) => {
+      g.font = '900 58px "Baloo 2", "Arial Rounded MT Bold", Arial, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      g.lineWidth = 9;
+      g.strokeStyle = '#ffffff';
+      g.strokeText('z', 32, 30);
+      g.fillStyle = '#8a74d6';
+      g.fillText('z', 32, 30);
+    },
+    life: [2.4, 2.8],
+    size: [0.13, 0.17],
+    grow: 0,
+    clear: 1,
+    up: [0.2, 0.24],
+    wide: 0.02,
+    drift: 0.1,
+  },
 };
 /** @type {any[]} */
 let all = [];
@@ -82,7 +122,7 @@ export function wisp(kind, at) {
   m.position.copy(at);
   m.visible = true;
   const life = rnd(...k.life);
-  const v = [rnd(-k.wide, k.wide), rnd(...k.up), rnd(-k.wide, k.wide)];
+  const v = [rnd(-k.wide, k.wide) + (k.drift || 0), rnd(...k.up), rnd(-k.wide, k.wide)];
   all.push({ m, k, t: 0, life, size: rnd(...k.size), v, turn: rnd(-0.3, 0.3), wave: rnd(0, 6) });
 }
 
@@ -103,7 +143,10 @@ export function updWisps(dt) {
     // steam swells and thins out; a star flashes and shrinks
     const bright = Math.min(1, p * 5) * (1 - p);
     w.m.scale.setScalar(
-      w.size * (w.k.grow ? 1 + w.k.grow * p : 2 * Math.min(1, p * 6) * (1 - p) * (0.8 + 0.2 * Math.sin(w.t * 16 + w.wave))),
+      w.size *
+        (w.k.grow
+          ? 1 + w.k.grow * p
+          : 2 * Math.min(1, p * 6) * (1 - p) * (w.k.drift ? 1 : 0.8 + 0.2 * Math.sin(w.t * 16 + w.wave))),
     );
     w.m.material.opacity = w.k.grow ? bright * w.k.clear : 1;
     if (w.k.grow) w.m.material.rotation += w.turn * dt;

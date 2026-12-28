@@ -28,9 +28,11 @@ export function treats(sq, presses, knocks, dt) {
   if (def.wisps) {
     // steam rises all the time and puffs when squeezed; stars jump out from under the finger
     const steam = def.wisps === 'steam';
-    due += dt * (steam && sq.group.visible && !(sq.waxAvg > 0.3) ? 4.5 : 0);
-    for (const p of presses) due += pushed(p) * (steam ? 6 : 15);
-    for (; due >= 1; due--) wisp(def.wisps, onTop(sq, steam ? 0 : 0.06));
+    const asleep = def.wisps === 'zzz';
+    const calm = sq.group.visible && !(sq.waxAvg > 0.3);
+    due += dt * (!calm ? 0 : steam ? 4.5 : asleep ? 1.1 : 0);
+    if (!asleep) for (const p of presses) due += pushed(p) * (steam ? 6 : 15);
+    for (; due >= 1; due--) wisp(def.wisps, def.wispsAt ? spot(sq, def.wispsAt) : onTop(sq, steam ? 0 : 0.06));
     updWisps(dt);
   }
   if (def.petals)
@@ -55,6 +57,12 @@ function pushed(p) {
   const by = Math.max(0, now - (p.was || 0));
   p.was = Math.max(p.was || 0, now);
   return by * 4;
+}
+// a fixed place, as parts of the toy's box
+function spot(sq, [x, y, z]) {
+  const { min, max } = sq.g.boundingBox || (sq.g.computeBoundingBox(), sq.g.boundingBox);
+  const at = new T.Vector3(min.x + x * (max.x - min.x), min.y + y * (max.y - min.y), min.z + z * (max.z - min.z));
+  return sq.mesh.localToWorld(at);
 }
 // a random place on the upper side of the toy, in the world
 function onTop(sq, lift) {

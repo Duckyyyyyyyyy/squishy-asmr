@@ -30,6 +30,11 @@ import onsenButter from './onsen-butter.js';
 import moonButter from './moon-butter.js';
 import matchaButter from './matcha-butter.js';
 import gardenButter from './garden-butter.js';
+import cozyButter from './cozy-butter.js';
+import cremeBrulee from './creme-brulee.js';
+import goldfishBag from './goldfish-bag.js';
+import axolotl from './axolotl.js';
+import steamedBuns from './steamed-buns.js';
 import mandarin from './mandarin.js';
 import boiledEgg from './boiled-egg.js';
 import milleCrepe from './mille-crepe.js';
@@ -74,6 +79,11 @@ export const SQ = [
   moonButter,
   matchaButter,
   gardenButter,
+  cozyButter,
+  cremeBrulee,
+  goldfishBag,
+  axolotl,
+  steamedBuns,
   mandarin,
   boiledEgg,
   milleCrepe,
