@@ -13,6 +13,8 @@ Install [Node.js](https://nodejs.org) 22 or newer, then in this folder:
 | `npm run check` | Looks for mistakes in the code (wrong names, missing fields) without running it |
 | `npm run build` | Makes the small, packed version in `dist/`, the one Cloudflare serves |
 | `npm run preview` | Plays the packed version |
+| `npm run cloudflare` | Runs the game and the visitor numbers on your computer the way Cloudflare does. Put `STATS_KEY=anything` in a file named `.dev.vars` first |
+| `npm run deploy` | Puts it on Cloudflare by hand. Not needed: a push to `main` does it |
 | `npm run format` | Tidies the code layout |
 | `npm run three` | Refreshes `src/lib/three.min.js` after changing the three.js version in `package.json` |
 
@@ -32,6 +34,8 @@ Double-clicking `index.html` does not work: browsers only load separate code fil
 | `src/audio/` | Sounds made in code (`dsp.js`), recorded sounds (`packs.js`), and which squishy uses which (`profiles.js`) |
 | `src/ui/` | Shelf, tools, fingers, on-screen text |
 | `src/game/` | What is going on now (`phases.js`: appearing, playing, dipping, popped), the loop that runs it, blind bags, relax mode and what is remembered (`score.js`) |
+| `src/stats/`, `stats.html` | The visitor numbers page |
+| `worker/` | The small program on Cloudflare that adds up the visits |
 | `src/lib/` | three.js 0.188 and small helpers |
 | `models/`, `sounds/`, `assets/` | 3D models, recordings, pictures |
 
@@ -41,10 +45,21 @@ The code is JavaScript checked with TypeScript: `src/types.d.ts` says what a squ
 
 A push to `main` updates both sites:
 
-- **Cloudflare**: https://fuwafuwa-squishy.ducky0216.workers.dev. `wrangler.jsonc` tells it to pack the game (`npm run build`) and serve `dist/`.
+- **Cloudflare**: https://fuwafuwa-squishy.ducky0216.workers.dev. `wrangler.jsonc` tells it to pack the game (`npm run build`), serve `dist/` and run `worker/`. `_headers` says how long browsers may keep files.
 - **GitHub Pages** (Settings, Pages, deploy from the `main` branch, `/ (root)`): https://duckyyyyyyyyy.github.io/squishy-asmr/. It serves this folder as it is, with nothing to build.
 
 GitHub Pages can serve the packed version too (optional, a smaller first download): in Settings, Pages, set the source to GitHub Actions, then in Settings, Secrets and variables, Actions, Variables, add `BUILT_PAGES` with the value `true`.
+
+## Visitor numbers
+
+https://fuwafuwa-squishy.ducky0216.workers.dev/stats shows how many people came, how many of them played and for how long, which squishies they picked, and where they came from. Both sites are counted.
+
+It opens with a password. Set it once: in the Cloudflare dashboard, open the Worker, then Settings, Variables and Secrets, Add, type **Secret**, name `STATS_KEY`. It must be a Secret: a plain variable is erased at the next deploy. Never put it in this repo.
+
+- Add `?from=name` to the link you share (`?from=tiktok`, `?from=bio`) to see who came from there.
+- One person is one browser on one device. The game remembers the day of the last visit on the device (`src/game/visits.js`) and sends only how many days ago that was, so nobody gets an id. Cloudflare keeps totals for each day and nothing else: no address, no name. What people type for their own squishies is never sent.
+- The totals live in a Durable Object (`worker/counter.js`), which Cloudflare makes by itself on the first deploy and which the free plan includes. If a very busy day goes over the free limits, some visits are not counted, but the game keeps working.
+- For requests, errors and logs of the Worker itself, see Observability in the Cloudflare dashboard. Plain game files are not in there, so it does not show how many people came.
 
 ## Squishies
 

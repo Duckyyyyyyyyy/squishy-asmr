@@ -1,0 +1,8 @@
+# Read by Cloudflare. The names in code/ change whenever the code does, so browsers may keep those files for good.
+/code/*
+  Cache-Control: public, max-age=31536000, immutable
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/stats
+  X-Robots-Tag: noindex

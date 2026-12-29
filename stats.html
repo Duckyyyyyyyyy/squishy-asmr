@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Số liệu Squish Lab</title>
+    <meta name="theme-color" content="#fff6ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1320" media="(prefers-color-scheme: dark)" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Modak&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="src/stats/stats.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./">Squish Lab</a>
+      <h1>Số liệu người chơi</h1>
+    </header>
+
+    <form id="door" hidden>
+      <label for="key">Mật khẩu xem số liệu</label>
+      <div class="ask">
+        <input id="key" type="password" autocomplete="current-password" required />
+        <button>Xem</button>
+      </div>
+      <p id="wrong" role="alert"></p>
+    </form>
+
+    <section id="setup" hidden>
+      <h2>Còn một bước nữa</h2>
+      <p>Trang này cần một mật khẩu để người lạ không xem được số liệu của bạn.</p>
+      <ol>
+        <li>
+          Mở
+          <a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/fuwafuwa-squishy/production/settings"
+            >phần Settings của game trên Cloudflare</a
+          >.
+        </li>
+        <li>Ở <b>Variables and Secrets</b>, bấm <b>Add</b>.</li>
+        <li>Chọn loại <b>Secret</b>, đặt tên là <code>STATS_KEY</code>, rồi nhập một mật khẩu dài do bạn tự nghĩ.</li>
+        <li>Bấm <b>Deploy</b>, rồi tải lại trang này.</li>
+      </ol>
+      <p>Trong lúc đó game vẫn đang đếm, không mất số nào.</p>
+    </section>
+
+    <main id="numbers" hidden>
+      <div class="bar">
+        <div id="range" role="group" aria-label="Khoảng thời gian">
+          <button data-days="1">Hôm nay</button>
+          <button data-days="7">7 ngày</button>
+          <button data-days="30">30 ngày</button>
+          <button data-days="0">Tất cả</button>
+        </div>
+        <button id="again"></button>
+      </div>
+      <p id="trouble" role="alert"></p>
+      <div id="report"></div>
+      <footer>
+        <label><input type="checkbox" id="skip" /> Không đếm máy này, để bạn thử game mà không làm sai số</label>
+        <p>
+          Một người là một trình duyệt trên một máy: cùng một người dùng cả điện thoại và máy tính thì tính là hai. Không lưu tên,
+          địa chỉ mạng hay mã nhận diện nào, chỉ lưu tổng số. Ngày bắt đầu lúc 0 giờ, giờ Việt Nam.
+        </p>
+        <p>
+          Mẹo: thêm <code>?from=tiktok</code> vào sau link game khi đăng bài, số liệu sẽ biết ai đến từ bài đó. Đặt tên gì cũng
+          được.
+        </p>
+        <button id="out">Quên mật khẩu trên máy này</button>
+      </footer>
+    </main>
+
+    <script type="module" src="src/stats/main.js"></script>
+  </body>
+</html>

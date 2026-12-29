@@ -3,6 +3,7 @@ import { A } from '../audio/player.js';
 import { canTouch } from '../game/phases.js';
 import { count, score } from '../game/score.js';
 import { choice, pointers, stageState as S, TAP } from '../game/state.js';
+import { touched } from '../game/visits.js';
 import * as T from '../lib/three.js';
 import { clamp } from '../lib/util.js';
 import { cam, cv } from '../render/scene.js';
@@ -139,6 +140,7 @@ function down(e) {
     return;
   }
   markHintUsed();
+  touched();
   const def = SQ[choice.i];
   if (!score.seen[def.name]) count('seen', def.name);
   const { mode } = choice;

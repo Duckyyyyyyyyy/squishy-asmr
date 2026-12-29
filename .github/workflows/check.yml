@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      # would Cloudflare take it? Checks wrangler.jsonc and worker/ without putting anything online
+      - run: npx wrangler deploy --dry-run
       # only once the repo has a variable BUILT_PAGES set to true (see "Putting it online" in the README)
       - if: github.ref == 'refs/heads/main' && vars.BUILT_PAGES == 'true'
         uses: actions/upload-pages-artifact@v3

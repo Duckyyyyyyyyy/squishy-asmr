@@ -1,7 +1,19 @@
 {
-  // Tells Cloudflare what to put online: it packs the game with Vite and serves the result.
+  // Tells Cloudflare what to put online: it packs the game with Vite, serves the result, and runs worker/ for the visitor numbers.
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "fuwafuwa-squishy",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-17",
-  "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist" }
+  "build": { "command": "npm run build", "watch_dir": ["src", "worker"] },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // the game itself is served as plain files, which is free and unlimited; only the numbers run code
+    "run_worker_first": ["/api/*"]
+  },
+  // where the numbers are kept; Cloudflare makes it by itself the first time this is deployed
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  // requests, errors and logs in the Cloudflare dashboard, under Observability
+  "observability": { "enabled": true }
 }
