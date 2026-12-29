@@ -19,7 +19,7 @@ export default {
   pop: 1.4,
   infl: 0.9,
   wet: true,
-  snd: 'mochi',
+  snd: 'chewy',
   glb: 'models/axolotl.glb',
   wide: 2.0,
   wisps: 'hearts',

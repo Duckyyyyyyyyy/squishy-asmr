@@ -216,7 +216,7 @@ const PR = {
     body: 0.45,
     lvl: 1,
   },
-  mochi: {
+  chewy: {
     ck: 1.2,
     real: 1,
     ckRate: 0.95,
@@ -301,7 +301,7 @@ PR.leaf = {
 PR.lixi = { ...PR.star, phrase: 0.6, alt: 'crinkle', stretch: 'crinkle', strain: 'crinkle' };
 // thick and slow: wax cells giving way, and honey that will not let go
 PR.honey = {
-  ...PR.mochi,
+  ...PR.chewy,
   ckRate: 0.75,
   phrase: 0.8,
   crk: ['crackle', { lo: 900, hi: 3600, suck: 0 }, 16],
@@ -309,6 +309,34 @@ PR.honey = {
   release: ['unstick', { lo: 600, hi: 2200, slow: 2.4 }],
   pop: ['burst', { kind: 'dough', lo: 380, hi: 2000 }, 3],
   body: 0.4,
+};
+// rice dough: soft low pats and a sticky skin
+PR.mochi = {
+  ck: 0.12,
+  crk: ['mochi', { dur: 0.03, n: 2, pat: 0.05 }, 12],
+  ckRise: 0,
+  squish: ['mochi', { dur: 0.15, n: 4 }, 14],
+  release: ['mochi', { dur: 0.09, n: 6, pat: 0.25, peak: 0.6 }, 8],
+  stretch: 'release',
+  strain: 'release',
+  pop: ['burst', { kind: 'dough', lo: 300, hi: 2200 }, 3],
+  step: 0.07,
+  gap: 0.13,
+  body: 0.8,
+  lvl: 1,
+};
+// modelling clay: thick pushes with silence between them
+PR.clay = {
+  ck: 0,
+  squish: ['clay', { dur: 0.17, n: 3 }, 14],
+  release: ['clay', { dur: 0.07, n: 3, peak: 0.45 }, 8],
+  stretch: 'squish',
+  strain: 'squish',
+  pop: ['burst', { kind: 'dough', lo: 400, hi: 2600 }, 3],
+  step: 0.07,
+  gap: 0.21,
+  body: 0.85,
+  lvl: 1,
 };
 // set custard: low and soft, with none of the sticky crackle of a foam squishy, which sounds like scraping a plate here
 PR.custard = {

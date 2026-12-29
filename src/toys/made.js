@@ -154,7 +154,7 @@ export const FEELS = [
   ['Slow foam', { k: 14, c: 7, depth: 0.42, snd: 'butter', rough: 0.72, cc: 0.05 }],
   ['Mochi', { k: 60, c: 6, depth: 0.4, snd: 'mochi', rough: 0.55, cc: 0.15 }],
   ['Jelly', { k: 150, c: 4.5, depth: 0.36, snd: 'taba', rough: 0.12, cc: 1 }],
-  ['Clay', { k: 9, c: 9, depth: 0.34, snd: 'snow', rough: 0.9, cc: 0 }],
+  ['Clay', { k: 9, c: 9, depth: 0.34, snd: 'clay', rough: 0.9, cc: 0 }],
 ];
 const LIMITS = [SHAPES.length, COLOURS.length, COLOURS.length, PATTERNS.length, FACES.length, TOPS.length, FEELS.length];
 const DIGIT = '0123456789abcdefghijklmnopqrstuvwxyz';

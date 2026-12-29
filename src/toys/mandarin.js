@@ -19,7 +19,7 @@ export default {
   pop: 1.4,
   infl: 0.8,
   wet: true,
-  snd: 'mochi',
+  snd: 'chewy',
   glb: 'models/mandarin.glb',
   wide: 1.7,
   skin: {

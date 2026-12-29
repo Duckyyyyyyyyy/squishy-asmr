@@ -19,7 +19,7 @@ export default {
   pop: 1.3,
   infl: 0.9,
   wet: true,
-  snd: 'mochi',
+  snd: 'chewy',
   glb: 'models/mai_flower.glb',
   shape: () => star(sellip(0.9, 0.9, 0.25, 2)),
   color: () => '#ffcf2a',

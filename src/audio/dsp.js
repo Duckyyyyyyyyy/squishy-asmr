@@ -561,6 +561,58 @@ const DSP = (() => {
       filt(o, sr, 'lp', 7500, 0.7);
       return finish(o, sr, p.peak || 0.6);
     },
+    // Skin on something tacky: noise that comes on softly instead of with a click, then lets go.
+    touch(o, sr, R, t, rise, fall, a, f, q = 0.7) {
+      const n = Math.ceil((rise + fall * 4) * sr),
+        g = new Float32Array(n),
+        up = rise * sr;
+      for (let i = 0; i < n; i++) g[i] = (R() * 2 - 1) * (i < up ? Math.sin((i / up) * 1.57) : Math.exp(-(i - up) / (fall * sr)));
+      filt(g, sr, 'bp', f, q, f * U(R, 0.75, 1.1));
+      let m = 1e-6;
+      for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(g[i]));
+      const i0 = Math.floor(t * sr);
+      for (let i = 0; i < n && i0 + i < o.length; i++) o[i0 + i] += (g[i] * a) / m;
+    },
+    // Mochi: a soft low pat, as when patting dough, with the sticky skin catching the finger in two to five places.
+    mochi(sr, R, p) {
+      const dur = U(R, 0.8, 1.25) * (p.dur || 0.15),
+        o = new Float32Array(Math.ceil((dur + 0.14) * sr));
+      make.touch(o, sr, R, 0, 0.007, 0.02, p.pat ?? 0.9, U(R, 130, 210), 0.6);
+      make.touch(o, sr, R, 0.002, dur * 0.4, dur * 0.2, 0.26, U(R, 420, 700), 0.5);
+      const n = 2 + Math.floor(R() * (p.n || 4));
+      for (let i = 0; i < n; i++)
+        make.touch(o, sr, R, dur * R(), U(R, 0.002, 0.005), U(R, 0.004, 0.011), 0.2 + 0.55 * R() * R(), lu(R, 1200, 2700), 0.9);
+      filt(o, sr, 'lp', 4800, 0.7);
+      return finish(o, sr, p.peak || 0.85);
+    },
+    // Modelling clay: one thick push that swells, drags in small uneven steps and stops dead. Dense, with nothing crunchy in it.
+    clay(sr, R, p) {
+      const dur = U(R, 0.8, 1.3) * (p.dur || 0.17),
+        o = new Float32Array(Math.ceil((dur + 0.1) * sr)),
+        n = Math.floor(dur * sr);
+      let drag = 1,
+        to = 1,
+        next = 0;
+      for (let i = 0; i < n; i++) {
+        if (i >= next) {
+          to = 0.25 + 0.75 * R();
+          next = i + U(R, 0.008, 0.026) * sr;
+        }
+        drag += (to - drag) * (1 / (0.004 * sr));
+        const u = i / n;
+        o[i] = (R() * 2 - 1) * drag * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 1.6);
+      }
+      filt(o, sr, 'bp', U(R, 950, 1500), 0.4, U(R, 1500, 2300));
+      let m = 1e-6;
+      for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(o[i]));
+      for (let i = 0; i < n; i++) o[i] *= 0.6 / m;
+      make.touch(o, sr, R, 0, 0.012, 0.03, 0.5, U(R, 110, 170), 0.6);
+      const k = 1 + Math.floor(R() * (p.n || 3));
+      for (let i = 0; i < k; i++)
+        make.touch(o, sr, R, dur * (0.2 + 0.7 * R()), 0.002, U(R, 0.004, 0.009), 0.25 + 0.5 * R(), lu(R, 900, 3000), 0.8);
+      filt(o, sr, 'lp', 4600, 0.7);
+      return finish(o, sr, p.peak || 0.85);
+    },
     // a sheet of dry glue coming away: soft and stretchy, with a tacky edge
     peelsoft(sr, R) {
       const dur = U(R, 0.18, 0.4),

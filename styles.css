@@ -1002,13 +1002,9 @@ legend {
 }
 .opts {
   display: flex;
+  flex-wrap: wrap; /* everything in sight: a mouse cannot swipe a row sideways */
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: 4px 3px;
-}
-.opts::-webkit-scrollbar {
-  display: none;
 }
 .opts button {
   flex: none;

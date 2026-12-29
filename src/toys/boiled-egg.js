@@ -19,7 +19,7 @@ export default {
   pop: 1.3,
   infl: 0.9,
   wet: true,
-  snd: 'mochi',
+  snd: 'chewy',
   glb: 'models/boiled_egg.glb',
   skin: {
     k: 'eggshell',
