@@ -11,9 +11,6 @@
     // the game itself is served as plain files, which is free and unlimited; only the numbers run code
     "run_worker_first": ["/api/*"]
   },
-  // where the numbers are kept; Cloudflare makes it by itself the first time this is deployed
-  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
   // requests, errors and logs in the Cloudflare dashboard, under Observability
   "observability": { "enabled": true }
 }
