@@ -2,7 +2,6 @@
 //   POST /api/hit    the game says somebody opened it or played (src/game/visits.js)
 //   GET  /api/stats  the numbers, for whoever knows STATS_KEY (src/stats/)
 import { readHit } from './hit.js';
-export { Counter } from './counter.js';
 
 const FRIENDS = ['https://duckyyyyyyyyy.github.io']; // other places the same game lives
 
